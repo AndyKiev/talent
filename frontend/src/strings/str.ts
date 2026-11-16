@@ -18,6 +18,12 @@ export const str = {
     signIn:                      { ukr: "вхід", eng: "sign in" },
     inputLoginAndPasswordPlease: { ukr: "будь ласка введіть логін і пароль", eng: "Please enter both username and password." },
 
+    // LoginPage — failed login (the backend answers pre-auth in English; see components/auth/loginError.ts)
+    loginServerUnavailable:  { ukr: "сервер не відповідає. спробуйте пізніше.", eng: "the server is not responding. please try again later." },
+    loginInvalidCredentials: { ukr: "невірний код користувача або пароль. можливо, термін дії пароля закінчився.", eng: "wrong user code or password. the password may also have expired." },
+    loginEmployeeNotFound:   { ukr: "співробітника з таким кодом не знайдено. зверніться до адміністратора.", eng: "no employee with this code. contact an administrator." },
+    loginFailed:             { ukr: "не вдалося увійти. спробуйте ще раз.", eng: "login failed. please try again." },
+
     // LoginPage — self-registration (shown only when the app setting is on)
     noAccountRegister:    { ukr: "немає облікового запису? зареєструйтесь", eng: "no account? register" },
     registerTitle:        { ukr: "реєстрація в HRM \"Таланти\"", eng: "register to talent HRM" },

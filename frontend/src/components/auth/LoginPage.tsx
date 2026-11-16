@@ -24,6 +24,7 @@ import ThemeSwitch from "../theme/ThemeSwitch.tsx";
 import useString from "../../hooks/useString.ts";
 import str from "../../strings/str.ts";
 import cfl from "../../utils/helpers.ts";
+import { loginErrorLabel } from "./loginError.ts";
 
 // Employee code convention: "UKR" + 1-7 uppercase letters/digits (e.g.
 // UKR7101004). Mirrors the backend regex in jwt_auth.py's /jwt/register —
@@ -111,11 +112,9 @@ const LoginPage: FC = () => {
             //    default menu (replace so Back doesn't return to login).
             await navigate({ to: "/", replace: true });
         } catch (err: unknown) {
-            const message =
-                err instanceof Error
-                    ? err.message
-                    : "Login failed. Please check your credentials.";
-            setError(message);
+            // The backend answers a failed login in English (the user's
+            // language is unknown pre-auth) - show our own translated text.
+            setError(cfl(loginErrorLabel(err, getString)));
         } finally {
             setLoading(false);
         }
