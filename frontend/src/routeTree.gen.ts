@@ -62,6 +62,7 @@ import { Route as DeveloperEvent_applyIndexRouteImport } from './routes/develope
 import { Route as DeveloperDb_tablesIndexRouteImport } from './routes/developer/db_tables/index'
 import { Route as DeveloperCatalogIndexRouteImport } from './routes/developer/catalog/index'
 import { Route as DeveloperAudit_logIndexRouteImport } from './routes/developer/audit_log/index'
+import { Route as DeveloperAd_checkIndexRouteImport } from './routes/developer/ad_check/index'
 import { Route as CandidatesCandidateIdIndexRouteImport } from './routes/candidates/$candidateId/index'
 import { Route as AdminUser_groups_groupIndexRouteImport } from './routes/admin/user_groups_group/index'
 import { Route as AdminTrainingIndexRouteImport } from './routes/admin/training/index'
@@ -441,6 +442,11 @@ const DeveloperCatalogIndexRoute = DeveloperCatalogIndexRouteImport.update({
 const DeveloperAudit_logIndexRoute = DeveloperAudit_logIndexRouteImport.update({
   id: '/developer/audit_log/',
   path: '/developer/audit_log/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeveloperAd_checkIndexRoute = DeveloperAd_checkIndexRouteImport.update({
+  id: '/developer/ad_check/',
+  path: '/developer/ad_check/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CandidatesCandidateIdIndexRoute =
@@ -1109,6 +1115,7 @@ export interface FileRoutesByFullPath {
   '/admin/training/': typeof AdminTrainingIndexRoute
   '/admin/user_groups_group/': typeof AdminUser_groups_groupIndexRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdIndexRoute
+  '/developer/ad_check': typeof DeveloperAd_checkIndexRoute
   '/developer/audit_log': typeof DeveloperAudit_logIndexRoute
   '/developer/catalog/': typeof DeveloperCatalogIndexRoute
   '/developer/db_tables': typeof DeveloperDb_tablesIndexRoute
@@ -1239,6 +1246,7 @@ export interface FileRoutesByTo {
   '/admin/training': typeof AdminTrainingIndexRoute
   '/admin/user_groups_group': typeof AdminUser_groups_groupIndexRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdIndexRoute
+  '/developer/ad_check': typeof DeveloperAd_checkIndexRoute
   '/developer/audit_log': typeof DeveloperAudit_logIndexRoute
   '/developer/catalog': typeof DeveloperCatalogIndexRoute
   '/developer/db_tables': typeof DeveloperDb_tablesIndexRoute
@@ -1395,6 +1403,7 @@ export interface FileRoutesById {
   '/admin/training/': typeof AdminTrainingIndexRoute
   '/admin/user_groups_group/': typeof AdminUser_groups_groupIndexRoute
   '/candidates/$candidateId/': typeof CandidatesCandidateIdIndexRoute
+  '/developer/ad_check/': typeof DeveloperAd_checkIndexRoute
   '/developer/audit_log/': typeof DeveloperAudit_logIndexRoute
   '/developer/catalog/': typeof DeveloperCatalogIndexRoute
   '/developer/db_tables/': typeof DeveloperDb_tablesIndexRoute
@@ -1554,6 +1563,7 @@ export interface FileRouteTypes {
     | '/admin/training/'
     | '/admin/user_groups_group/'
     | '/candidates/$candidateId'
+    | '/developer/ad_check'
     | '/developer/audit_log'
     | '/developer/catalog/'
     | '/developer/db_tables'
@@ -1684,6 +1694,7 @@ export interface FileRouteTypes {
     | '/admin/training'
     | '/admin/user_groups_group'
     | '/candidates/$candidateId'
+    | '/developer/ad_check'
     | '/developer/audit_log'
     | '/developer/catalog'
     | '/developer/db_tables'
@@ -1839,6 +1850,7 @@ export interface FileRouteTypes {
     | '/admin/training/'
     | '/admin/user_groups_group/'
     | '/candidates/$candidateId/'
+    | '/developer/ad_check/'
     | '/developer/audit_log/'
     | '/developer/catalog/'
     | '/developer/db_tables/'
@@ -1973,6 +1985,7 @@ export interface RootRouteChildren {
   AdminJobsIndexRoute: typeof AdminJobsIndexRoute
   AdminPersonsIndexRoute: typeof AdminPersonsIndexRoute
   AdminStructureIndexRoute: typeof AdminStructureIndexRoute
+  DeveloperAd_checkIndexRoute: typeof DeveloperAd_checkIndexRoute
   DeveloperAudit_logIndexRoute: typeof DeveloperAudit_logIndexRoute
   DeveloperDb_tablesIndexRoute: typeof DeveloperDb_tablesIndexRoute
   DeveloperEvent_applyIndexRoute: typeof DeveloperEvent_applyIndexRoute
@@ -2359,6 +2372,13 @@ declare module '@tanstack/react-router' {
       path: '/developer/audit_log'
       fullPath: '/developer/audit_log'
       preLoaderRoute: typeof DeveloperAudit_logIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/developer/ad_check/': {
+      id: '/developer/ad_check/'
+      path: '/developer/ad_check'
+      fullPath: '/developer/ad_check'
+      preLoaderRoute: typeof DeveloperAd_checkIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/candidates/$candidateId/': {
@@ -3710,6 +3730,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminJobsIndexRoute: AdminJobsIndexRoute,
   AdminPersonsIndexRoute: AdminPersonsIndexRoute,
   AdminStructureIndexRoute: AdminStructureIndexRoute,
+  DeveloperAd_checkIndexRoute: DeveloperAd_checkIndexRoute,
   DeveloperAudit_logIndexRoute: DeveloperAudit_logIndexRoute,
   DeveloperDb_tablesIndexRoute: DeveloperDb_tablesIndexRoute,
   DeveloperEvent_applyIndexRoute: DeveloperEvent_applyIndexRoute,
