@@ -81,21 +81,8 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
                         {getString('importJsonTextDescription')}
                     </Alert>
 
-                    <TextField
-                        label={getString('pasteJsonHere')}
-                        multiline
-                        minRows={10}
-                        maxRows={20}
-                        value={text}
-                        onChange={(e) => handleTextChange(e.target.value)}
-                        placeholder={'{\n  "someKey": {\n    "ukr": "...",\n    "eng": "..."\n  }\n}'}
-                        fullWidth
-                        disabled={isPending}
-                        error={!!parseError}
-                        helperText={parseError ?? undefined}
-                        inputProps={{ style: { fontFamily: 'monospace', fontSize: 13 } }}
-                    />
-
+                    {/* Progress + result sit ABOVE the text field: below a 20-row
+                        textarea they were off-screen and needed a scroll to see. */}
                     {isPending && (
                         <Alert severity="info" variant="outlined">
                             <Stack direction="row" spacing={2} alignItems="center">
@@ -155,6 +142,22 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
                             </Stack>
                         </Alert>
                     )}
+
+                    <TextField
+                        label={getString('pasteJsonHere')}
+                        multiline
+                        minRows={10}
+                        maxRows={20}
+                        value={text}
+                        onChange={(e) => handleTextChange(e.target.value)}
+                        placeholder={'{\n  "someKey": {\n    "ukr": "...",\n    "eng": "..."\n  }\n}'}
+                        fullWidth
+                        disabled={isPending}
+                        error={!!parseError}
+                        helperText={parseError ?? undefined}
+                        inputProps={{ style: { fontFamily: 'monospace', fontSize: 13 } }}
+                    />
+
                 </Stack>
             </DialogContent>
 
