@@ -25,6 +25,7 @@ import useString from "../../hooks/useString.ts";
 import str from "../../strings/str.ts";
 import cfl from "../../utils/helpers.ts";
 import { loginErrorLabel } from "./loginError.ts";
+import { registerErrorLabel } from "./registerError.ts";
 
 // Employee code convention: "UKR" + 1-7 uppercase letters/digits (e.g.
 // UKR7101004). Mirrors the backend regex in jwt_auth.py's /jwt/register —
@@ -86,7 +87,8 @@ const LoginPage: FC = () => {
             setMode("login");
             setSuccess(cfl(getString("registrationSuccess")) || "Registration successful.");
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : "Registration failed.");
+            // Same as login: the backend answers pre-auth in English.
+            setError(cfl(registerErrorLabel(err, getString)));
         } finally {
             setLoading(false);
         }

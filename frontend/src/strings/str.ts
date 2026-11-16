@@ -36,6 +36,12 @@ export const str = {
     registrationSuccess:  { ukr: "реєстрація успішна. тепер ви можете увійти.", eng: "registration successful. you can now log in." },
     fillAllRegisterFields:{ ukr: "будь ласка, заповніть всі поля", eng: "please fill in all fields" },
     invalidEmployeeCode:  { ukr: "код має починатися з UKR і містити 1-7 літер/цифр (напр. UKR7101004)", eng: "code must start with UKR followed by 1-7 letters/digits (e.g. UKR7101004)" },
+    // LoginPage — failed self-registration (see components/auth/registerError.ts)
+    registerDisabled:              { ukr: "самостійну реєстрацію вимкнено.", eng: "self-registration is disabled." },
+    registerNameRequired:          { ukr: "будь ласка, вкажіть повне ім'я.", eng: "please enter your full name." },
+    registerEmailDomainNotAllowed: { ukr: "пошта має належати до дозволеного домену.", eng: "the email must belong to an allowed domain." },
+    registerCodeExists:            { ukr: "працівник з таким кодом уже існує. спробуйте увійти.", eng: "an employee with this code already exists. try to log in." },
+    registerFailed:                { ukr: "не вдалося зареєструватися. спробуйте ще раз.", eng: "registration failed. please try again." },
 
     // ThemeSwitch (rendered on the login page)
     dark:  { ukr: "темна", eng: "dark" },
