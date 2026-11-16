@@ -72,6 +72,8 @@ export const MY_OVERSIGHT_MANAGER_QK = ['my_oversight_manager'] as const;
 export const MENUS_MY_QK = ['menus_my'] as const;
 // Access testing ("test as group")
 export const ACCESS_TEST_QK = ['access_test_my'] as const;
+// Developer AD check: is a directory reachable from this machine at all
+export const AD_CHECK_AVAILABILITY_QK = ['ad_check', 'availability'] as const;
 export const LANGS_QK = ['langs'] as const;
 // Auth: current user (/jwt/users/me) + pre-auth self-registration config
 export const AUTH_ME_QK = ['auth_me'] as const;

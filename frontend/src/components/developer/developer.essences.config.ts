@@ -12,6 +12,7 @@ import DataObjectIcon from '@mui/icons-material/DataObject';
 import SettingsIcon from '@mui/icons-material/Settings';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import BadgeIcon from '@mui/icons-material/Badge';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import type { RawEssenceConfig } from '../../types/essence';
 
 export const ESSENCES: RawEssenceConfig[] = [
@@ -38,6 +39,14 @@ export const ESSENCES: RawEssenceConfig[] = [
     descriptionKey: 'auditLogDesc',
     Icon: HistoryIcon,
     color: '#0ea5e9',
+  },
+  {
+    parent: 'developer',
+    key: 'ad_check',
+    labelKey: 'adCheck',
+    descriptionKey: 'adCheckDesc',
+    Icon: ManageAccountsIcon,
+    color: '#ef4444',
   },
 
   // ── Security (group) ──────────────────────────────────────────────────────
