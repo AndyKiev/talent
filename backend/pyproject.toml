@@ -46,7 +46,8 @@ build-backend = "poetry.core.masonry.api"
 dev = [
     "black (>=25.9.0,<26.0.0)",
     "pytest (>=9.0.1,<10.0.0)",
-    "httpx (>=0.28.1,<0.29.0)"
+    "httpx (>=0.28.1,<0.29.0)",
+    "ruff (>=0.17.6,<0.18.0)"
 ]
 
 [tool.pytest.ini_options]
@@ -90,6 +91,7 @@ exclude = [
 ]
 
 [tool.ruff.format]
+exclude = ["migrations/versions/*"]
 quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
