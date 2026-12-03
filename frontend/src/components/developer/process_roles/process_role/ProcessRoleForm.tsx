@@ -1,8 +1,7 @@
-// src/components/developer/process_roles/process_role/ProcessRoleForm.tsx
-import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
-import { useQuery } from '@tanstack/react-query';
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
+import { useQuery } from "@tanstack/react-query";
 import {
     Dialog,
     DialogTitle,
@@ -14,24 +13,24 @@ import {
     Select,
     MenuItem,
     FormHelperText,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import type { ProcessRoleCreate, MutationResponse, ProcessRole } from './processRoleApi';
-import { fetchProcesses } from '../process/processApi';
-import { PROCESS_QK } from '../../../../utils/queryKeys';
-import useString from '../../../../hooks/useString.ts';
-import cfl from '../../../../utils/capitalizeFirstLetter.ts';
-import { FormSwitch } from '../../../ui/FormSwitch';
-import { CrudFormActions } from '../../../ui/CrudFormActions';
-import { FormTextField } from '../../../ui/FormTextField';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { ProcessRoleCreate, MutationResponse, ProcessRole } from "./processRoleApi";
+import { fetchProcesses } from "../process/processApi";
+import { PROCESS_QK } from "../../../../utils/queryKeys";
+import useString from "../../../../hooks/useString.ts";
+import cfl from "../../../../utils/capitalizeFirstLetter.ts";
+import { FormSwitch } from "../../../ui/FormSwitch";
+import { CrudFormActions } from "../../../ui/CrudFormActions";
+import { FormTextField } from "../../../ui/FormTextField";
 
 const schema = z.object({
-    process_id: z.number().int().positive('processRequired'),
-    name: z.string().min(1, 'nameRequired').max(128, 'nameTooLong'),
-    short_name: z.string().max(32, 'nameTooLong').optional().or(z.literal('')),
-    key: z.string().max(64, 'keyTooLong').optional().or(z.literal('')),
+    process_id: z.number().int().positive("processRequired"),
+    name: z.string().min(1, "nameRequired").max(128, "nameTooLong"),
+    short_name: z.string().max(32, "nameTooLong").optional().or(z.literal("")),
+    key: z.string().max(64, "keyTooLong").optional().or(z.literal("")),
     is_active: z.boolean(),
-    link_target: z.enum(['employee', 'department']),
+    link_target: z.enum(["employee", "department"]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -61,7 +60,7 @@ export function ProcessRoleForm({ open, onClose, createMutation }: Props) {
         control,
     } = useForm<FormData>({
         resolver: zodResolver(schema),
-        defaultValues: { process_id: 0, name: '', short_name: '', key: '', is_active: true, link_target: 'employee' },
+        defaultValues: { process_id: 0, name: "", short_name: "", key: "", is_active: true, link_target: "employee" },
     });
 
     const handleClose = () => {
@@ -80,31 +79,30 @@ export function ProcessRoleForm({ open, onClose, createMutation }: Props) {
         });
     };
 
-    const processId = useWatch({ control, name: 'process_id' });
-    const linkTarget = useWatch({ control, name: 'link_target' });
+    const processId = useWatch({ control, name: "process_id" });
+    const linkTarget = useWatch({ control, name: "link_target" });
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-            <DialogTitle>{cfl(getString('createProcessRole')) || 'Create Role'}</DialogTitle>
+            <DialogTitle>{cfl(getString("createProcessRole")) || "Create Role"}</DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {createMutation.isError && (
-                        <Alert severity="error">{createMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+                    {createMutation.isError && <Alert severity="error">{createMutation.error?.message}</Alert>}
                     <FormControl fullWidth error={!!errors.process_id} variant="outlined">
                         <InputLabel id="process-role-process-label">
-                            {cfl(getString('process')) || 'Process'}
+                            {cfl(getString("process")) || "Process"}
                         </InputLabel>
                         <Select
                             labelId="process-role-process-label"
                             variant="outlined"
-                            label={cfl(getString('process')) || 'Process'}
-                            value={processId ? String(processId) : ''}
-                            onChange={(e) => setValue('process_id', Number(e.target.value), { shouldValidate: true })}
+                            label={cfl(getString("process")) || "Process"}
+                            value={processId ? String(processId) : ""}
+                            onChange={(e) => setValue("process_id", Number(e.target.value), { shouldValidate: true })}
                         >
                             {processes.map((p) => (
                                 <MenuItem key={p.id} value={String(p.id)}>
-                                    {p.name}{p.key ? ` (${p.key})` : ''}
+                                    {p.name}
+                                    {p.key ? ` (${p.key})` : ""}
                                 </MenuItem>
                             ))}
                         </Select>
@@ -115,46 +113,42 @@ export function ProcessRoleForm({ open, onClose, createMutation }: Props) {
                         )}
                     </FormControl>
                     <FormTextField
-                        label={cfl(getString('name')) || 'Name'}
+                        label={cfl(getString("name")) || "Name"}
                         getString={getString}
                         maxLength={128}
                         fieldError={errors.name}
-                        {...register('name')}
+                        {...register("name")}
                     />
                     <FormTextField
-                        label={cfl(getString('shortName')) || 'Short name'}
+                        label={cfl(getString("shortName")) || "Short name"}
                         getString={getString}
                         maxLength={32}
                         fieldError={errors.short_name}
-                        {...register('short_name')}
+                        {...register("short_name")}
                     />
                     <FormTextField
-                        label={cfl(getString('key')) || 'Key'}
+                        label={cfl(getString("key")) || "Key"}
                         getString={getString}
                         maxLength={64}
                         fieldError={errors.key}
-                        {...register('key')}
+                        {...register("key")}
                     />
                     <FormControl fullWidth variant="outlined">
                         <InputLabel id="process-role-link-target-label">
-                            {cfl(getString('linkTarget')) || 'Links to'}
+                            {cfl(getString("linkTarget")) || "Links to"}
                         </InputLabel>
                         <Select
                             labelId="process-role-link-target-label"
                             variant="outlined"
-                            label={cfl(getString('linkTarget')) || 'Links to'}
+                            label={cfl(getString("linkTarget")) || "Links to"}
                             value={linkTarget}
-                            onChange={(e) => setValue('link_target', e.target.value as 'employee' | 'department')}
+                            onChange={(e) => setValue("link_target", e.target.value as "employee" | "department")}
                         >
-                            <MenuItem value="employee">{getString('linkTargetEmployee') || 'Employees'}</MenuItem>
-                            <MenuItem value="department">{getString('linkTargetDepartment') || 'Departments'}</MenuItem>
+                            <MenuItem value="employee">{getString("linkTargetEmployee") || "Employees"}</MenuItem>
+                            <MenuItem value="department">{getString("linkTargetDepartment") || "Departments"}</MenuItem>
                         </Select>
                     </FormControl>
-                    <FormSwitch
-                        name="is_active"
-                        control={control}
-                        label={cfl(getString('isActive')) || 'Active'}
-                    />
+                    <FormSwitch name="is_active" control={control} label={cfl(getString("isActive")) || "Active"} />
                 </Box>
             </DialogContent>
             <CrudFormActions

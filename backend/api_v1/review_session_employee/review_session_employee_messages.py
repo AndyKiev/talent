@@ -12,16 +12,12 @@ class ReviewSessionEmployeeNotFound(NotFoundError):
 
 
 class ReviewSessionEmployeeStatusKeyNotFound(NotFoundError):
-    """The seeded lifecycle status is missing — a setup error, not a user error:
-    no review record can be created or moved without it."""
-
     message_key = "reviewSessionEmployeeStatusKeyNotFound"
 
     def __init__(self, key: str) -> None:
         self.template_vars = {"key": key}
         self.fallback = (
-            f"Review record status '{key}' is missing — run the seed that "
-            f"creates the review-record statuses"
+            f"Review record status '{key}' is missing - run the seed that creates the review-record statuses"
         )
         super().__init__("ReviewSessionEmployeeStatus", "key", key)
 
@@ -58,9 +54,7 @@ class ReviewSessionEmployeeNotHuman(DomainError):
 
     def __init__(self, employee_name: str) -> None:
         self.template_vars = {"name": employee_name}
-        self.fallback = (
-            f"'{employee_name}' is not a human employee and cannot join a review"
-        )
+        self.fallback = f"'{employee_name}' is not a human employee and cannot join a review"
         super().__init__(self.fallback)
 
 
@@ -83,9 +77,6 @@ class ReviewSessionNotOpenForAdd(DomainError):
 
 
 class ProposedLevelRequiredForReview(DomainError):
-    """Block open→reviewed when the employee has a current level but no proposed
-    level: the review must either confirm or change the existing level."""
-
     message_key = "proposedLevelRequiredForReview"
 
     def __init__(self) -> None:
@@ -98,16 +89,12 @@ class ProposedLevelRequiredForReview(DomainError):
 
 
 class ProposedLevelDetailsIncomplete(DomainError):
-    """Block open→reviewed when the proposed level keeps/raises the current level
-    but not every requirement of that level has been justified."""
-
     message_key = "proposedLevelDetailsIncomplete"
 
     def __init__(self) -> None:
         self.template_vars = {}
         self.fallback = (
-            "Fill in the details for every requirement of the proposed level "
-            "before marking this review reviewed"
+            "Fill in the details for every requirement of the proposed level before marking this review reviewed"
         )
         super().__init__(self.fallback)
 

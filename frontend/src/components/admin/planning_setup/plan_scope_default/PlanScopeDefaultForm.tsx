@@ -1,7 +1,6 @@
-// src/components/admin/planning_setup/plan_scope_default/PlanScopeDefaultForm.tsx
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
 import {
     Dialog,
     DialogTitle,
@@ -14,27 +13,26 @@ import {
     FormControl,
     FormHelperText,
     Typography,
-} from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import type { UseMutationResult } from '@tanstack/react-query';
+} from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
+import type { UseMutationResult } from "@tanstack/react-query";
 import {
     fetchJobGroupsRef,
     fetchTalentStatusesRef,
     type PlanScopeDefault,
     type PlanScopeDefaultCreate,
     type MutationResponse,
-} from '../planningSetupApi';
-import useString from '../../../../hooks/useString.ts';
-import cfl from '../../../../utils/helpers.ts';
-import str from '../../../../strings/str.ts';
-import { CrudFormActions } from '../../../ui/CrudFormActions';
+} from "../planningSetupApi";
+import useString from "../../../../hooks/useString.ts";
+import cfl from "../../../../utils/helpers.ts";
+import str from "../../../../strings/str.ts";
+import { CrudFormActions } from "../../../ui/CrudFormActions";
 
-// talent_status_id: -1 sentinel = "Combined (all)" -> sent as null
 const COMBINED = -1;
 
 const schema = z.object({
-    job_group_id: z.number({ error: 'jobGroupRequired' }),
-    talent_status_id: z.number({ error: 'talentStatusRequired' }),
+    job_group_id: z.number({ error: "jobGroupRequired" }),
+    talent_status_id: z.number({ error: "talentStatusRequired" }),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -49,13 +47,13 @@ export function PlanScopeDefaultForm({ open, onClose, createMutation }: Props) {
     const getString = useString({ str });
 
     const { data: jobGroups = [] } = useQuery({
-        queryKey: ['job_groups'],
+        queryKey: ["job_groups"],
         queryFn: fetchJobGroupsRef,
         staleTime: 5 * 60 * 1000,
     });
 
     const { data: talentStatuses = [] } = useQuery({
-        queryKey: ['talent_statuses'],
+        queryKey: ["talent_statuses"],
         queryFn: fetchTalentStatusesRef,
         staleTime: 5 * 60 * 1000,
     });
@@ -84,25 +82,21 @@ export function PlanScopeDefaultForm({ open, onClose, createMutation }: Props) {
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-            <DialogTitle>
-                {cfl(getString('addPlanScopeDefault')) || 'Add Planning Scope Profile'}
-            </DialogTitle>
+            <DialogTitle>{cfl(getString("addPlanScopeDefault")) || "Add Planning Scope Profile"}</DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {createMutation.isError && (
-                        <Alert severity="error">{createMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+                    {createMutation.isError && <Alert severity="error">{createMutation.error?.message}</Alert>}
 
                     <Controller
                         name="job_group_id"
                         control={control}
                         render={({ field }) => (
                             <FormControl fullWidth error={!!errors.job_group_id}>
-                                <InputLabel>{cfl(getString('jobGroup') || 'Job group')}</InputLabel>
+                                <InputLabel>{cfl(getString("jobGroup") || "Job group")}</InputLabel>
                                 <Select
                                     {...field}
-                                    value={field.value ?? ''}
-                                    label={cfl(getString('jobGroup') || 'Job group')}
+                                    value={field.value ?? ""}
+                                    label={cfl(getString("jobGroup") || "Job group")}
                                     onChange={(e) => field.onChange(Number(e.target.value))}
                                 >
                                     {jobGroups.map((g) => (
@@ -113,8 +107,7 @@ export function PlanScopeDefaultForm({ open, onClose, createMutation }: Props) {
                                 </Select>
                                 {errors.job_group_id && (
                                     <FormHelperText>
-                                        {getString(errors.job_group_id.message ?? '') ||
-                                            errors.job_group_id.message}
+                                        {getString(errors.job_group_id.message ?? "") || errors.job_group_id.message}
                                     </FormHelperText>
                                 )}
                             </FormControl>
@@ -126,19 +119,19 @@ export function PlanScopeDefaultForm({ open, onClose, createMutation }: Props) {
                         control={control}
                         render={({ field }) => (
                             <FormControl fullWidth error={!!errors.talent_status_id}>
-                                <InputLabel>{cfl(getString('talentStatus') || 'Talent status')}</InputLabel>
+                                <InputLabel>{cfl(getString("talentStatus") || "Talent status")}</InputLabel>
                                 <Select
                                     {...field}
                                     value={field.value ?? COMBINED}
-                                    label={cfl(getString('talentStatus') || 'Talent status')}
+                                    label={cfl(getString("talentStatus") || "Talent status")}
                                     onChange={(e) => field.onChange(Number(e.target.value))}
                                 >
                                     <MenuItem value={COMBINED}>
-                                        {getString('combinedOption') || 'Combined (all statuses)'}
+                                        {getString("combinedOption") || "Combined (all statuses)"}
                                     </MenuItem>
                                     {talentStatuses.map((tsItem) => (
                                         <MenuItem key={tsItem.id} value={tsItem.id}>
-                                            {tsItem.key} — {tsItem.name}
+                                            {tsItem.key} - {tsItem.name}
                                         </MenuItem>
                                     ))}
                                 </Select>
@@ -147,8 +140,8 @@ export function PlanScopeDefaultForm({ open, onClose, createMutation }: Props) {
                     />
 
                     <Typography variant="caption" color="text.secondary">
-                        {getString('planScopeDefaultHint') ||
-                            'Combined produces one plan row per department/job group. A specific status produces one row per active status at session creation.'}
+                        {getString("planScopeDefaultHint") ||
+                            "Combined produces one plan row per department/job group. A specific status produces one row per active status at session creation."}
                     </Typography>
                 </Box>
             </DialogContent>

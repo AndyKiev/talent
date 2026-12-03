@@ -20,8 +20,5 @@ class OversightAssignmentRunSuccess(DomainSuccess):
             "skipped": skipped,
             "failed": failed,
         }
-        self.fallback = (
-            f"Assignment finished: {assigned} assigned, "
-            f"{skipped} skipped, {failed} failed"
-        )
+        self.fallback = f"Assignment finished: {assigned} assigned, {skipped} skipped, {failed} failed"
         DomainSuccess.__init__(self, self.fallback)

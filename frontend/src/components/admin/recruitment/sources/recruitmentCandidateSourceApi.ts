@@ -1,7 +1,7 @@
-import { BASE_URL } from '../../../../utils/eNums';
-import type { MutationResponse } from '../../../../types/mutationResponse';
+import { BASE_URL } from "../../../../utils/eNums";
+import type { MutationResponse } from "../../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../../api/createCrudApi';
+import { createCrudApi } from "../../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/recruitment_candidate_sources`;
 
@@ -24,7 +24,11 @@ export interface RecruitmentCandidateSourceUpdate {
     sort_order?: number;
 }
 
-const crud = createCrudApi<RecruitmentCandidateSource, RecruitmentCandidateSourceCreate, RecruitmentCandidateSourceUpdate>(BASE);
+const crud = createCrudApi<
+    RecruitmentCandidateSource,
+    RecruitmentCandidateSourceCreate,
+    RecruitmentCandidateSourceUpdate
+>(BASE);
 
 export const fetchCandidateSources = crud.fetchList;
 

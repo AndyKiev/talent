@@ -61,22 +61,6 @@ async def update_full_message(
     return await service.update_full_message(msg_key_id, data_update)
 
 
-# @router.delete("/{msg_key_id}", status_code=status.HTTP_200_OK)
-# async def delete_full_message(
-#     msg_key_id: int,
-#     service: Annotated[MsgFullService, Depends(get_msg_full_service)],
-# ):
-#     """
-#     Deletes the MsgKey and all its child Msgs (cascade handled by the DB/ORM).
-#     Delegates to the existing msg_key service via get_by_id + delete.
-#     """
-#     from backend.api_v1.msg_key.msg_key_dependencies import get_msg_key_service
-#     # NOTE: delete is intentionally kept in msg_key since MsgKey is the owner.
-#     # Wire this in main_router.py alongside msg_key's router if you prefer
-#     # a single delete endpoint there. This stub keeps the full_msg router self-contained.
-#     raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail="Use DELETE /msg_keys/{id}")
-
-
 @router.delete(
     "/{msg_key_id}",
     status_code=status.HTTP_200_OK,
@@ -100,9 +84,7 @@ async def import_json(
     service: MsgFullService = Depends(get_msg_full_service),
 ):
     if not file.filename.endswith(".json"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="File must be .json"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File must be .json")
     contents = await file.read()
     result = await service.import_from_json(contents)
     return {"message": "JSON imported", **result}

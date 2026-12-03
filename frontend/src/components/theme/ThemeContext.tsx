@@ -1,26 +1,14 @@
 import { useState, useMemo, type FC, type ReactNode } from "react";
-import {
-    createTheme,
-    ThemeProvider as MuiThemeProvider,
-    CssBaseline,
-} from "@mui/material";
+import { createTheme, ThemeProvider as MuiThemeProvider, CssBaseline } from "@mui/material";
 import type {} from "@mui/x-data-grid/themeAugmentation";
-import {
-    themes,
-    THEME_KEYS,
-    THEME_FAMILIES,
-    DEFAULT_THEME,
-    type ThemeKey,
-} from "./themes";
+import { themes, THEME_KEYS, THEME_FAMILIES, DEFAULT_THEME, type ThemeKey } from "./themes";
 import { ThemeContext } from "./useTheme";
 
 const STORAGE_KEY = "talent.theme";
 
 function readStored(): ThemeKey {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored && (THEME_KEYS as string[]).includes(stored)
-        ? (stored as ThemeKey)
-        : DEFAULT_THEME;
+    return stored && (THEME_KEYS as string[]).includes(stored) ? (stored as ThemeKey) : DEFAULT_THEME;
 }
 
 export const ThemeProvider: FC<{ children: ReactNode }> = ({ children }) => {
@@ -61,11 +49,6 @@ export const ThemeProvider: FC<{ children: ReactNode }> = ({ children }) => {
                         },
                     },
                     MuiSelect: { styleOverrides: { select: { paddingTop: "9px", paddingBottom: "9px" } } },
-                    // Tooltips are portaled to <body>, so one that resolves past the
-                    // right edge WIDENS the document and leaves the page scrolling
-                    // sideways into empty background — the hint icons inside narrow
-                    // menus did exactly that on a phone. Keep every tooltip inside
-                    // the viewport and cap its width so a long hint wraps instead.
                     MuiTooltip: {
                         defaultProps: {
                             PopperProps: {

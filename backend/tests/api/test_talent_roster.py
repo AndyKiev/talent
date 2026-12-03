@@ -1,10 +1,3 @@
-"""Black-box API tests for the talent employees roster
-(GET /talent_audits/roster + /talent_audits/roster_options).
-
-Read-only: nothing is created or mutated. Assertions hold for any data set —
-they check paging, the has_talent split and the main-talent ordering rule.
-"""
-
 import httpx
 import pytest
 

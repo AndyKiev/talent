@@ -1,5 +1,3 @@
-# backend/api_v1/operation_essence_set_link/operation_essence_set_link_schema.py
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -12,8 +10,6 @@ class EssenceSetSchema(BaseModel):
 
 
 class OperationEssenceSetLinkSchema(BaseModel):
-    """Read schema for a set-grain permission row."""
-
     model_config = ConfigDict(from_attributes=True)
     id: int
     operation_id: int
@@ -21,55 +17,32 @@ class OperationEssenceSetLinkSchema(BaseModel):
     essence_set_id: int
     fingerprint: str
     essence_names: list[str] = []
-    # Names of user groups that hold this permission (for the admin grid)
     user_group_names: list[str] = []
 
 
 class OperationEssenceSetLinkCreate(BaseModel):
-    """
-    Create a set-grain permission.
-
-    `essence_ids` is the *set* of essences the operation applies to.
-    A single-element list is the degenerate single-essence case.
-    """
-
     operation_id: int
     essence_ids: list[int] = Field(..., min_length=1)
 
 
-# ---------------------------------------------------------------------------
-# Permission-matrix apply (BA grid round-trip)
-#
-# The BA grid downloads a JSON of, per group, the exact list of OESL ids the
-# group should hold (full-replace semantics). This is the payload that JSON
-# maps to. `apply_matrix` diffs it against the DB and (optionally) commits.
-# ---------------------------------------------------------------------------
-
-
 class PermissionMatrixGroupGrants(BaseModel):
-    """One group's full desired set of permission ids."""
-
     user_group_id: int
     user_group_name: str | None = None
     operation_essence_set_link_ids: list[int] = []
 
 
 class PermissionMatrixApplyRequest(BaseModel):
-    """The uploaded matrix file: full desired state for each listed group."""
-
     groups: list[PermissionMatrixGroupGrants] = []
 
 
 class PermissionMatrixGroupDiff(BaseModel):
-    """Per-group result of an apply (or dry-run preview)."""
-
     user_group_id: int
     user_group_name: str | None = None
-    added: list[int] = []  # ids that would be / were granted
-    removed: list[int] = []  # ids that would be / were revoked
-    unchanged: int = 0  # count of ids already correct
-    unknown_ids: list[int] = []  # payload ids not present in DB (skipped)
-    applied: bool = False  # True when actually committed
+    added: list[int] = []
+    removed: list[int] = []
+    unchanged: int = 0
+    unknown_ids: list[int] = []
+    applied: bool = False
 
 
 class PermissionMatrixApplyResult(BaseModel):
@@ -80,23 +53,14 @@ class PermissionMatrixApplyResult(BaseModel):
     total_unknown: int = 0
 
 
-# ---------------------------------------------------------------------------
-# Sync from code: materialise every guard-required permission into the
-# permissions_set table so the matrix has a full set of rows to grant.
-# "The guard is the catalog" — this reconciles the catalog into the DB.
-# ---------------------------------------------------------------------------
-
-
 class PermissionSyncSkip(BaseModel):
-    """A guard permission that could not be materialised (missing seed data)."""
-
     operation: str
     essences: list[str] = []
     reason: str
 
 
 class PermissionSyncResult(BaseModel):
-    total_required: int = 0  # distinct (operation, essence-set) found in guards
-    created: int = 0  # new permissions_set rows written
-    existing: int = 0  # already present
-    skipped: list[PermissionSyncSkip] = []  # operation/essence not seeded yet
+    total_required: int = 0
+    created: int = 0
+    existing: int = 0
+    skipped: list[PermissionSyncSkip] = []

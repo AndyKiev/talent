@@ -64,9 +64,7 @@ async def create_language_level(
 async def update_language_level(
     payload: LanguageLevelUpdate,
     record: LanguageLevelModel = Depends(language_level_by_id),
-    service: Annotated[
-        LanguageLevelService, Depends(get_language_level_service)
-    ] = None,
+    service: Annotated[LanguageLevelService, Depends(get_language_level_service)] = None,
 ):
     return await service.update(record, payload)
 

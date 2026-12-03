@@ -74,9 +74,7 @@ async def create_department_type(
 async def update_department_type(
     type_update: DepartmentTypeUpdate,
     record: DepartmentTypeSchema = Depends(department_type_by_id),
-    service: Annotated[
-        DepartmentTypeService, Depends(get_department_type_service)
-    ] = None,
+    service: Annotated[DepartmentTypeService, Depends(get_department_type_service)] = None,
 ):
     return await service.update_department_type(record.id, type_update)
 
@@ -104,7 +102,6 @@ async def get_children_by_parent(
     is_active: bool | None = None,
     sort: str | None = Query(None, description='JSON: {"field": "asc|desc"}'),
 ):
-    """Get all child department types for a given parent ID, with link metadata"""
     return await service.get_children_by_parent(
         parent_id=department_type_id,
         is_active=is_active,

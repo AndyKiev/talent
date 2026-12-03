@@ -1,5 +1,4 @@
-// components/Customized/Admin/Locale/dialogs/ImportJsonTextDialogNew.tsx
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -16,9 +15,9 @@ import {
     List,
     ListItem,
     ListItemText,
-} from '@mui/material';
-import { Upload as UploadIcon, ExpandMore, ExpandLess } from '@mui/icons-material';
-import useString from '../../../../../hooks/useString';
+} from "@mui/material";
+import { Upload as UploadIcon, ExpandMore, ExpandLess } from "@mui/icons-material";
+import useString from "../../../../../hooks/useString";
 
 export interface ImportResult {
     success_count: number;
@@ -43,7 +42,7 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
     onConfirm,
 }) => {
     const getString = useString();
-    const [text, setText] = useState('');
+    const [text, setText] = useState("");
     const [parseError, setParseError] = useState<string | null>(null);
     const [errorsExpanded, setErrorsExpanded] = useState(false);
 
@@ -56,14 +55,14 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
         try {
             JSON.parse(text);
         } catch {
-            setParseError(getString('invalidJsonText'));
+            setParseError(getString("invalidJsonText"));
             return;
         }
         onConfirm(text);
     };
 
     const handleClose = () => {
-        setText('');
+        setText("");
         setParseError(null);
         setErrorsExpanded(false);
         onClose();
@@ -73,33 +72,28 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
-            <DialogTitle>{getString('importJsonText')}</DialogTitle>
+            <DialogTitle>{getString("importJsonText")}</DialogTitle>
 
             <DialogContent>
                 <Stack spacing={2} sx={{ mt: 1 }}>
                     <Alert severity="info" variant="outlined">
-                        {getString('importJsonTextDescription')}
+                        {getString("importJsonTextDescription")}
                     </Alert>
 
-                    {/* Progress + result sit ABOVE the text field: below a 20-row
-                        textarea they were off-screen and needed a scroll to see. */}
                     {isPending && (
                         <Alert severity="info" variant="outlined">
                             <Stack direction="row" spacing={2} alignItems="center">
                                 <CircularProgress size={20} />
-                                <Typography>{getString('importingTranslations')}</Typography>
+                                <Typography>{getString("importingTranslations")}</Typography>
                             </Stack>
                         </Alert>
                     )}
 
                     {result && (
-                        <Alert
-                            severity={hasErrors ? 'warning' : 'success'}
-                            variant="outlined"
-                        >
+                        <Alert severity={hasErrors ? "warning" : "success"} variant="outlined">
                             <Stack spacing={0.5}>
                                 <Typography variant="body2">
-                                    {getString('importResult', {
+                                    {getString("importResult", {
                                         success: result.success_count,
                                         total: result.total_processed,
                                     })}
@@ -108,11 +102,11 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
                                 {hasErrors && (
                                     <>
                                         <Box
-                                            sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer', mt: 0.5 }}
+                                            sx={{ display: "flex", alignItems: "center", cursor: "pointer", mt: 0.5 }}
                                             onClick={() => setErrorsExpanded((v) => !v)}
                                         >
                                             <Typography variant="body2" color="warning.main">
-                                                {getString('importErrors', { count: result.error_count })}
+                                                {getString("importErrors", { count: result.error_count })}
                                             </Typography>
                                             {errorsExpanded ? (
                                                 <ExpandLess fontSize="small" />
@@ -128,9 +122,9 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
                                                         <ListItemText
                                                             primary={err}
                                                             primaryTypographyProps={{
-                                                                variant: 'caption',
-                                                                color: 'warning.main',
-                                                                fontFamily: 'monospace',
+                                                                variant: "caption",
+                                                                color: "warning.main",
+                                                                fontFamily: "monospace",
                                                             }}
                                                         />
                                                     </ListItem>
@@ -144,7 +138,7 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
                     )}
 
                     <TextField
-                        label={getString('pasteJsonHere')}
+                        label={getString("pasteJsonHere")}
                         multiline
                         minRows={10}
                         maxRows={20}
@@ -155,25 +149,22 @@ export const ImportJsonTextDialogNew: React.FC<ImportJsonTextDialogProps> = ({
                         disabled={isPending}
                         error={!!parseError}
                         helperText={parseError ?? undefined}
-                        inputProps={{ style: { fontFamily: 'monospace', fontSize: 13 } }}
+                        inputProps={{ style: { fontFamily: "monospace", fontSize: 13 } }}
                     />
-
                 </Stack>
             </DialogContent>
 
             <DialogActions>
                 <Button onClick={handleClose} disabled={isPending}>
-                    {getString('close')}
+                    {getString("close")}
                 </Button>
                 <Button
                     onClick={handleConfirm}
                     variant="contained"
                     disabled={!text.trim() || isPending}
-                    startIcon={
-                        isPending ? <CircularProgress size={16} /> : <UploadIcon />
-                    }
+                    startIcon={isPending ? <CircularProgress size={16} /> : <UploadIcon />}
                 >
-                    {isPending ? getString('importing') : getString('importJson')}
+                    {isPending ? getString("importing") : getString("importJson")}
                 </Button>
             </DialogActions>
         </Dialog>

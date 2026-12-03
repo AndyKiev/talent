@@ -1,37 +1,27 @@
-// src/components/admin/persons/personApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/persons`;
 
-/** Biological sex stored on a person. Values are the wire/persisted form. */
 export enum PersonSex {
-    Male = 'male',
-    Female = 'female',
+    Male = "male",
+    Female = "female",
 }
-export type PersonMaritalStatus = 'married' | 'not_married';
+export type PersonMaritalStatus = "married" | "not_married";
 
-/** Gender suffix used to inflect sex-dependent words (e.g. marital status). */
-export const sexKeySuffix = (sex: PersonSex): 'Male' | 'Female' =>
-    sex === PersonSex.Female ? 'Female' : 'Male';
-/** Message key for a sex label ('sexMale' / 'sexFemale'). */
-export const sexLabelKey = (sex: PersonSex): string =>
-    sex === PersonSex.Female ? 'sexFemale' : 'sexMale';
-/** Message key for the short sex tag ('sexMaleShort' / 'sexFemaleShort'). */
+export const sexKeySuffix = (sex: PersonSex): "Male" | "Female" => (sex === PersonSex.Female ? "Female" : "Male");
+export const sexLabelKey = (sex: PersonSex): string => (sex === PersonSex.Female ? "sexFemale" : "sexMale");
 export const sexShortLabelKey = (sex: PersonSex): string =>
-    sex === PersonSex.Female ? 'sexFemaleShort' : 'sexMaleShort';
+    sex === PersonSex.Female ? "sexFemaleShort" : "sexMaleShort";
 
-// The marital-status word is sex-dependent (заміжня/незаміжня vs одружений/
-// неодружений) — same keys people-review uses.
 export const maritalWordKey = (sex: PersonSex, marital: PersonMaritalStatus): string => {
     const suffix = sexKeySuffix(sex);
-    return marital === 'married' ? `maritalMarried${suffix}` : `maritalNotMarried${suffix}`;
+    return marital === "married" ? `maritalMarried${suffix}` : `maritalNotMarried${suffix}`;
 };
 
-// Slim employee info nested in person responses (grid + duplicate modal).
 export interface PersonEmployeeSlim {
     id: number;
     code: string;
@@ -60,7 +50,6 @@ export interface PersonCreate {
     sex?: PersonSex | null;
     marital_status?: PersonMaritalStatus | null;
     birth_date?: string | null;
-    // true = caller confirmed the namesake conflict (backend assigns dedupe no)
     allow_duplicate?: boolean;
 }
 
@@ -101,12 +90,7 @@ export const fetchPersonByEmployeeCode = async (code: string): Promise<Person> =
     return res.data;
 };
 
-// Pre-check for the employee-create dialog: existing persons with the same
-// (last, first) pair plus their employees' job & department for the modal.
-export const checkPersonName = async (
-    firstName: string,
-    lastName: string,
-): Promise<PersonCheckNameResponse> => {
+export const checkPersonName = async (firstName: string, lastName: string): Promise<PersonCheckNameResponse> => {
     const res = await axiosInstance.get<PersonCheckNameResponse>(`${BASE}/check_name`, {
         params: { first_name: firstName, last_name: lastName },
     });

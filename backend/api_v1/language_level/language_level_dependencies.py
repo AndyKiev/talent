@@ -14,9 +14,7 @@ from backend.database.db_helper import db_helper
 async def get_language_level_service(
     session: AsyncSession = Depends(db_helper.session_getter),
 ) -> LanguageLevelService:
-    return LanguageLevelService(
-        repository=LanguageLevelRepository(session=session), session=session
-    )
+    return LanguageLevelService(repository=LanguageLevelRepository(session=session), session=session)
 
 
 async def language_level_by_id(

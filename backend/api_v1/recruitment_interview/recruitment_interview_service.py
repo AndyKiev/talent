@@ -86,19 +86,11 @@ class RecruitmentInterviewService(BaseService):
             raise await self._resolve_domain_error(RecruitmentInterviewNotFound(id))
         return result
 
-    # ── Validation / side-effects ─────────────────────────────────────────────
-
     async def _validate_managers(self, employee_ids: list[int]) -> None:
-        """Every interviewer must hold a job linked to the `manager` category, and
-        the count may not exceed the `interview_max_interviewers` setting."""
         session = self.repository.session
-        max_interviewers = await get_int_setting(
-            session, "interview_max_interviewers", 3
-        )
+        max_interviewers = await get_int_setting(session, "interview_max_interviewers", 3)
         if len(employee_ids) > max_interviewers:
-            raise await self._resolve_domain_error(
-                RecruitmentInterviewTooManyInterviewers(max_interviewers)
-            )
+            raise await self._resolve_domain_error(RecruitmentInterviewTooManyInterviewers(max_interviewers))
         rows = (
             await session.execute(
                 select(Employee.id)
@@ -118,21 +110,12 @@ class RecruitmentInterviewService(BaseService):
         if missing:
             minis = await fetch_employee_minis(session, missing)
             names = ", ".join(minis.get(i, {"name": str(i)})["name"] for i in missing)
-            raise await self._resolve_domain_error(
-                RecruitmentInterviewInterviewerNotManager(names)
-            )
+            raise await self._resolve_domain_error(RecruitmentInterviewInterviewerNotManager(names))
 
     async def _add_to_interviewer_group(self, employee_ids: list[int]) -> None:
-        """Idempotently add the interviewers to the `Interviewer` access group."""
         session = self.repository.session
         group_id = (
-            (
-                await session.execute(
-                    select(UserGroup.id).where(
-                        func.lower(UserGroup.name) == "interviewer"
-                    )
-                )
-            )
+            (await session.execute(select(UserGroup.id).where(func.lower(UserGroup.name) == "interviewer")))
             .scalars()
             .first()
         )
@@ -152,11 +135,7 @@ class RecruitmentInterviewService(BaseService):
             session.add(EmployeeUserGroupLink(employee_id=eid, user_group_id=group_id))
         await session.commit()
 
-    # ── Enrichment (noload relationships → minis via column queries) ──────────
-
-    async def _enrich_many(
-        self, schemas: list[RecruitmentInterviewSchema]
-    ) -> list[RecruitmentInterviewSchema]:
+    async def _enrich_many(self, schemas: list[RecruitmentInterviewSchema]) -> list[RecruitmentInterviewSchema]:
         if not schemas:
             return schemas
         session = self.repository.session
@@ -191,10 +170,7 @@ class RecruitmentInterviewService(BaseService):
             else []
         )
         cand_minis = {
-            r[0]: RecruitmentInterviewCandidateMini(
-                id=r[0], first_name=r[1], last_name=r[2]
-            )
-            for r in cand_rows
+            r[0]: RecruitmentInterviewCandidateMini(id=r[0], first_name=r[1], last_name=r[2]) for r in cand_rows
         }
 
         task_ids = {v[1] for v in app_map.values()}
@@ -209,9 +185,7 @@ class RecruitmentInterviewService(BaseService):
             if task_ids
             else []
         )
-        job_by_task = {
-            r[0]: RecruitmentInterviewJobMini(id=r[1], name=r[2]) for r in task_rows
-        }
+        job_by_task = {r[0]: RecruitmentInterviewJobMini(id=r[1], name=r[2]) for r in task_rows}
 
         for s in schemas:
             entry = app_map.get(s.application_id)
@@ -230,13 +204,9 @@ class RecruitmentInterviewService(BaseService):
                     f.creator = RecruitmentInterviewEmployeeMini(**mini)
         return schemas
 
-    async def _enrich(
-        self, schema: RecruitmentInterviewSchema
-    ) -> RecruitmentInterviewSchema:
+    async def _enrich(self, schema: RecruitmentInterviewSchema) -> RecruitmentInterviewSchema:
         await self._enrich_many([schema])
         return schema
-
-    # ── Queries ───────────────────────────────────────────────────────────────
 
     async def get_interviews(
         self,
@@ -245,11 +215,7 @@ class RecruitmentInterviewService(BaseService):
         mine: bool = False,
     ) -> list[RecruitmentInterviewSchema]:
         session = self.repository.session
-        stmt = (
-            select(RecruitmentInterview)
-            .order_by(RecruitmentInterview.scheduled_at.desc())
-            .distinct()
-        )
+        stmt = select(RecruitmentInterview).order_by(RecruitmentInterview.scheduled_at.desc()).distinct()
         if application_id is not None:
             stmt = stmt.where(RecruitmentInterview.application_id == application_id)
         if candidate_id is not None:
@@ -263,20 +229,15 @@ class RecruitmentInterviewService(BaseService):
                 RecruitmentInterviewInterviewer.interview_id == RecruitmentInterview.id,
             ).where(RecruitmentInterviewInterviewer.employee_id == self.user.id)
         records = (await session.scalars(stmt)).unique().all()
-        return await self._enrich_many(
-            [RecruitmentInterviewSchema.model_validate(r) for r in records]
-        )
+        return await self._enrich_many([RecruitmentInterviewSchema.model_validate(r) for r in records])
 
-    async def get_interview_detail(
-        self, interview_id: int
-    ) -> RecruitmentInterviewSchema:
+    async def get_interview_detail(self, interview_id: int) -> RecruitmentInterviewSchema:
         record = await self.get_by_id(interview_id)
         return await self._enrich(RecruitmentInterviewSchema.model_validate(record))
 
     async def get_available_interviewers(
         self,
     ) -> list[RecruitmentInterviewEmployeeMini]:
-        """Active employees holding a manager-category job (for the FE picker)."""
         session = self.repository.session
         rows = (
             await session.execute(
@@ -293,32 +254,17 @@ class RecruitmentInterviewService(BaseService):
                 .where(JobCategory.key == "manager", Employee.is_active.is_(True))
             )
         ).all()
-        # Sorted in Python: the name parts are encrypted, so ORDER BY would sort
-        # ciphertext.
-        out = [
-            RecruitmentInterviewEmployeeMini(
-                id=r[0], name=compose_row_name(r[2], r[3]), code=r[1]
-            )
-            for r in rows
-        ]
+        out = [RecruitmentInterviewEmployeeMini(id=r[0], name=compose_row_name(r[2], r[3]), code=r[1]) for r in rows]
         out.sort(key=lambda e: e.name)
         return out
 
-    # ── Mutations ─────────────────────────────────────────────────────────────
-
     def _application_service(self) -> RecruitmentApplicationService:
-        return RecruitmentApplicationService(
-            self.application_repository, user=self.user, session=self.session
-        )
+        return RecruitmentApplicationService(self.application_repository, user=self.user, session=self.session)
 
-    async def create_interview(
-        self, data: RecruitmentInterviewCreate
-    ) -> MutationResponse[RecruitmentInterviewSchema]:
+    async def create_interview(self, data: RecruitmentInterviewCreate) -> MutationResponse[RecruitmentInterviewSchema]:
         app = await self.application_repository.get_by_id(data.application_id)
         if not app:
-            raise await self._resolve_domain_error(
-                RecruitmentApplicationNotFound(data.application_id)
-            )
+            raise await self._resolve_domain_error(RecruitmentApplicationNotFound(data.application_id))
         interviewer_ids = list(dict.fromkeys(data.interviewer_ids))
         await self._validate_managers(interviewer_ids)
         record = RecruitmentInterview(
@@ -327,18 +273,12 @@ class RecruitmentInterviewService(BaseService):
             location=data.location,
             created_by=self.user.id,
         )
-        record.interviewers = [
-            RecruitmentInterviewInterviewer(employee_id=eid) for eid in interviewer_ids
-        ]
+        record.interviewers = [RecruitmentInterviewInterviewer(employee_id=eid) for eid in interviewer_ids]
         record = await self.repository.create(instance=record)
         await self._add_to_interviewer_group(interviewer_ids)
-        # Scheduling an interview advances the application to the `interview`
-        # stage when that transition is legal (e.g. from applied/screen).
         current_key = RecruitmentApplicationStatusKey(app.status.name)
         if can_transition(current_key, RecruitmentApplicationStatusKey.INTERVIEW):
-            await self._application_service().change_status(
-                app.id, RecruitmentApplicationStatusKey.INTERVIEW
-            )
+            await self._application_service().change_status(app.id, RecruitmentApplicationStatusKey.INTERVIEW)
         record = await self.get_by_id(record.id)
         schema = await self._enrich(RecruitmentInterviewSchema.model_validate(record))
         detail = await self._resolve_domain_success(RecruitmentInterviewCreateSuccess())
@@ -355,18 +295,14 @@ class RecruitmentInterviewService(BaseService):
         if data.interviewer_ids is not None:
             interviewer_ids = list(dict.fromkeys(data.interviewer_ids))
             await self._validate_managers(interviewer_ids)
-            orm_record.interviewers.clear()  # delete-orphan removes old links
+            orm_record.interviewers.clear()
             for eid in interviewer_ids:
-                orm_record.interviewers.append(
-                    RecruitmentInterviewInterviewer(employee_id=eid)
-                )
+                orm_record.interviewers.append(RecruitmentInterviewInterviewer(employee_id=eid))
             await self._add_to_interviewer_group(interviewer_ids)
         await self.session.commit()
         self.session.expunge(orm_record)
         refreshed = await self.get_by_id(interview_id)
-        schema = await self._enrich(
-            RecruitmentInterviewSchema.model_validate(refreshed)
-        )
+        schema = await self._enrich(RecruitmentInterviewSchema.model_validate(refreshed))
         detail = await self._resolve_domain_success(RecruitmentInterviewUpdateSuccess())
         return MutationResponse(detail=detail, data=schema)
 

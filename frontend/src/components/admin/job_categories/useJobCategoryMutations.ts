@@ -1,13 +1,7 @@
-// src/components/admin/job_categories/useJobCategoryMutations.ts
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-    createJobCategory,
-    deleteJobCategory,
-    updateJobCategory,
-    clearAllJobCategoryLinks,
-} from './jobCategoryApi';
-import { JOB_CATEGORY_QK, JOB_QK } from '../../../utils/queryKeys.ts';
-import type { SnackbarType } from '../../../types/types.ts';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createJobCategory, deleteJobCategory, updateJobCategory, clearAllJobCategoryLinks } from "./jobCategoryApi";
+import { JOB_CATEGORY_QK, JOB_QK } from "../../../utils/queryKeys.ts";
+import type { SnackbarType } from "../../../types/types.ts";
 
 interface Props {
     setSnackbar: (s: SnackbarType) => void;
@@ -32,11 +26,11 @@ export function useJobCategoryMutations({
         mutationFn: createJobCategory,
         onSuccess: async (res) => {
             await qc.invalidateQueries({ queryKey: JOB_CATEGORY_QK });
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onCreateSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
         },
     });
 
@@ -44,13 +38,12 @@ export function useJobCategoryMutations({
         mutationFn: updateJobCategory,
         onSuccess: async (res) => {
             await qc.invalidateQueries({ queryKey: JOB_CATEGORY_QK });
-            // A category's key change also affects how it shows on the jobs grid.
             await qc.invalidateQueries({ queryKey: JOB_QK });
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onUpdateSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
         },
     });
 
@@ -58,13 +51,12 @@ export function useJobCategoryMutations({
         mutationFn: deleteJobCategory,
         onSuccess: async (res) => {
             await qc.invalidateQueries({ queryKey: JOB_CATEGORY_QK });
-            // Deleting a category CASCADE-removes its job links — refresh jobs too.
             await qc.invalidateQueries({ queryKey: JOB_QK });
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onDeleteSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
             onDeleteError?.();
         },
     });
@@ -73,11 +65,11 @@ export function useJobCategoryMutations({
         mutationFn: clearAllJobCategoryLinks,
         onSuccess: async (res) => {
             await qc.invalidateQueries({ queryKey: JOB_QK });
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onClearAllSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
         },
     });
 

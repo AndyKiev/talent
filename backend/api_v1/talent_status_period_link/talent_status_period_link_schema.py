@@ -34,21 +34,9 @@ class TalentStatusPeriodLink(TalentStatusPeriodLinkBase):
 
 
 class TalentStatusPeriodLinkWithLabel(TalentStatusPeriodLink):
-    """
-    Extends the base link schema with a human-readable label that combines
-    both the status key and the period name, e.g. "PO - 24" or "PA - 36".
-    Used by the employee form talent-tab select.
-    """
-
     @computed_field
     @property
     def label(self) -> str:
-        status_key = (
-            self.talent_status.key if self.talent_status else str(self.talent_status_id)
-        )
-        period_name = (
-            self.talent_period.name
-            if self.talent_period
-            else str(self.talent_period_id)
-        )
+        status_key = self.talent_status.key if self.talent_status else str(self.talent_status_id)
+        period_name = self.talent_period.name if self.talent_period else str(self.talent_period_id)
         return f"{status_key} - {period_name}"

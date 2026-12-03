@@ -25,9 +25,7 @@ class PlanCategoryDefaultExists(AlreadyExistsError):
 
     def __init__(self, category_id: int) -> None:
         self.template_vars = {"categoryId": category_id}
-        self.fallback = (
-            f"Department category {category_id} is already in the planning defaults"
-        )
+        self.fallback = f"Department category {category_id} is already in the planning defaults"
         super().__init__("PlanCategoryDefault", "department_category_id", category_id)
 
 
@@ -36,10 +34,7 @@ class PlanCategoryDefaultDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Plan category default '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Plan category default '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

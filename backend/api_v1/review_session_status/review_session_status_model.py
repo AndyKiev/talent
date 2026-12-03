@@ -25,10 +25,7 @@ class ReviewSessionStatus(IntIdPkMixin, TimestampMixin, Base):
 
     @property
     def is_active(self) -> bool:
-        """pending/open are active; closed is inactive."""
         return self.key in REVIEW_SESSION_ACTIVE_STATUS_KEYS
 
     def __repr__(self) -> str:
-        return (
-            f"<ReviewSessionStatus(id={self.id}, key='{self.key}', name='{self.name}')>"
-        )
+        return f"<ReviewSessionStatus(id={self.id}, key='{self.key}', name='{self.name}')>"

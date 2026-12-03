@@ -26,17 +26,13 @@ class RecruitmentApplicationStatusService(BaseService):
     async def get_by_id(self, id: int):
         result = await self.repository.get_by_id(id)
         if not result:
-            raise await self._resolve_domain_error(
-                RecruitmentApplicationStatusNotFound(id)
-            )
+            raise await self._resolve_domain_error(RecruitmentApplicationStatusNotFound(id))
         return result
 
     async def get_by_status_name(self, name: str):
         result = await self.repository.get_by_field("name", name)
         if not result:
-            raise await self._resolve_domain_error(
-                RecruitmentApplicationStatusNotFoundByName(name)
-            )
+            raise await self._resolve_domain_error(RecruitmentApplicationStatusNotFoundByName(name))
         return result
 
     async def get_recruitment_application_statuses(

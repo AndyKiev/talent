@@ -16,18 +16,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeEventDirectionType(IntIdPkMixin, Base):
-    """
-    Seeded lookup — the 4 fundamental kinds of change that can appear
-    inside an event. Treated like an enum in application code; switch
-    on `code` in the reapply script.
-
-    Seed values:
-        MAIN_DEPT_CHANGE          — changes the employee's main department
-        JOB_CHANGE                — changes the employee's job
-        RESPONSIBILITY_DEPTS_CHANGE — replaces the full set of responsibility departments
-        STATUS_CHANGE             — changes the employee's status
-    """
-
     __tablename__ = "employee_event_direction_types"
 
     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
@@ -39,7 +27,7 @@ class EmployeeEventDirectionType(IntIdPkMixin, Base):
     )
     event_changes: Mapped[list["EmployeeEventChange"]] = relationship(
         back_populates="direction_type",
-        lazy="noload",  # back-ref only: selectin loaded EVERY event per lookup read
+        lazy="noload",
     )
 
     def __repr__(self) -> str:

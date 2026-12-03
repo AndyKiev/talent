@@ -1,8 +1,7 @@
-// src/components/admin/user_groups/userGroupApi.ts
-import { BASE_URL } from '../../../utils/eNums';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { BASE_URL } from "../../../utils/eNums";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/admin/user_groups`;
 
@@ -14,9 +13,7 @@ export interface UserGroup {
     user_group_type_id: number;
     user_group_type_name: string | null;
     users_qty: { active: number; inactive: number } | null;
-    /** IDs of OperationEssenceLink rows granted to this group (legacy grain) */
     oel_ids: number[];
-    /** IDs of OperationEssenceSetLink rows granted to this group (set grain) */
     oesl_ids: number[];
 }
 
@@ -42,5 +39,4 @@ export const createUserGroup = crud.create;
 
 export const updateUserGroup = crud.update;
 
-// DELETE /user_groups/{id} → 204 No Content, no response body
 export const deleteUserGroup = crud.remove;

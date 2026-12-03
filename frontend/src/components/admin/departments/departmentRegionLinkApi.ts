@@ -1,9 +1,8 @@
-// src/components/admin/departments/departmentRegionLinkApi.ts
-import { BASE_URL } from '../../../utils/eNums';
-import type { Region } from '../regions/regionApi';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { BASE_URL } from "../../../utils/eNums";
+import type { Region } from "../regions/regionApi";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/department_region_links`;
 
@@ -27,7 +26,12 @@ export interface DepartmentRegionLinkUpdate {
     is_active?: boolean;
 }
 
-const crud = createCrudApi<DepartmentRegionLink, DepartmentRegionLinkCreate, DepartmentRegionLinkUpdate, { department_id?: number; region_id?: number; is_active?: boolean }>(BASE);
+const crud = createCrudApi<
+    DepartmentRegionLink,
+    DepartmentRegionLinkCreate,
+    DepartmentRegionLinkUpdate,
+    { department_id?: number; region_id?: number; is_active?: boolean }
+>(BASE);
 
 export const fetchDepartmentRegionLinks = crud.fetchAll;
 

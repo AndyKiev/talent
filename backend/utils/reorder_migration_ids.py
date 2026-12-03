@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""
-Reorders `id` columns to be first in all op.create_table() calls
-in the latest Alembic migration file.
-
-Place this file in:  /home/andry/Projects/talent/backend/utils/
-
-Usage:
-    python reorder_migration_ids.py            # uses default versions dir
-    python reorder_migration_ids.py <path>     # override versions dir
-"""
 
 import re
 import sys
@@ -25,7 +15,6 @@ def get_latest_migration(versions_dir: Path) -> Path:
 
 
 def extract_parens(text: str, start: int):
-    """Return the balanced-paren substring starting at `start` (must be `(`)."""
     depth, j = 0, start
     while j < len(text):
         if text[j] == "(":
@@ -39,7 +28,6 @@ def extract_parens(text: str, start: int):
 
 
 def split_top_level(inner: str) -> list:
-    """Split a comma-separated string only at depth-0 commas."""
     args, current, depth = [], "", 0
     for ch in inner:
         if ch == "(":
@@ -60,7 +48,6 @@ def split_top_level(inner: str) -> list:
 
 
 def reorder_block(block: str) -> str:
-    """Move sa.Column("id", ...) to the first column slot in a create_table block."""
     m = re.search(r"\n(\s+)sa\.Column\(", block)
     if not m:
         return block
@@ -115,7 +102,7 @@ def process_file(path: Path) -> None:
 
     new = "".join(parts)
     if new == original:
-        print("No changes needed — id columns are already first everywhere.")
+        print("No changes needed - id columns are already first everywhere.")
         return
     path.write_text(new, encoding="utf-8")
     print(f"Updated: {path}")

@@ -8,11 +8,7 @@ class EmployeeEventChangeDepartmentBase(BaseModel):
 
 
 class EmployeeEventChangeDepartmentCreate(EmployeeEventChangeDepartmentBase):
-    """
-    Used when building the dept-type-change rows while creating an event.
-    `event_change_id` is set by the service, not the caller.
-    """
-
+    pass
 
 
 class EmployeeEventChangeDepartmentSchema(EmployeeEventChangeDepartmentBase):
@@ -21,8 +17,6 @@ class EmployeeEventChangeDepartmentSchema(EmployeeEventChangeDepartmentBase):
     event_change_id: int
     department_type: DepartmentTypeSchema | None = None
 
-
-# ── Late imports — outside TYPE_CHECKING so model_rebuild can resolve them ─────
 
 from backend.api_v1.department_type.department_type_schema import (  # noqa: E402
     DepartmentType as DepartmentTypeSchema,

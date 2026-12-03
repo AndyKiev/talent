@@ -1,25 +1,4 @@
 #!/usr/bin/env python3
-"""
-Message Key Audit Utility
-Location: talent/backend/utils/msg_key_backend_audit.py
-
-Scans all *_messages.py files under api_v1/ for:
-  - message_key = "..."         (the i18n key)
-  - self.template_vars = {...}  (variable names needed for the message)
-
-Then queries the database msg_keys table and reports keys present in code
-but missing from the database.
-
-When missing keys are found, always writes msg_key_backend_translation_prompt.md
-next to this script — a ready-to-paste prompt for an LLM to generate the
-full ukr/eng translation JSON.
-
-Usage (run from project root or backend/):
-    python utils/msg_key_backend_audit.py
-    python utils/msg_key_backend_audit.py --no-db          # code scan only, still writes prompt file
-    python utils/msg_key_backend_audit.py --json-stub       # also print JSON stub to console
-    python utils/msg_key_backend_audit.py --backend-root /home/andry/Projects/talent/backend
-"""
 
 import argparse
 import ast
@@ -31,30 +10,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
-# ---------------------------------------------------------------------------
-# Data types
-# ---------------------------------------------------------------------------
-
 
 class FoundKey(NamedTuple):
-    key: str  # e.g. "userGroupTypeNotFound"
-    class_name: str  # e.g. "UserGroupTypeNotFound"
-    template_vars: list  # e.g. ["typeId"]  — empty if no template_vars
-    fallback: str  # reconstructed English fallback string
+    key: str
+    class_name: str
+    template_vars: list
+    fallback: str
     file: Path
 
 
-# ---------------------------------------------------------------------------
-# AST helpers
-# ---------------------------------------------------------------------------
-
-
 def _extract_template_vars(init_body):
-    """
-    Find `self.template_vars = { ... }` in __init__ body and return the
-    string dict keys in declaration order.
-    Returns [] if not present (key needs no interpolation variables).
-    """
     for stmt in init_body:
         if not isinstance(stmt, ast.Assign):
             continue
@@ -70,27 +35,20 @@ def _extract_template_vars(init_body):
             continue
         if not isinstance(stmt.value, ast.Dict):
             continue
-        return [
-            k.value
-            for k in stmt.value.keys
-            if isinstance(k, ast.Constant) and isinstance(k.value, str)
-        ]
+        return [k.value for k in stmt.value.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
     return []
 
 
 def _node_to_str(node):
-    """Recursively convert a string-producing AST node to a plain string."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
-    if isinstance(node, ast.JoinedStr):  # f-string
+    if isinstance(node, ast.JoinedStr):
         parts = []
         for n in node.values:
             if isinstance(n, ast.Constant):
                 parts.append(str(n.value))
             elif isinstance(n, ast.FormattedValue):
-                parts.append(
-                    "{" + n.value.id + "}" if isinstance(n.value, ast.Name) else "{...}"
-                )
+                parts.append("{" + n.value.id + "}" if isinstance(n.value, ast.Name) else "{...}")
         return "".join(parts)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         return _node_to_str(node.left) + _node_to_str(node.right)
@@ -98,7 +56,6 @@ def _node_to_str(node):
 
 
 def _extract_fallback(init_body):
-    """Find `self.fallback = ...` and return a reconstructed string."""
     for stmt in init_body:
         if not isinstance(stmt, ast.Assign):
             continue
@@ -124,7 +81,6 @@ def _find_init(class_node):
 
 
 def _extract_message_keys_from_file(path):
-    """Parse one file via AST and return all FoundKey entries. No imports executed."""
     try:
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source, filename=str(path))
@@ -165,11 +121,6 @@ def _extract_message_keys_from_file(path):
     return found
 
 
-# ---------------------------------------------------------------------------
-# Step 1 - scan source files
-# ---------------------------------------------------------------------------
-
-
 def scan_code_keys(api_v1_root):
     targets = sorted(api_v1_root.rglob("*_messages.py"))
     if not targets:
@@ -183,11 +134,6 @@ def scan_code_keys(api_v1_root):
     return all_keys
 
 
-# ---------------------------------------------------------------------------
-# Step 2 - query the database
-# ---------------------------------------------------------------------------
-
-
 async def fetch_db_keys(backend_root):
     from sqlalchemy import text
 
@@ -199,39 +145,17 @@ async def fetch_db_keys(backend_root):
     return {row[0] for row in rows}
 
 
-# ---------------------------------------------------------------------------
-# Step 3 - build JSON stub (for --json-stub console output)
-# ---------------------------------------------------------------------------
-
-
 def build_json_stub(missing_keys):
-    """
-    Returns a dict ready for json.dumps with ${varName} placeholders so you
-    can see what each translation entry needs to interpolate.
-    """
     stub = {}
     for fk in missing_keys:
-        placeholder = (
-            " ".join("${" + v + "}" for v in fk.template_vars)
-            if fk.template_vars
-            else ""
-        )
+        placeholder = " ".join("${" + v + "}" for v in fk.template_vars) if fk.template_vars else ""
         stub[fk.key] = {"ukr": placeholder, "eng": placeholder}
     return stub
 
 
-# ---------------------------------------------------------------------------
-# Step 4 - write translation prompt file
-# ---------------------------------------------------------------------------
-
-
 def build_translation_prompt(missing_keys):
-    """
-    Build a Markdown prompt document describing every missing key with enough
-    context for an LLM to produce correct ukr + eng translations.
-    """
     lines = []
-    lines.append("# Translation Prompt — Missing Message Keys")
+    lines.append("# Translation Prompt - Missing Message Keys")
     lines.append("")
     lines.append("Generated: {}".format(datetime.now().strftime("%Y-%m-%d %H:%M")))
     lines.append(f"Missing keys: {len(missing_keys)}")
@@ -248,10 +172,7 @@ def build_translation_prompt(missing_keys):
     lines.append("")
     lines.append("### Rules")
     lines.append("")
-    lines.append(
-        "- Interpolation variables are written as `${varName}` — keep them "
-        "verbatim in both translations."
-    )
+    lines.append("- Interpolation variables are written as `${varName}` - keep them verbatim in both translations.")
     lines.append(
         "- The English fallback string shown under each key is the exact "
         "wording already used in the code. Use it as the `eng` value, but convert "
@@ -262,13 +183,10 @@ def build_translation_prompt(missing_keys):
         "English meaning and keeps all `${varName}` placeholders in the same "
         "logical position."
     )
-    lines.append(
-        "- verify twice not to forget to use $ in front of curly braces like `${variable}`."
-    )
+    lines.append("- verify twice not to forget to use $ in front of curly braces like `${variable}`.")
     lines.append("- Keys with no variables get plain strings with no placeholders.")
     lines.append(
-        "- Return **only** a single valid JSON object — no markdown fences, "
-        "no commentary, no trailing commas."
+        "- Return **only** a single valid JSON object - no markdown fences, no commentary, no trailing commas."
     )
     lines.append("")
     lines.append("---")
@@ -279,20 +197,13 @@ def build_translation_prompt(missing_keys):
     for fk in missing_keys:
         lines.append(f"### `{fk.key}`")
         if fk.template_vars:
-            lines.append(
-                "- **Variables:** {}".format(
-                    ", ".join("`${" + v + "}`" for v in fk.template_vars)
-                )
-            )
+            lines.append("- **Variables:** {}".format(", ".join("`${" + v + "}`" for v in fk.template_vars)))
         else:
             lines.append("- **Variables:** none")
         if fk.fallback:
-            # Convert {var} to ${var} in the displayed fallback
             converted_fallback = fk.fallback
             for var in fk.template_vars:
-                converted_fallback = converted_fallback.replace(
-                    "{" + var + "}", "${" + var + "}"
-                )
+                converted_fallback = converted_fallback.replace("{" + var + "}", "${" + var + "}")
             lines.append(f"- **English fallback:** {converted_fallback}")
         lines.append("")
 
@@ -305,14 +216,11 @@ def build_translation_prompt(missing_keys):
 
     example_lines = []
     for fk in missing_keys:
-        # Build the eng value with ${varName} placeholders
         eng_val = fk.fallback or ""
         for var in fk.template_vars:
             eng_val = eng_val.replace("{" + var + "}", "${" + var + "}")
 
-        example_lines.append(
-            f'  "{fk.key}": {{\n    "ukr": "<Ukrainian translation>",\n    "eng": "{eng_val}"\n  }}'
-        )
+        example_lines.append(f'  "{fk.key}": {{\n    "ukr": "<Ukrainian translation>",\n    "eng": "{eng_val}"\n  }}')
     lines.append(",\n".join(example_lines))
     lines.append("}")
     lines.append("```")
@@ -322,16 +230,10 @@ def build_translation_prompt(missing_keys):
 
 
 def write_prompt_file(missing_keys, script_dir):
-    """Write the translation prompt markdown next to the script."""
     prompt_path = script_dir / "msg_key_backend_translation_prompt.md"
     content = build_translation_prompt(missing_keys)
     prompt_path.write_text(content, encoding="utf-8")
     return prompt_path
-
-
-# ---------------------------------------------------------------------------
-# Step 5 - report
-# ---------------------------------------------------------------------------
 
 
 def _relative(path, base):
@@ -342,7 +244,6 @@ def _relative(path, base):
 
 
 def report(code_keys, db_keys, backend_root, emit_json_stub, script_dir):
-    """Print findings and write prompt file. Returns number of missing keys."""
     unique_code_keys = {fk.key for fk in code_keys}
 
     by_key = {}
@@ -353,10 +254,7 @@ def report(code_keys, db_keys, backend_root, emit_json_stub, script_dir):
     print("  Message Key Audit")
     print("=" * 68)
 
-    # -- keys found in code --------------------------------------------------
-    print(
-        f"\n[CODE]  {len(code_keys)} declaration(s) across {len({fk.file for fk in code_keys})} file(s):\n"
-    )
+    print(f"\n[CODE]  {len(code_keys)} declaration(s) across {len({fk.file for fk in code_keys})} file(s):\n")
 
     by_file = defaultdict(list)
     for fk in sorted(code_keys, key=lambda x: (str(x.file), x.class_name)):
@@ -365,17 +263,11 @@ def report(code_keys, db_keys, backend_root, emit_json_stub, script_dir):
     for path, entries in sorted(by_file.items(), key=lambda kv: str(kv[0])):
         print(f"  {_relative(path, backend_root)}")
         for e in entries:
-            vars_str = (
-                ", ".join("${" + v + "}" for v in e.template_vars)
-                if e.template_vars
-                else "-"
-            )
+            vars_str = ", ".join("${" + v + "}" for v in e.template_vars) if e.template_vars else "-"
             print(f'    {e.class_name:<45}  "{e.key}"   [{vars_str}]')
 
-    # -- DB comparison -------------------------------------------------------
     if db_keys is None:
         print("\n[DB]   Skipped (--no-db).\n")
-        # Still compute missing vs all code keys so we can write the prompt
         missing_found = sorted(code_keys, key=lambda x: x.key)
     else:
         print(f"\n[DB]   {len(db_keys)} key(s) currently in msg_keys table.")
@@ -385,11 +277,8 @@ def report(code_keys, db_keys, backend_root, emit_json_stub, script_dir):
         print("\n  All code message keys are present in the database.\n")
         return 0
 
-    # -- missing (code -> DB) ------------------------------------------------
     if db_keys is not None:
-        print(
-            f"\n  {len(missing_found)} key(s) in CODE but MISSING from database:\n"
-        )
+        print(f"\n  {len(missing_found)} key(s) in CODE but MISSING from database:\n")
         for fk in missing_found:
             vars_str = (
                 "  vars: " + ", ".join("${" + v + "}" for v in fk.template_vars)
@@ -399,31 +288,22 @@ def report(code_keys, db_keys, backend_root, emit_json_stub, script_dir):
             print(f'    "{fk.key}"{vars_str}')
             if fk.fallback:
                 print(f"         fallback : {fk.fallback}")
-            print(
-                f"         class    : {fk.class_name}  ({_relative(fk.file, backend_root)})"
-            )
+            print(f"         class    : {fk.class_name}  ({_relative(fk.file, backend_root)})")
 
-    # -- JSON stub (optional console output) ---------------------------------
     if emit_json_stub and missing_found:
         stub = build_json_stub(missing_found)
         print("\n" + "-" * 68)
-        print("  JSON stub (placeholders only — fill in real translations):")
+        print("  JSON stub (placeholders only - fill in real translations):")
         print("-" * 68 + "\n")
         print(json.dumps(stub, ensure_ascii=False, indent=2))
         print()
 
-    # -- always write the prompt file ----------------------------------------
     if missing_found:
         prompt_path = write_prompt_file(missing_found, script_dir)
         print("\n  Translation prompt written to:")
         print(f"  {prompt_path}\n")
 
     return len(missing_found)
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 
 def _resolve_backend_root(arg):
@@ -437,8 +317,8 @@ def _resolve_backend_root(arg):
     if (cwd / "api_v1").is_dir():
         return cwd
 
-    script_dir = Path(__file__).resolve().parent  # backend/utils/
-    candidate = script_dir.parent  # backend/
+    script_dir = Path(__file__).resolve().parent
+    candidate = script_dir.parent
     if (candidate / "api_v1").is_dir():
         return candidate
 
@@ -456,7 +336,6 @@ async def _async_main(backend_root, skip_db, emit_json_stub):
     if str(backend_root.parent) not in sys.path:
         sys.path.insert(0, str(backend_root.parent))
 
-    # The prompt file always lands next to this script
     script_dir = Path(__file__).resolve().parent
 
     print(f"Scanning: {api_v1_root}")
@@ -508,9 +387,7 @@ def main():
     args = parser.parse_args()
 
     backend_root = _resolve_backend_root(args.backend_root)
-    exit_code = asyncio.run(
-        _async_main(backend_root, skip_db=args.no_db, emit_json_stub=args.json_stub)
-    )
+    exit_code = asyncio.run(_async_main(backend_root, skip_db=args.no_db, emit_json_stub=args.json_stub))
     sys.exit(exit_code)
 
 

@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,9 +49,7 @@ class DepartmentTypeService(BaseService):
         sort: str | None = None,
     ) -> list[DepartmentTypeWithLinkStats]:
         if name:
-            record = await self.get_by_name(
-                name, not_found_exc=DepartmentTypeNotFoundByName
-            )
+            record = await self.get_by_name(name, not_found_exc=DepartmentTypeNotFoundByName)
             data = DepartmentTypeSchema.model_validate(record).model_dump()
             return [DepartmentTypeWithLinkStats(**data)]
 
@@ -65,43 +62,29 @@ class DepartmentTypeService(BaseService):
             enriched.append(DepartmentTypeWithLinkStats(**data))
         return enriched
 
-    async def create_department_type(
-        self, type_in: DepartmentTypeCreate
-    ) -> MutationResponse[DepartmentTypeSchema]:
-        await self.exists_by_name(
-            type_in.name, already_exists_exc=DepartmentTypeNameTaken
-        )
+    async def create_department_type(self, type_in: DepartmentTypeCreate) -> MutationResponse[DepartmentTypeSchema]:
+        await self.exists_by_name(type_in.name, already_exists_exc=DepartmentTypeNameTaken)
         try:
             record = await self.create(type_in)
             schema = DepartmentTypeSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                DepartmentTypeCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(DepartmentTypeCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                DepartmentTypeNameTaken(type_in.name)
-            )
+            raise await self._resolve_domain_error(DepartmentTypeNameTaken(type_in.name))
 
     async def update_department_type(
         self, type_id: int, type_update: DepartmentTypeUpdate
     ) -> MutationResponse[DepartmentTypeSchema]:
         if type_update.name:
-            await self.exists_by_name(
-                type_update.name, already_exists_exc=DepartmentTypeNameTaken
-            )
+            await self.exists_by_name(type_update.name, already_exists_exc=DepartmentTypeNameTaken)
         try:
             orm_record = await self.get_by_id(type_id)
             updated = await self.update(orm_record, type_update, partial=True)
             schema = DepartmentTypeSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                DepartmentTypeUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(DepartmentTypeUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                DepartmentTypeNameTaken(type_update.name)
-            )
+            raise await self._resolve_domain_error(DepartmentTypeNameTaken(type_update.name))
 
     async def delete_department_type(self, type_id: int) -> None:
         record = await self.get_by_id(type_id)
@@ -118,11 +101,6 @@ class DepartmentTypeService(BaseService):
         is_active: bool | None = None,
         sort: str | None = None,
     ) -> list[DepartmentTypeWithParentalLink]:
-        """
-        Get all child department types for a given parent, including
-        link_id, link_is_active, and parent_id in the response.
-        Both active and inactive links are returned; callers may filter via is_active.
-        """
         from sqlalchemy import select
 
         from backend.api_v1.department_type_parental_links.department_type_parental_link_model import (
@@ -142,7 +120,6 @@ class DepartmentTypeService(BaseService):
             .where(DepartmentTypeParentalLink.parent_id == parent_id)
         )
 
-        # Optional filter on the department type's own is_active
         if is_active is not None:
             stmt = stmt.where(self.repository.model.is_active == is_active)
 
@@ -153,12 +130,10 @@ class DepartmentTypeService(BaseService):
             for field, direction in sort_params.items():
                 if hasattr(self.repository.model, field):
                     col = getattr(self.repository.model, field)
-                    stmt = stmt.order_by(
-                        col.desc() if direction == "desc" else col.asc()
-                    )
+                    stmt = stmt.order_by(col.desc() if direction == "desc" else col.asc())
 
         result = await self.session.execute(stmt)
-        rows = result.all()  # List of tuples: (DepartmentType, link_id, link_is_active)
+        rows = result.all()
 
         enriched = []
         for record, link_id, link_is_active in rows:

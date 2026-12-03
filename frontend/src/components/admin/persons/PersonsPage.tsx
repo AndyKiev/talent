@@ -1,10 +1,9 @@
-// src/components/admin/persons/PersonsPage.tsx
-import AppShell from '../../layout/AppShell.tsx';
-import { PageContainer } from '../../layout/PageContainer';
-import { PersonCrud } from './PersonCrud.tsx';
-import cfl from '../../../utils/helpers.ts';
-import useString from '../../../hooks/useString.ts';
-import { PageBreadcrumbs } from '../../ui/PageBreadcrumbs';
+import AppShell from "../../layout/AppShell.tsx";
+import { PageContainer } from "../../layout/PageContainer";
+import { PersonCrud } from "./PersonCrud.tsx";
+import cfl from "../../../utils/helpers.ts";
+import useString from "../../../hooks/useString.ts";
+import { PageBreadcrumbs } from "../../ui/PageBreadcrumbs";
 
 export function PersonsPage() {
     const getString = useString();
@@ -12,10 +11,7 @@ export function PersonsPage() {
         <AppShell>
             <PageContainer>
                 <PageBreadcrumbs
-                    items={[
-                        { to: '/admin', label: cfl(getString('admin')) },
-                        { label: cfl(getString('persons')) },
-                    ]}
+                    items={[{ to: "/admin", label: cfl(getString("admin")) }, { label: cfl(getString("persons")) }]}
                 />
 
                 <PersonCrud />

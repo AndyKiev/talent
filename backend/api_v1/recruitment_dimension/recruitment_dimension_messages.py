@@ -54,8 +54,7 @@ class RecruitmentDimensionDeleteError(DeleteError):
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
         self.fallback = (
-            f"Recruitment dimension '{name}' cannot be deleted "
-            f"because it is referenced by requirement points"
+            f"Recruitment dimension '{name}' cannot be deleted because it is referenced by requirement points"
         )
         DomainError.__init__(self, self.fallback)
 

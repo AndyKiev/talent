@@ -18,38 +18,27 @@ if TYPE_CHECKING:
 class ProcessRoleHolderEmployeeLink(IntIdPkMixin, TimestampMixin, Base):
     __tablename__ = "process_role_holder_employee_links"
     __table_args__ = (
-        # composite FK -> keeps the denormalized process_role_id provably equal to the
-        # holder's role; RESTRICT means a holder can't be deleted while links exist.
         ForeignKeyConstraint(
             ["process_role_holder_id", "process_role_id"],
             ["process_role_holders.id", "process_role_holders.process_role_id"],
             ondelete="RESTRICT",
             name="fk_prhe_holder_role",
         ),
-        # one holder per employee, per role -> the single-reviewer guarantee
-        UniqueConstraint(
-            "process_role_id", "employee_id", name="uq_prhe_role_employee"
-        ),
+        UniqueConstraint("process_role_id", "employee_id", name="uq_prhe_role_employee"),
     )
 
     process_role_holder_id: Mapped[int] = mapped_column(nullable=False, index=True)
-    # denormalized copy of the holder's role (set server-side from the holder)
     process_role_id: Mapped[int] = mapped_column(nullable=False)
     employee_id: Mapped[int] = mapped_column(
         ForeignKey("employees.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
-    # Per-holder roster order for oversight presentation (multiples of 10).
-    # NULL sorts last, so a newly-assigned employee lands at the end.
     order_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     holder: Mapped[ProcessRoleHolder] = relationship(
         "ProcessRoleHolder",
-        primaryjoin=(
-            "ProcessRoleHolderEmployeeLink.process_role_holder_id "
-            "== ProcessRoleHolder.id"
-        ),
+        primaryjoin=("ProcessRoleHolderEmployeeLink.process_role_holder_id == ProcessRoleHolder.id"),
         foreign_keys="[ProcessRoleHolderEmployeeLink.process_role_holder_id]",
         back_populates="employees",
         lazy="selectin",

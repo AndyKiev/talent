@@ -34,41 +34,28 @@ class DepartmentDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Department '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Department '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 
 class DepartmentCircularReferenceError(DomainError):
-    """Raised when assigning a department as its own ancestor."""
-
     message_key = "departmentCircularReference"
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
         self.fallback = (
-            f"Cannot set parent of department '{name}' — "
-            f"the selected parent is a descendant of this department"
+            f"Cannot set parent of department '{name}' - the selected parent is a descendant of this department"
         )
         super().__init__(self.fallback)
 
 
 class DepartmentGenerateCategoryNotFound(NotFoundError):
-    """
-    Raised during subtree generation when the resolved target category
-    (e.g. 'store_departments', 'office_departments', 'not_specified') has
-    no matching row in department_categories (lookup by key).
-    """
-
     message_key = "departmentGenerateCategoryNotFound"
 
     def __init__(self, category_key: str) -> None:
         self.template_vars = {"categoryKey": category_key}
         self.fallback = (
-            f"Cannot generate subtree: no department category with key "
-            f"'{category_key}' exists. Create it first."
+            f"Cannot generate subtree: no department category with key '{category_key}' exists. Create it first."
         )
         super().__init__("DepartmentCategory", "key", category_key)
 
@@ -108,6 +95,6 @@ class DepartmentSubtreeGenerateSuccess(CreateSuccess):
         self.fallback = (
             f"{count} department(s) created under '{name}'"
             if count
-            else f"No new departments needed under '{name}' — subtree already complete"
+            else f"No new departments needed under '{name}' - subtree already complete"
         )
         DomainSuccess.__init__(self, self.fallback)

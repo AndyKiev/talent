@@ -1,23 +1,15 @@
-// src/components/developer/process_roles/process/ProcessCrud.tsx
-import {
-    Box,
-} from '@mui/material';
-import {
-    createProcess,
-    deleteProcess,
-    fetchProcesses,
-    updateProcess,
-} from './processApi';
-import { PROCESS_QK } from '../../../../utils/queryKeys';
-import { useProcessColumns } from './useProcessColumns';
-import { ProcessForm } from './ProcessForm';
-import { useCrudGrid } from '../../../../hooks/useCrudGrid';
-import { CrudDialogs } from '../../../ui/CrudDialogs';
-import useString from '../../../../hooks/useString';
-import cfl from '../../../../utils/capitalizeFirstLetter';
-import { CrudDataGrid, CrudHeader } from '../../../ui/CrudGridSection';
+import { Box } from "@mui/material";
+import { createProcess, deleteProcess, fetchProcesses, updateProcess } from "./processApi";
+import { PROCESS_QK } from "../../../../utils/queryKeys";
+import { useProcessColumns } from "./useProcessColumns";
+import { ProcessForm } from "./ProcessForm";
+import { useCrudGrid } from "../../../../hooks/useCrudGrid";
+import { CrudDialogs } from "../../../ui/CrudDialogs";
+import useString from "../../../../hooks/useString";
+import cfl from "../../../../utils/capitalizeFirstLetter";
+import { CrudDataGrid, CrudHeader } from "../../../ui/CrudGridSection";
 
-const FIELD_LABELS = { name: 'name', key: 'key' };
+const FIELD_LABELS = { name: "name", key: "key" };
 
 export function ProcessCrud() {
     const getString = useString();
@@ -32,7 +24,6 @@ export function ProcessCrud() {
         fieldLabels: FIELD_LABELS,
     });
 
-    // useProcessColumns expects EditingState with rowId, but useCrudGrid returns userId.
     const editingState = { rowId: crud.editingState.userId, field: crud.editingState.field };
 
     const columns = useProcessColumns({
@@ -42,7 +33,7 @@ export function ProcessCrud() {
         onRequestSave: crud.handleRequestSave,
         onCancelEdit: crud.handleCancelEdit,
         updateIsPending: crud.updateMutation.isPending,
-        onToggleActive: (row) => crud.requestToggle(row, 'is_active', 'isActive', 'Active'),
+        onToggleActive: (row) => crud.requestToggle(row, "is_active", "isActive", "Active"),
         toggleIsPending: crud.updateMutation.isPending,
         onDeleteClick: crud.handleDeleteClick,
         deleteIsPending: crud.deleteMutation.isPending,
@@ -51,8 +42,8 @@ export function ProcessCrud() {
     return (
         <Box>
             <CrudHeader
-                title={getString('processes') || 'Processes'}
-                addLabel={cfl(getString('addProcess')) || 'Add'}
+                title={getString("processes") || "Processes"}
+                addLabel={cfl(getString("addProcess")) || "Add"}
                 onAdd={() => crud.setFormOpen(true)}
             />
 
@@ -66,8 +57,11 @@ export function ProcessCrud() {
 
             <CrudDialogs
                 crud={crud}
-                deleteTitle={getString('deleteProcess') || 'Delete Process'}
-                deleteMessage={getString('areYouSureDeleteProcess', { name: crud.rowToDelete?.name ?? '' }) || `Are you sure you want to delete "${crud.rowToDelete?.name}"?`}
+                deleteTitle={getString("deleteProcess") || "Delete Process"}
+                deleteMessage={
+                    getString("areYouSureDeleteProcess", { name: crud.rowToDelete?.name ?? "" }) ||
+                    `Are you sure you want to delete "${crud.rowToDelete?.name}"?`
+                }
             />
         </Box>
     );

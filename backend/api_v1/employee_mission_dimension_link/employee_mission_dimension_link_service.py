@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,14 +29,6 @@ from backend.utils.enums import OperationVerb
 
 
 class EmployeeMissionDimensionLinkService(BaseService):
-    """
-    The mission's optional competence, as a 1:1 link.
-
-    Deleting the mission or the competence needs no code here — both FKs are
-    ON DELETE CASCADE, so the DB removes the row. What is left is the upsert, the
-    deliberate clear, and the same oversight-manager gate the mission itself uses.
-    """
-
     def __init__(
         self,
         repository: EmployeeMissionDimensionLinkRepository,
@@ -65,12 +56,7 @@ class EmployeeMissionDimensionLinkService(BaseService):
             schema.dimension_color = record.dimension.color
         return schema
 
-    async def get_for_mission(
-        self, mission_id: int
-    ) -> EmployeeMissionDimensionLinkSchema | None:
-        """Scoped read — same reasoning as the comment service: mission_id-keyed
-        routes carry no {employee_id} for the route guard, so the owner is
-        resolved here and the read audience applied."""
+    async def get_for_mission(self, mission_id: int) -> EmployeeMissionDimensionLinkSchema | None:
         employee_id = await self._mission_employee_id(mission_id)
         await self.access.assert_can_read(employee_id)
         return self._to_schema(await self.repository.get_for_mission(mission_id))
@@ -81,13 +67,9 @@ class EmployeeMissionDimensionLinkService(BaseService):
         employee_id = await self._mission_employee_id(mission_id)
         await self.access.assert_can_manage(employee_id, OperationVerb.LINK)
 
-        exists = await self.session.scalar(
-            select(ReviewDimension.id).where(ReviewDimension.id == dimension_id)
-        )
+        exists = await self.session.scalar(select(ReviewDimension.id).where(ReviewDimension.id == dimension_id))
         if exists is None:
-            raise await self._resolve_domain_error(
-                MissionDimensionNotFound(dimension_id)
-            )
+            raise await self._resolve_domain_error(MissionDimensionNotFound(dimension_id))
 
         previous = await self.repository.get_for_mission(mission_id)
         old_id = previous.dimension_id if previous else None
@@ -107,7 +89,6 @@ class EmployeeMissionDimensionLinkService(BaseService):
         return MutationResponse(detail=detail, data=self._to_schema(record))
 
     async def clear_for_mission(self, mission_id: int) -> str:
-        """Explicitly drop a mission's competence (the mission stays)."""
         employee_id = await self._mission_employee_id(mission_id)
         await self.access.assert_can_manage(employee_id, OperationVerb.LINK)
 

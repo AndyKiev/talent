@@ -88,7 +88,6 @@ async def move_region(
     body: RegionMove,
     service: Annotated[RegionService, Depends(get_region_service)],
 ):
-    """Move a region up/down (gap-10 renumbering, server-side reorder)."""
     return await service.move_region(region_id, body.direction)
 
 

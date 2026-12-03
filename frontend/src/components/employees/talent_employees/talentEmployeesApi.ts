@@ -1,12 +1,8 @@
-// src/components/employees/talent_employees/talentEmployeesApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
 
 const BASE = `${BASE_URL}/talent_audits`;
 
-// One talent (target job) of an employee. talent_status_* / talent_period_* /
-// qty_months are the EFFECTIVE values: the latest HRS interview result when
-// one exists (is_hrs), else the HRM assessment.
 export interface RosterTalent {
     talent_audit_job_id: number;
     target_job_id: number;
@@ -38,7 +34,6 @@ export interface RosterRow {
     main_department_name: string | null;
     talent_audit_id: number | null;
     talent_plus: boolean;
-    // Closest period first — talents[0] is the main talent.
     talents: RosterTalent[];
 }
 
@@ -82,9 +77,7 @@ export const fetchTalentRoster = async (params: RosterParams): Promise<RosterPag
     return res.data ?? { items: [], total: 0 };
 };
 
-export const fetchTalentRosterOptions = async (
-    departmentId: number | null,
-): Promise<RosterOptions> => {
+export const fetchTalentRosterOptions = async (departmentId: number | null): Promise<RosterOptions> => {
     const res = await axiosInstance.get<RosterOptions>(`${BASE}/roster_options`, {
         params: departmentId == null ? undefined : { department_id: departmentId },
     });

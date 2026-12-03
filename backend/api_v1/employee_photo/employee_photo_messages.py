@@ -12,8 +12,6 @@ class EmployeePhotoNotFound(NotFoundError):
 
 
 class EmployeePhotoInvalidType(DomainError):
-    """Upload rejected — not a real JPG/PNG image."""
-
     message_key = "employeePhotoInvalidType"
 
     def __init__(self) -> None:
@@ -23,8 +21,6 @@ class EmployeePhotoInvalidType(DomainError):
 
 
 class EmployeePhotoTooLarge(DomainError):
-    """Upload rejected — raw bytes exceed the hard cap (before decoding)."""
-
     message_key = "employeePhotoTooLarge"
 
     def __init__(self, max_mb: int) -> None:
@@ -34,8 +30,6 @@ class EmployeePhotoTooLarge(DomainError):
 
 
 class EmployeePhotosDisabled(DomainError):
-    """Upload rejected — the photos feature is OFF in developer settings."""
-
     message_key = "employeePhotosDisabled"
 
     def __init__(self) -> None:

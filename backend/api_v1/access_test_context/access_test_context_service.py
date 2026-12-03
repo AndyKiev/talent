@@ -45,14 +45,12 @@ class AccessTestContextService(BaseService):
         return self._build_state(record, available)
 
     async def set_context(self, payload: AccessTestContextSet) -> AccessTestState:
-        # Only a REAL bypass user (dev) may enter/update — is_bypass is forced
-        # off while testing, so we check the preserved real flag.
         if not getattr(self.user, "real_is_bypass", False):
             raise await self._resolve_domain_error(AccessTestNotAllowed())
 
         available = await self.repository.get_authorisation_groups()
         allowed_ids = {g.id for g in available}
-        requested = list(dict.fromkeys(payload.group_ids))  # de-dupe, keep order
+        requested = list(dict.fromkeys(payload.group_ids))
         if not requested or any(gid not in allowed_ids for gid in requested):
             raise await self._resolve_domain_error(AccessTestInvalidGroups())
 

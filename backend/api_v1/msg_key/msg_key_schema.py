@@ -1,4 +1,3 @@
-# from pydantic import BaseModel, Field
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -15,6 +14,5 @@ class MsgKeyUpdate(MsgKeyBase):
 
 
 class MsgKey(MsgKeyBase):
-    # id: int = Field(..., examples=["int"])
     model_config = ConfigDict(from_attributes=True)
     id: int

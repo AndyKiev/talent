@@ -16,9 +16,7 @@ class EmployeeEventTypeDirectionNotFound(NotFoundError):
 
     def __init__(self, direction_id: int) -> None:
         self.template_vars = {"directionId": direction_id}
-        self.fallback = (
-            f"Employee event type direction with ID {direction_id} not found"
-        )
+        self.fallback = f"Employee event type direction with ID {direction_id} not found"
         super().__init__("EmployeeEventTypeDirection", "id", direction_id)
 
 
@@ -42,10 +40,7 @@ class EmployeeEventTypeDirectionDuplicate(DomainError):
             "eventTypeId": event_type_id,
             "directionTypeId": direction_type_id,
         }
-        self.fallback = (
-            f"Direction type ID {direction_type_id} is already configured "
-            f"for event type ID {event_type_id}"
-        )
+        self.fallback = f"Direction type ID {direction_type_id} is already configured for event type ID {event_type_id}"
         super().__init__(self.fallback)
 
 
@@ -54,9 +49,7 @@ class EmployeeEventTypeDirectionDeleteSuccess(DeleteSuccess):
 
     def __init__(self, direction_id: int) -> None:
         self.template_vars = {"directionId": direction_id}
-        self.fallback = (
-            f"Employee event type direction with ID {direction_id} successfully deleted"
-        )
+        self.fallback = f"Employee event type direction with ID {direction_id} successfully deleted"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -65,9 +58,7 @@ class EmployeeEventTypeDirectionCreateSuccess(CreateSuccess):
 
     def __init__(self, direction_id: int) -> None:
         self.template_vars = {"directionId": direction_id}
-        self.fallback = (
-            f"Employee event type direction with ID {direction_id} successfully created"
-        )
+        self.fallback = f"Employee event type direction with ID {direction_id} successfully created"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -76,7 +67,5 @@ class EmployeeEventTypeDirectionUpdateSuccess(UpdateSuccess):
 
     def __init__(self, direction_id: int) -> None:
         self.template_vars = {"directionId": direction_id}
-        self.fallback = (
-            f"Employee event type direction with ID {direction_id} successfully updated"
-        )
+        self.fallback = f"Employee event type direction with ID {direction_id} successfully updated"
         DomainSuccess.__init__(self, self.fallback)

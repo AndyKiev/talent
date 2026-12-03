@@ -38,9 +38,7 @@ async def get_review_level_requirements(
     is_active: bool | None = None,
     sort: str | None = Query(None),
 ):
-    return await service.get_requirements(
-        level_id=level_id, is_active=is_active, sort=sort
-    )
+    return await service.get_requirements(level_id=level_id, is_active=is_active, sort=sort)
 
 
 @router.get("/{requirement_id}", response_model=ReviewLevelRequirementSchema)

@@ -34,10 +34,7 @@ class JobRequirementGroupDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Requirement group '{name}' cannot be deleted "
-            f"because it is used by recruitment tasks"
-        )
+        self.fallback = f"Requirement group '{name}' cannot be deleted because it is used by recruitment tasks"
         DomainError.__init__(self, self.fallback)
 
 

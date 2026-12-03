@@ -1,17 +1,3 @@
-# backend/seeds/seed_rse_statuses_and_feedback_types.py
-#
-# Seeds the two review-record lookups that replaced free-text columns:
-#
-#   review_session_employee_statuses       (open / reviewed / closed)
-#   review_session_employee_feedback_types (employee / manager)
-#
-# Neither is optional reference data. The status keys drive the transition table
-# and the editability rule; the feedback-type keys decide who may write which
-# box. Both are resolved BY KEY so a reseed (which changes ids) is harmless.
-# The tables are lookups only so the DISPLAYED name stays translatable.
-#
-# Idempotent: existing keys are left alone.
-#
 import asyncio
 import sys
 from pathlib import Path
@@ -35,7 +21,6 @@ from backend.api_v1.review_session_employee_status.review_session_employee_statu
 )
 from backend.database.db_helper import db_helper
 
-# (key, name, description, sort_order)
 STATUSES = [
     (OPEN, "Open", "Being filled in", 10),
     (REVIEWED, "Reviewed", "Reviewed, awaiting close", 20),
@@ -55,9 +40,7 @@ async def _seed(session, model, rows, label: str) -> int:
         if key in existing:
             print(f"  {label} '{key}' already seeded, skipping.")
             continue
-        session.add(
-            model(key=key, name=name, description=description, sort_order=sort_order)
-        )
+        session.add(model(key=key, name=name, description=description, sort_order=sort_order))
         added += 1
         print(f"  seeded {label} '{key}'")
     return added
@@ -65,9 +48,7 @@ async def _seed(session, model, rows, label: str) -> int:
 
 async def main() -> None:
     async with db_helper.session_factory() as session:
-        added = await _seed(
-            session, ReviewSessionEmployeeStatus, STATUSES, "review record status"
-        )
+        added = await _seed(session, ReviewSessionEmployeeStatus, STATUSES, "review record status")
         added += await _seed(
             session,
             ReviewSessionEmployeeFeedbackType,

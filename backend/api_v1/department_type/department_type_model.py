@@ -23,7 +23,6 @@ class DepartmentType(IntIdPkMixin, TimestampMixin, Base):
         lazy="selectin",
     )
 
-    # Self-referential many-to-many via association table
     parents: Mapped[list["DepartmentType"]] = relationship(
         "DepartmentType",
         secondary="department_type_parental_links",
@@ -42,7 +41,6 @@ class DepartmentType(IntIdPkMixin, TimestampMixin, Base):
         lazy="selectin",
     )
 
-    # Many-to-many with Job via DepartmentTypeJobLink
     _jobs: Mapped[list["DepartmentTypeJobLink"]] = relationship(
         back_populates="department_type",
         lazy="noload",

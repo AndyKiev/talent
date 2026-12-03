@@ -1,17 +1,3 @@
-# backend/api_v1/operation_essence_set_link/operation_essence_set_link_model.py
-#
-# The new-grain permission row. Mirrors OperationEssenceLink, but its subject
-# is an EssenceSet instead of a single Essence.
-#
-#     (operation_id, essence_set_id)
-#       e.g. (delete, {talent_period, talent_status})  -- atomic
-#
-# AND-semantics: holding (delete, {A,B}) grants nothing toward an endpoint
-# guarding (delete, {A}); they are different sets, different permissions.
-#
-# Coexists with the legacy OperationEssenceLink during transition. The legacy
-# table stays the source of truth until cutover; this is its set-grain sibling.
-#
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, UniqueConstraint
@@ -29,14 +15,6 @@ if TYPE_CHECKING:
 
 
 class OperationEssenceSetLink(IntIdPkMixin, Base):
-    """
-    A permission: (operation_id, essence_set_id).
-
-    Uniqueness is enforced at DB level — one row per (operation, essence_set).
-    Because the essence_set itself is unique by fingerprint, this transitively
-    guarantees one permission per (operation, canonical-set-of-essences).
-    """
-
     __table_args__ = (
         UniqueConstraint(
             "operation_id",
@@ -45,14 +23,11 @@ class OperationEssenceSetLink(IntIdPkMixin, Base):
         ),
     )
 
-    operation_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("operations.id", ondelete="CASCADE"), nullable=False
-    )
+    operation_id: Mapped[int] = mapped_column(Integer, ForeignKey("operations.id", ondelete="CASCADE"), nullable=False)
     essence_set_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("essence_sets.id", ondelete="CASCADE"), nullable=False
     )
 
-    # ── Relationships ─────────────────────────────────────────────────────────
     operation: Mapped["Operation"] = relationship(
         lazy="selectin",
     )
@@ -60,7 +35,6 @@ class OperationEssenceSetLink(IntIdPkMixin, Base):
         back_populates="operation_links",
         lazy="selectin",
     )
-    # Groups granted this specific permission
     user_group_links: Mapped[list["UserGroupOperationEssenceSetLink"]] = relationship(
         back_populates="operation_essence_set_link",
         lazy="selectin",

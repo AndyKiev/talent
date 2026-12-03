@@ -39,28 +39,13 @@ class UserGroupTypeNameTaken(AlreadyExistsError):
         super().__init__("UserGroupType", "name", name)
 
 
-class UserGroupTypeDeleteError(DeleteError):  # was DomainError
+class UserGroupTypeDeleteError(DeleteError):
     message_key = "userGroupTypeDeleteError"
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"User group type '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"User group type '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
-
-
-# class UserGroupTypeDeleteError(DomainError):
-#     message_key = "userGroupTypeDeleteError"
-#
-#     def __init__(self, name: str) -> None:
-#         self.template_vars = {"name": name}
-#         self.fallback = (
-#             f"User group type '{name}' cannot be deleted "
-#             f"because it is referenced by other records"
-#         )
-#         super().__init__(self.fallback)
 
 
 class UserGroupTypeDeleteSuccess(DeleteSuccess):

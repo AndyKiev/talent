@@ -1,4 +1,3 @@
-
 from backend.api_v1.base.base_service import BaseService
 from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee.employee_schema import EmployeeSchema
@@ -53,18 +52,11 @@ class EmployeeTrainingStatusService(BaseService):
         if existing:
             raise await self._resolve_domain_error(EmployeeTrainingStatusKeyTaken(data.key))
         try:
-            # Append a fresh status at the end of the display order.
             all_statuses = await self.get_all()
-            next_sort_order = (
-                max((s.sort_order for s in all_statuses), default=-1) + 1
-            )
-            record = await self.create_from_dict(
-                {**data.model_dump(), "sort_order": next_sort_order}
-            )
+            next_sort_order = max((s.sort_order for s in all_statuses), default=-1) + 1
+            record = await self.create_from_dict({**data.model_dump(), "sort_order": next_sort_order})
             schema = EmployeeTrainingStatusSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                EmployeeTrainingStatusCreateSuccess(schema.key)
-            )
+            detail = await self._resolve_domain_success(EmployeeTrainingStatusCreateSuccess(schema.key))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(EmployeeTrainingStatusKeyTaken(data.key))
@@ -75,16 +67,12 @@ class EmployeeTrainingStatusService(BaseService):
         if data.key:
             existing = await self.repository.get_by_field("key", data.key)
             if existing and existing.id != record_id:
-                raise await self._resolve_domain_error(
-                    EmployeeTrainingStatusKeyTaken(data.key)
-                )
+                raise await self._resolve_domain_error(EmployeeTrainingStatusKeyTaken(data.key))
         try:
             orm_record = await self.get_by_id(record_id)
             updated = await self.update(orm_record, data, partial=True)
             schema = EmployeeTrainingStatusSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                EmployeeTrainingStatusUpdateSuccess(schema.key)
-            )
+            detail = await self._resolve_domain_success(EmployeeTrainingStatusUpdateSuccess(schema.key))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(EmployeeTrainingStatusKeyTaken(data.key))

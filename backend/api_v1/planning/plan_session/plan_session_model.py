@@ -18,13 +18,6 @@ if TYPE_CHECKING:
 
 
 class PlanSession(IntIdPkMixin, TimestampMixin, Base):
-    """A planning session: a dated window during which plan targets are set.
-
-    Sessions cannot overlap by date. A new session is created in 'pending'.
-    Its category + scope config is snapshotted from the defaults at creation
-    so each year's report is reproducible in that year's configuration.
-    """
-
     __tablename__ = "plan_sessions"
 
     name: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -54,7 +47,6 @@ class PlanSession(IntIdPkMixin, TimestampMixin, Base):
 
     @property
     def is_active(self) -> bool:
-        """Proxied from status (pending/open are active; closed is not)."""
         return self.status.is_active if self.status else False
 
     def __repr__(self) -> str:

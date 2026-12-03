@@ -34,9 +34,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.REVIEW_SESSION_STATUS)],
 )
 async def get_review_session_statuses(
-    service: Annotated[
-        ReviewSessionStatusService, Depends(get_review_session_status_service)
-    ],
+    service: Annotated[ReviewSessionStatusService, Depends(get_review_session_status_service)],
     sort: str | None = Query(None, description='JSON: {"field": "asc|desc"}'),
 ):
     return await service.get_review_session_statuses(sort=sort)
@@ -61,9 +59,7 @@ async def get_review_session_status(
 )
 async def create_review_session_status(
     status_in: ReviewSessionStatusCreate,
-    service: Annotated[
-        ReviewSessionStatusService, Depends(get_review_session_status_service)
-    ],
+    service: Annotated[ReviewSessionStatusService, Depends(get_review_session_status_service)],
 ):
     return await service.create_review_session_status(status_in)
 
@@ -76,9 +72,7 @@ async def create_review_session_status(
 async def update_review_session_status(
     status_update: ReviewSessionStatusUpdate,
     record: ReviewSessionStatusSchema = Depends(review_session_status_by_id),
-    service: Annotated[
-        ReviewSessionStatusService, Depends(get_review_session_status_service)
-    ] = None,
+    service: Annotated[ReviewSessionStatusService, Depends(get_review_session_status_service)] = None,
 ):
     return await service.update_review_session_status(record.id, status_update)
 
@@ -90,8 +84,6 @@ async def update_review_session_status(
 )
 async def delete_review_session_status(
     review_session_status_id: int,
-    service: Annotated[
-        ReviewSessionStatusService, Depends(get_review_session_status_service)
-    ],
+    service: Annotated[ReviewSessionStatusService, Depends(get_review_session_status_service)],
 ):
     await service.delete_review_session_status(review_session_status_id)

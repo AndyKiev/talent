@@ -22,7 +22,7 @@ class EmployeeEventStatus(IntIdPkMixin, Base):
 
     events: Mapped[list[EmployeeEvent]] = relationship(
         back_populates="status",
-        lazy="noload",  # back-ref only: selectin loaded EVERY event per lookup read
+        lazy="noload",
     )
 
     def __repr__(self) -> str:

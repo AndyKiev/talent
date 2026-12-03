@@ -25,9 +25,7 @@ router = APIRouter(
 @router.get("/by_employee/{employee_id}", response_model=EmployeeLanguageProfileSchema)
 async def get_profile_by_employee(
     employee_id: int,
-    service: Annotated[
-        EmployeeLanguageProfileService, Depends(get_employee_language_profile_service)
-    ],
+    service: Annotated[EmployeeLanguageProfileService, Depends(get_employee_language_profile_service)],
 ):
     return await service.get_by_employee(employee_id)
 
@@ -39,8 +37,6 @@ async def get_profile_by_employee(
 async def upsert_profile_by_employee(
     employee_id: int,
     payload: EmployeeLanguageProfileUpsert,
-    service: Annotated[
-        EmployeeLanguageProfileService, Depends(get_employee_language_profile_service)
-    ],
+    service: Annotated[EmployeeLanguageProfileService, Depends(get_employee_language_profile_service)],
 ):
     return await service.upsert_languages(employee_id, payload)

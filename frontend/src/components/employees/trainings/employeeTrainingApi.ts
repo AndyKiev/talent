@@ -1,7 +1,6 @@
-// src/components/employees/trainings/employeeTrainingApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/employee_trainings`;

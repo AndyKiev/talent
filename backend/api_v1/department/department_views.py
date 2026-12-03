@@ -42,7 +42,6 @@ async def get_departments(
     department_category_id: int | None = None,
     sort: str | None = Query(None, description='JSON: {"field": "asc|desc"}'),
 ):
-    """Flat list of all departments — for grids and selects."""
     return await service.get_departments(
         name=name,
         is_active=is_active,
@@ -60,10 +59,6 @@ async def get_departments(
 async def get_department_tree(
     service: Annotated[DepartmentService, Depends(get_department_service)],
 ):
-    """
-    Full organigram tree — returns root departments with their complete
-    nested subtree (children → grandchildren → … up to any depth).
-    """
     return await service.get_tree()
 
 
@@ -75,11 +70,6 @@ async def get_department_tree(
 async def get_root_departments(
     service: Annotated[DepartmentService, Depends(get_department_service)],
 ):
-    """
-    Flat list of root departments (parent_id IS NULL).
-    Used by the frontend to decide whether the 'Add Root Department'
-    button should be shown (hidden once a root exists).
-    """
     return await service.get_root_departments()
 
 
@@ -92,11 +82,6 @@ async def get_top_org_units(
     service: Annotated[DepartmentService, Depends(get_department_service)],
     ids: str = Query(..., description="Comma-separated department ids"),
 ):
-    """
-    Resolve each department id to its top-level org unit (board / directorate /
-    store) by walking up the tree. Static path — declared BEFORE /{department_id}
-    so it is not captured by the dynamic id route.
-    """
     id_list = [int(x) for x in ids.split(",") if x.strip()]
     return await service.resolve_top_org_units(id_list)
 
@@ -110,7 +95,6 @@ async def get_department_subtree(
     department_id: int,
     service: Annotated[DepartmentService, Depends(get_department_service)],
 ):
-    """Full subtree rooted at department_id."""
     return await service.get_department_tree_node(department_id)
 
 
@@ -124,7 +108,6 @@ async def check_department_move(
     parent_id: Annotated[int, Query()],
     service: Annotated[DepartmentService, Depends(get_department_service)],
 ):
-    """Does re-parenting under `parent_id` keep the department-type structure?"""
     return await service.check_move(department_id, parent_id)
 
 
@@ -138,15 +121,6 @@ async def generate_department_subtree(
     department_id: int,
     service: Annotated[DepartmentService, Depends(get_department_service)],
 ):
-    """
-    Recursively create missing department instances below `department_id`,
-    following the department-TYPE parental graph (active links only).
-
-    For each child type of the current node's type: if a direct child of that
-    type already exists it is reused (and descended into), otherwise a new
-    department is created (name = type name, category resolved from the root's
-    category key). Runs in a single transaction. Idempotent.
-    """
     return await service.generate_subtree(department_id)
 
 

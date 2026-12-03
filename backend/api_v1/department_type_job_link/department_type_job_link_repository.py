@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 
 from backend.api_v1.base.base_repository import BaseRepository
@@ -11,10 +10,7 @@ from backend.api_v1.job.job_model import Job
 class DepartmentTypeJobLinkRepository(BaseRepository):
     model = DepartmentTypeJobLink
 
-    async def get_by_composite_key(
-        self, department_type_id: int, job_id: int
-    ) -> DepartmentTypeJobLink | None:
-        """Fetch a single link by its unique (department_type_id, job_id) pair."""
+    async def get_by_composite_key(self, department_type_id: int, job_id: int) -> DepartmentTypeJobLink | None:
         return (
             await self.session.execute(
                 select(DepartmentTypeJobLink).where(
@@ -29,10 +25,6 @@ class DepartmentTypeJobLinkRepository(BaseRepository):
         department_type_id: int,
         is_active: bool | None = None,
     ) -> list[tuple]:
-        """
-        Return (Job, link_id, link_is_active) tuples for a given department type.
-        When is_active=True, filters both link.is_active and job.is_active.
-        """
         stmt = (
             select(
                 Job,

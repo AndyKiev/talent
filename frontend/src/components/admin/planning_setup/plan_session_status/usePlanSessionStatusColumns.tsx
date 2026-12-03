@@ -1,15 +1,14 @@
-// src/components/admin/planning_setup/plan_session_status/usePlanSessionStatusColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
-import { Box, Chip } from '@mui/material';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
+import { Box, Chip } from "@mui/material";
 
-import type { PlanSessionStatus } from '../planningSetupApi.ts';
-import cfl from '../../../../utils/helpers.ts';
-import type { GetStringFn } from '../../../../types/getStringFn.ts';
-import { TextEditCell } from '../../TextEditCell.tsx';
-import { ReadonlyCell } from '../../ReadonlyCell.tsx';
-import { formatToUkrDate } from '../../../../utils/dateFormatter.ts';
-import { deleteActionCol } from '../../../../utils/columnBuilders';
+import type { PlanSessionStatus } from "../planningSetupApi.ts";
+import cfl from "../../../../utils/helpers.ts";
+import type { GetStringFn } from "../../../../types/getStringFn.ts";
+import { TextEditCell } from "../../TextEditCell.tsx";
+import { ReadonlyCell } from "../../ReadonlyCell.tsx";
+import { formatToUkrDate } from "../../../../utils/dateFormatter.ts";
+import { deleteActionCol } from "../../../../utils/columnBuilders";
 
 export interface EditingState {
     rowId: number | null;
@@ -37,11 +36,7 @@ export function usePlanSessionStatusColumns({
     onDeleteClick,
     deleteIsPending,
 }: Params): GridColDef[] {
-    function textEditCol(
-        field: keyof PlanSessionStatus,
-        headerKey: string,
-        flex: number,
-    ): GridColDef {
+    function textEditCol(field: keyof PlanSessionStatus, headerKey: string, flex: number): GridColDef {
         return {
             field: field as string,
             headerName: cfl(getString(headerKey)) || headerKey,
@@ -51,17 +46,17 @@ export function usePlanSessionStatusColumns({
                 const isEditing = editingState.rowId === row.id && editingState.field === field;
                 return isEditing ? (
                     <TextEditCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onSave={(val) => onRequestSave(row, field as string, val)}
                         onCancel={onCancelEdit}
                         isPending={updateIsPending}
                     />
                 ) : (
                     <ReadonlyCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onEdit={(e) => onEditFieldClick(row, field as string, e)}
                         editTitle={getString(`edit_${field}`) || `Edit ${field}`}
-                        placeholder="—"
+                        placeholder="-"
                     />
                 );
             },
@@ -69,35 +64,32 @@ export function usePlanSessionStatusColumns({
     }
 
     return [
-        textEditCol('key', 'key', 0.6),
-        textEditCol('name', 'name', 0.8),
-        textEditCol('description', 'description', 1.2),
+        textEditCol("key", "key", 0.6),
+        textEditCol("name", "name", 0.8),
+        textEditCol("description", "description", 1.2),
         {
-            field: 'is_active',
-            headerName: cfl(getString('isActive')) || 'Active',
+            field: "is_active",
+            headerName: cfl(getString("isActive")) || "Active",
             width: 120,
             sortable: false,
             renderCell: (params: GridRenderCellParams<PlanSessionStatus>) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+                <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
                     <Chip
                         label={
-                            params.row.is_active
-                                ? getString('active') || 'Active'
-                                : getString('inactive') || 'Inactive'
+                            params.row.is_active ? getString("active") || "Active" : getString("inactive") || "Inactive"
                         }
                         size="small"
-                        color={params.row.is_active ? 'success' : 'default'}
+                        color={params.row.is_active ? "success" : "default"}
                         variant="outlined"
                     />
                 </Box>
             ),
         },
         {
-            field: 'created_at',
-            headerName: cfl(getString('createdAt')) || 'Created',
+            field: "created_at",
+            headerName: cfl(getString("createdAt")) || "Created",
             width: 140,
-            renderCell: (params: GridRenderCellParams<PlanSessionStatus>) =>
-                formatToUkrDate(params.row.created_at),
+            renderCell: (params: GridRenderCellParams<PlanSessionStatus>) => formatToUkrDate(params.row.created_at),
         },
         deleteActionCol<PlanSessionStatus>({ getString, onDeleteClick, deleteIsPending }),
     ];

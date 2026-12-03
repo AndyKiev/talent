@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,9 +49,7 @@ class DepartmentCategoryService(BaseService):
         sort: str | None = None,
     ) -> list[DepartmentCategorySchema]:
         if name:
-            record = await self.get_by_name(
-                name, not_found_exc=DepartmentCategoryNotFoundByName
-            )
+            record = await self.get_by_name(name, not_found_exc=DepartmentCategoryNotFoundByName)
             return [DepartmentCategorySchema.model_validate(record)]
         filters = {}
         if is_active is not None:
@@ -67,40 +64,28 @@ class DepartmentCategoryService(BaseService):
     async def create_department_category(
         self, category_in: DepartmentCategoryCreate
     ) -> MutationResponse[DepartmentCategorySchema]:
-        await self.exists_by_name(
-            category_in.name, already_exists_exc=DepartmentCategoryNameTaken
-        )
+        await self.exists_by_name(category_in.name, already_exists_exc=DepartmentCategoryNameTaken)
         try:
             record = await self.create(category_in)
             schema = DepartmentCategorySchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                DepartmentCategoryCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(DepartmentCategoryCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                DepartmentCategoryNameTaken(category_in.name)
-            )
+            raise await self._resolve_domain_error(DepartmentCategoryNameTaken(category_in.name))
 
     async def update_department_category(
         self, category_id: int, category_update: DepartmentCategoryUpdate
     ) -> MutationResponse[DepartmentCategorySchema]:
         if category_update.name:
-            await self.exists_by_name(
-                category_update.name, already_exists_exc=DepartmentCategoryNameTaken
-            )
+            await self.exists_by_name(category_update.name, already_exists_exc=DepartmentCategoryNameTaken)
         try:
             orm_record = await self.get_by_id(category_id)
             updated = await self.update(orm_record, category_update, partial=True)
             schema = DepartmentCategorySchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                DepartmentCategoryUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(DepartmentCategoryUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                DepartmentCategoryNameTaken(category_update.name)
-            )
+            raise await self._resolve_domain_error(DepartmentCategoryNameTaken(category_update.name))
 
     async def delete_department_category(self, category_id: int) -> None:
         record = await self.get_by_id(category_id)

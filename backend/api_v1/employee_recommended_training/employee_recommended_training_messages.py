@@ -26,15 +26,12 @@ class RecommendedTrainingStatusNotFound(NotFoundError):
 
 
 class RecommendedTrainingStatusKeyNotFound(NotFoundError):
-    """Raised when the seeded default status is missing — the list cannot take a
-    new row without it, so it is a setup error, not a user error."""
-
     message_key = "recommendedTrainingStatusKeyNotFound"
 
     def __init__(self, key: str) -> None:
         self.template_vars = {"key": key}
         self.fallback = (
-            f"Recommended training status '{key}' is missing — run the seed that "
+            f"Recommended training status '{key}' is missing - run the seed that "
             f"creates the recommended-training statuses"
         )
         super().__init__("EmployeeRecommendedTrainingStatus", "key", key)

@@ -11,7 +11,6 @@ from backend.config.email_param_config import (
     LoaderErrorMailConfig,
     LocalSmtpConfig,
     LogMailConfig,
-    # ReceiverMailConfig,
     SenderMailConfig,
 )
 from backend.config.exception_config import ExceptionDescription
@@ -21,7 +20,6 @@ from backend.config.redis_client import RedisClient
 from backend.config.run_config import RunConfig
 from backend.config.ssh_tunnel import SshTunnelConfig
 
-# BACKEND_DIR = Path(__file__).resolve().parents[1]
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -49,23 +47,6 @@ class Settings(BaseSettings):
     loader_error_mail: LoaderErrorMailConfig
     sender_mail: SenderMailConfig = SenderMailConfig()
     log_mail: LogMailConfig
-    # receiver_mail: ReceiverMailConfig = ReceiverMailConfig()
-    # rabbitmq: RabbitMqConfi
-
-    # def __init__(self, **kwargs):
-    #     super().__init__(**kwargs)
-    #     self._adjust_db_user_based_on_debug()
-    #
-    # def _adjust_db_user_based_on_debug(self):
-    #     if self.db.debug:
-    #         self.db.employee = self.db.user_test
-    #         self.db.password = self.db.password_test
 
 
 settings = Settings()
-# print("log_mail.recipient", settings.log_mail.recipient)
-# print(settings.db.active_url)
-# print("CORS Origins:", settings.cors.origins)
-# print("CORS Credentials:", settings.cors.credentials)
-# print("CORS Methods:", settings.cors.methods)
-# print("CORS Headers:", settings.cors.headers)

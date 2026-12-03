@@ -13,12 +13,8 @@ class JobJobGroupLinkNotFound(NotFoundError):
 
     def __init__(self, job_id: int, job_group_id: int) -> None:
         self.template_vars = {"jobId": job_id, "jobGroupId": job_group_id}
-        self.fallback = (
-            f"Link between job ID {job_id} and job group ID {job_group_id} not found"
-        )
-        super().__init__(
-            "JobJobGroupLink", "job_id/job_group_id", f"{job_id}/{job_group_id}"
-        )
+        self.fallback = f"Link between job ID {job_id} and job group ID {job_group_id} not found"
+        super().__init__("JobJobGroupLink", "job_id/job_group_id", f"{job_id}/{job_group_id}")
 
 
 class JobAlreadyInJobGroup(AlreadyExistsError):
@@ -26,9 +22,7 @@ class JobAlreadyInJobGroup(AlreadyExistsError):
 
     def __init__(self, job_name: str, group_name: str) -> None:
         self.template_vars = {"jobName": job_name, "groupName": group_name}
-        self.fallback = (
-            f"Job '{job_name}' is already linked to job group '{group_name}'"
-        )
+        self.fallback = f"Job '{job_name}' is already linked to job group '{group_name}'"
         super().__init__("JobJobGroupLink", "job/group", f"{job_name}/{group_name}")
 
 
@@ -42,15 +36,6 @@ class JobJobGroupLinkDeleteError(DeleteError):
 
 
 class JobGroupTypeSingletonViolation(RelationshipError):
-    """
-    Raised when a job attempts to join a second group whose JobGroupType
-    has allow_multiple=False.
-
-    Example: JobGroupType "Level" has allow_multiple=False.
-    Job "Engineer" is already in group "Junior" (type "Level").
-    Attempting to add "Senior" (also type "Level") raises this error.
-    """
-
     message_key = "jobGroupTypeSingletonViolation"
 
     def __init__(
@@ -114,9 +99,7 @@ class JobJobGroupLinkDeleteSuccess(DeleteSuccess):
 
     def __init__(self, job_name: str, group_name: str) -> None:
         self.template_vars = {"jobName": job_name, "groupName": group_name}
-        self.fallback = (
-            f"Job '{job_name}' successfully removed from group '{group_name}'"
-        )
+        self.fallback = f"Job '{job_name}' successfully removed from group '{group_name}'"
         DomainSuccess.__init__(self, self.fallback)
 
 

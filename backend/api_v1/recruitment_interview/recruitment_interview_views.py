@@ -37,9 +37,7 @@ async def get_interviews(
     candidate_id: int | None = None,
     mine: bool = False,
 ):
-    return await service.get_interviews(
-        application_id=application_id, candidate_id=candidate_id, mine=mine
-    )
+    return await service.get_interviews(application_id=application_id, candidate_id=candidate_id, mine=mine)
 
 
 @router.get(

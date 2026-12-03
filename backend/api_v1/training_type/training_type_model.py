@@ -1,4 +1,3 @@
-# backend/api_v1/training_type/training_type_model.py
 from typing import TYPE_CHECKING
 
 from backend.api_v1.base.base_model import Base
@@ -25,16 +24,6 @@ if TYPE_CHECKING:
 
 
 class TrainingType(IntIdPkMixin, TimestampMixin, Base):
-    """
-    A trainable program (e.g. "Школа менеджерів"). Scoped to employees via
-    training_link_type: everyone / by_job_category (any linked job_category)
-    / by_job (any linked job, matched against an employee's current job OR
-    their talent target jobs — see TrainingTypeService.get_eligible_for_employee).
-    Multiple jobs / job categories can be linked (training_type_job_links,
-    training_type_job_category_links); which link set applies is chosen by
-    training_link_type, enforced in the service layer, not the DB.
-    """
-
     __tablename__ = "training_types"
 
     name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)

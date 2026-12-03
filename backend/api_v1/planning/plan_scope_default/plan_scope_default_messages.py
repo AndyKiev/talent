@@ -25,9 +25,7 @@ class PlanScopeDefaultExists(AlreadyExistsError):
 
     def __init__(self, value: str) -> None:
         self.template_vars = {"value": value}
-        self.fallback = (
-            f"This planning scope profile '{value}' already exists in the defaults"
-        )
+        self.fallback = f"This planning scope profile '{value}' already exists in the defaults"
         super().__init__("PlanScopeDefault", "job_group/talent_status", value)
 
 
@@ -36,10 +34,7 @@ class PlanScopeDefaultDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Plan scope default '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Plan scope default '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

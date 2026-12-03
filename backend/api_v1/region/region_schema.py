@@ -12,7 +12,6 @@ class RegionBase(BaseModel):
 
 
 class RegionCreate(RegionBase):
-    # sort_order is assigned by the service (max + 10), never sent by the client.
     pass
 
 
@@ -34,8 +33,6 @@ class Region(RegionBase):
 
 
 class RegionSlim(BaseModel):
-    """Lightweight region for embedding in other read schemas (filters)."""
-
     model_config = ConfigDict(from_attributes=True)
     id: int
     key: str

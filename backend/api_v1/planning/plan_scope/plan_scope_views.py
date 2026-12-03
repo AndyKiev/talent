@@ -70,6 +70,4 @@ async def delete_plan_scope(
     plan_scope_id: int,
     service: Annotated[PlanScopeService, Depends(get_plan_scope_service)],
 ):
-    """Hard-delete a single plan scope (open sessions only). If it still matches
-    the config, a later session re-sync will recreate it."""
     await service.delete_plan_scope(plan_scope_id)

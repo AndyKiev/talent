@@ -1,6 +1,5 @@
-// src/components/training/state/TrainingStatePage.tsx
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
     Alert,
     Autocomplete,
@@ -15,22 +14,22 @@ import {
     Select,
     TextField,
     Typography,
-} from '@mui/material';
-import BarChartIcon from '@mui/icons-material/BarChart';
-import { DataGrid } from '@mui/x-data-grid';
+} from "@mui/material";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import { DataGrid } from "@mui/x-data-grid";
 
-import { fetchTrainingTypes } from '../training_types/trainingTypeApi.ts';
-import { fetchTrainingState } from './trainingStateApi.ts';
-import { fetchEmployeeTrainingStatuses } from '../employee_training_statuses/employeeTrainingStatusApi.ts';
-import { useTrainingStateColumns } from './useTrainingStateColumns.tsx';
-import { TrainingStateStatsDialog } from './TrainingStateStatsDialog.tsx';
-import { buildStatusOrder, trainingStatusLabel, statusColor } from './trainingStatusMeta.ts';
-import { useDataGridLocale } from '../../../hooks/useDataGridLocale.ts';
-import useString from '../../../hooks/useString.ts';
-import cfl from '../../../utils/helpers.ts';
-import { TRAINING_TYPE_QK, TRAINING_STATE_QK, EMPLOYEE_TRAINING_STATUS_QK } from '../../../utils/queryKeys.ts';
+import { fetchTrainingTypes } from "../training_types/trainingTypeApi.ts";
+import { fetchTrainingState } from "./trainingStateApi.ts";
+import { fetchEmployeeTrainingStatuses } from "../employee_training_statuses/employeeTrainingStatusApi.ts";
+import { useTrainingStateColumns } from "./useTrainingStateColumns.tsx";
+import { TrainingStateStatsDialog } from "./TrainingStateStatsDialog.tsx";
+import { buildStatusOrder, trainingStatusLabel, statusColor } from "./trainingStatusMeta.ts";
+import { useDataGridLocale } from "../../../hooks/useDataGridLocale.ts";
+import useString from "../../../hooks/useString.ts";
+import cfl from "../../../utils/helpers.ts";
+import { TRAINING_TYPE_QK, TRAINING_STATE_QK, EMPLOYEE_TRAINING_STATUS_QK } from "../../../utils/queryKeys.ts";
 
-const ALL = 'all';
+const ALL = "all";
 
 export function TrainingStatePage() {
     const getString = useString();
@@ -54,10 +53,13 @@ export function TrainingStatePage() {
         staleTime: 5 * 60 * 1000,
     });
 
-    // Status order comes from the DB (not_planned first, then by sort_order).
     const orderedStatusKeys = useMemo(() => buildStatusOrder(statuses), [statuses]);
 
-    const { data: rows = [], isLoading, error } = useQuery({
+    const {
+        data: rows = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: TRAINING_STATE_QK(typeId),
         queryFn: () => fetchTrainingState(typeId as number),
         enabled: typeId != null,
@@ -66,9 +68,6 @@ export function TrainingStatePage() {
 
     const selectedType = trainingTypes.find((t) => t.id === typeId) ?? null;
 
-    // Distinct main departments present in the current payload → filter options,
-    // ordered by department-category sort_order (store before directorate, …),
-    // then by name within a category.
     const deptOptions = useMemo(() => {
         const map = new Map<number, { name: string; catSort: number }>();
         for (const r of rows) {
@@ -81,10 +80,9 @@ export function TrainingStatePage() {
         }
         return [...map.entries()]
             .map(([id, v]) => ({ id, name: v.name, catSort: v.catSort }))
-            .sort((a, b) => (a.catSort - b.catSort) || a.name.localeCompare(b.name));
+            .sort((a, b) => a.catSort - b.catSort || a.name.localeCompare(b.name));
     }, [rows]);
 
-    // Rows narrowed by department only — drives the always-visible 4-status tally.
     const deptFilteredRows = useMemo(
         () => (deptFilter === ALL ? rows : rows.filter((r) => String(r.main_department_id) === deptFilter)),
         [rows, deptFilter],
@@ -105,21 +103,16 @@ export function TrainingStatePage() {
 
     return (
         <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2, flexWrap: "wrap" }}>
                 <Typography variant="h6" fontWeight={600} sx={{ flex: 1, minWidth: 160 }}>
-                    {cfl(getString('trainingState')) || 'State'}
+                    {cfl(getString("trainingState")) || "State"}
                 </Typography>
-                <Button
-                    variant="outlined"
-                    startIcon={<BarChartIcon />}
-                    onClick={() => setStatsOpen(true)}
-                >
-                    {cfl(getString('trainingStatistics')) || 'Statistics'}
+                <Button variant="outlined" startIcon={<BarChartIcon />} onClick={() => setStatsOpen(true)}>
+                    {cfl(getString("trainingStatistics")) || "Statistics"}
                 </Button>
             </Box>
 
-            {/* Filters */}
-            <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
+            <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
                 <Autocomplete
                     sx={{ minWidth: 280, flex: 1 }}
                     size="small"
@@ -131,21 +124,25 @@ export function TrainingStatePage() {
                         setDeptFilter(ALL);
                     }}
                     isOptionEqualToValue={(o, v) => o.id === v.id}
-                    noOptionsText={getString('noOptions') || 'No options'}
+                    noOptionsText={getString("noOptions") || "No options"}
                     renderInput={(params) => (
-                        <TextField {...params} variant="outlined" label={cfl(getString('trainingType')) || 'Training type'} />
+                        <TextField
+                            {...params}
+                            variant="outlined"
+                            label={cfl(getString("trainingType")) || "Training type"}
+                        />
                     )}
                 />
 
                 <FormControl sx={{ minWidth: 200 }} size="small">
-                    <InputLabel>{cfl(getString('status')) || 'Status'}</InputLabel>
+                    <InputLabel>{cfl(getString("status")) || "Status"}</InputLabel>
                     <Select
                         variant="outlined"
-                        label={cfl(getString('status')) || 'Status'}
+                        label={cfl(getString("status")) || "Status"}
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
                     >
-                        <MenuItem value={ALL}>{getString('all') || 'All'}</MenuItem>
+                        <MenuItem value={ALL}>{getString("all") || "All"}</MenuItem>
                         {orderedStatusKeys.map((k) => (
                             <MenuItem key={k} value={k}>
                                 {trainingStatusLabel(getString, k)}
@@ -155,14 +152,14 @@ export function TrainingStatePage() {
                 </FormControl>
 
                 <FormControl sx={{ minWidth: 220 }} size="small" disabled={deptOptions.length === 0}>
-                    <InputLabel>{cfl(getString('mainDepartment')) || 'Main department'}</InputLabel>
+                    <InputLabel>{cfl(getString("mainDepartment")) || "Main department"}</InputLabel>
                     <Select
                         variant="outlined"
-                        label={cfl(getString('mainDepartment')) || 'Main department'}
+                        label={cfl(getString("mainDepartment")) || "Main department"}
                         value={deptFilter}
                         onChange={(e) => setDeptFilter(e.target.value)}
                     >
-                        <MenuItem value={ALL}>{getString('all') || 'All'}</MenuItem>
+                        <MenuItem value={ALL}>{getString("all") || "All"}</MenuItem>
                         {deptOptions.map((d) => (
                             <MenuItem key={d.id} value={String(d.id)}>
                                 {d.name}
@@ -172,28 +169,30 @@ export function TrainingStatePage() {
                 </FormControl>
             </Box>
 
-            {/* Tally */}
             {typeId != null && (
-                <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
+                <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap" }}>
                     {orderedStatusKeys.map((k) => (
                         <Chip
                             key={k}
                             label={`${trainingStatusLabel(getString, k)}: ${tally[k] ?? 0}`}
-                            sx={{ bgcolor: statusColor(k), color: '#fff', fontWeight: 500 }}
+                            sx={{ bgcolor: statusColor(k), color: "#fff", fontWeight: 500 }}
                         />
                     ))}
-                    <Chip variant="outlined" label={`${cfl(getString('total')) || 'Total'}: ${deptFilteredRows.length}`} />
+                    <Chip
+                        variant="outlined"
+                        label={`${cfl(getString("total")) || "Total"}: ${deptFilteredRows.length}`}
+                    />
                 </Box>
             )}
 
             {typeId == null && (
                 <Alert severity="info">
-                    {getString('selectTrainingTypePrompt') || 'Select a training type to view its state.'}
+                    {getString("selectTrainingTypePrompt") || "Select a training type to view its state."}
                 </Alert>
             )}
 
             {isLoading && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
                     <CircularProgress />
                 </Box>
             )}
@@ -205,7 +204,7 @@ export function TrainingStatePage() {
             )}
 
             {typeId != null && !isLoading && !error && (
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                     <DataGrid
                         rows={gridRows}
                         columns={columns}
@@ -216,7 +215,7 @@ export function TrainingStatePage() {
                         getRowId={(row) => row.employee_id}
                         localeText={localeText}
                         hideFooterSelectedRowCount
-                        sx={{ '& .MuiDataGrid-cell': { alignItems: 'center' } }}
+                        sx={{ "& .MuiDataGrid-cell": { alignItems: "center" } }}
                     />
                 </Paper>
             )}

@@ -47,8 +47,6 @@ async def check_person_name(
     first_name: str = Query(..., max_length=64),
     last_name: str = Query(..., max_length=64),
 ):
-    """Pre-check for the employee-create dialog: existing persons with the same
-    (last, first) pair plus their employees' job & department for the modal."""
     return await service.check_name(first_name, last_name)
 
 

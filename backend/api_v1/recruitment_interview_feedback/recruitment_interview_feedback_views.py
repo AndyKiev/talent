@@ -27,34 +27,24 @@ router = APIRouter(
 @router.get(
     "",
     response_model=list[RecruitmentInterviewFeedbackSchema],
-    dependencies=[
-        Guard(OperationVerb.VIEW, EssenceName.RECRUITMENT_INTERVIEW_FEEDBACK)
-    ],
+    dependencies=[Guard(OperationVerb.VIEW, EssenceName.RECRUITMENT_INTERVIEW_FEEDBACK)],
 )
 async def get_interview_feedbacks(
-    service: Annotated[
-        RecruitmentInterviewFeedbackService, Depends(get_interview_feedback_service)
-    ],
+    service: Annotated[RecruitmentInterviewFeedbackService, Depends(get_interview_feedback_service)],
     interview_id: int | None = None,
     candidate_id: int | None = None,
 ):
-    return await service.get_feedbacks(
-        interview_id=interview_id, candidate_id=candidate_id
-    )
+    return await service.get_feedbacks(interview_id=interview_id, candidate_id=candidate_id)
 
 
 @router.post(
     "",
     response_model=MutationResponse[RecruitmentInterviewFeedbackSchema],
     status_code=status.HTTP_201_CREATED,
-    dependencies=[
-        Guard(OperationVerb.CREATE, EssenceName.RECRUITMENT_INTERVIEW_FEEDBACK)
-    ],
+    dependencies=[Guard(OperationVerb.CREATE, EssenceName.RECRUITMENT_INTERVIEW_FEEDBACK)],
 )
 async def create_interview_feedback(
     feedback_in: RecruitmentInterviewFeedbackCreate,
-    service: Annotated[
-        RecruitmentInterviewFeedbackService, Depends(get_interview_feedback_service)
-    ],
+    service: Annotated[RecruitmentInterviewFeedbackService, Depends(get_interview_feedback_service)],
 ):
     return await service.create_feedback(feedback_in)

@@ -1,16 +1,3 @@
-# backend/seeds/seed_employee_fact_types.py
-#
-# Seeds the two kinds of numbered line an employee fact can be.
-#
-# These rows are NOT optional reference data: the evaluation page splits a
-# competence's lines into its two lists by KEY, the quick-registration dialog
-# reads the ids from GET /employee_fact_types for its selector, and
-# flip_competence clears one side by key. The table is a lookup only so the
-# DISPLAYED heading stays translatable — the keys are part of the code contract,
-# so do not rename them.
-#
-# Idempotent: existing keys are left alone.
-#
 import asyncio
 import sys
 from pathlib import Path
@@ -42,11 +29,7 @@ async def main() -> None:
             if key in existing:
                 print(f"  employee fact type '{key}' already seeded, skipping.")
                 continue
-            session.add(
-                EmployeeFactType(
-                    key=key, description=description, sort_order=sort_order
-                )
-            )
+            session.add(EmployeeFactType(key=key, description=description, sort_order=sort_order))
             added += 1
             print(f"  seeded employee fact type '{key}'")
         await session.commit()

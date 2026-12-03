@@ -1,26 +1,3 @@
-"""
-Re-encode existing employee photos to the current storage target
-(MAX_DIMENSION / JPEG_QUALITY in EmployeePhotoService), shrinking the blobs
-already in the database.
-
-Why: older photos were stored at 512px / quality 85. The photo is never shown
-larger than the TEMPO 96x120 box (~240px at 2x DPI), so they were oversized.
-This rewrites each stored blob to the smaller target.
-
-ONE-WAY: the stored blob is the only copy (the original upload was discarded on
-ingest), so re-encoding is lossy and cannot be undone. Run --dry-run first.
-
-Rows whose longest edge is already <= MAX_DIMENSION are SKIPPED — re-encoding an
-already-small image would only degrade it for a negligible byte saving.
-
-Run from the repo root:
-    cd backend && poetry run python scripts/shrink_employee_photos.py --dry-run
-    cd backend && poetry run python scripts/shrink_employee_photos.py
-
-Optional:
-    --limit N   process at most N photos
-"""
-
 import io
 import sys
 from pathlib import Path
@@ -32,7 +9,6 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from backend.api_v1.employee_photo.employee_photo_model import EmployeePhoto
 
-# Pull the live target straight from the service so this can never drift from it.
 from backend.api_v1.employee_photo.employee_photo_service import (
     JPEG_QUALITY,
     MAX_DIMENSION,
@@ -42,14 +18,10 @@ from sqlalchemy import select
 
 
 def reprocess(raw: bytes) -> tuple[bytes, str]:
-    """Downscale + re-encode to the current target. Returns (bytes, content_type).
-    Mirrors EmployeePhotoService._process_image."""
     img = Image.open(io.BytesIO(raw))
     img.load()
 
-    has_alpha = img.mode in ("RGBA", "LA") or (
-        img.mode == "P" and "transparency" in img.info
-    )
+    has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
     img.thumbnail((MAX_DIMENSION, MAX_DIMENSION))
     out = io.BytesIO()
     if has_alpha:
@@ -72,7 +44,7 @@ def main(dry_run: bool = False, limit: int | None = None):
     print(f"Target: {MAX_DIMENSION}px / quality {JPEG_QUALITY}")
     print(f"Photos in DB: {len(photos)}")
     if dry_run:
-        print("DRY RUN — nothing will be written.\n")
+        print("DRY RUN - nothing will be written.\n")
     print()
 
     processed = 0
@@ -103,7 +75,6 @@ def main(dry_run: bool = False, limit: int | None = None):
         longest = max(img.size)
         old_size = len(raw)
 
-        # Already small enough: re-encoding would only degrade it. Skip.
         if longest <= MAX_DIMENSION:
             skipped += 1
             print(
@@ -140,10 +111,7 @@ def main(dry_run: bool = False, limit: int | None = None):
     print(f"\nDone. Re-encoded: {processed}  Skipped: {skipped}  Errors: {errors}")
     if processed:
         saved = before_total - after_total
-        print(
-            f"Bytes: {_human(before_total)} -> {_human(after_total)}  "
-            f"(saved {_human(saved)})"
-        )
+        print(f"Bytes: {_human(before_total)} -> {_human(after_total)}  (saved {_human(saved)})")
 
 
 if __name__ == "__main__":

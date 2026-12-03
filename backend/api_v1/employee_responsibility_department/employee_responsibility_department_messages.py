@@ -22,8 +22,6 @@ class EmployeeResponsibilityDepartmentNotFound(NotFoundError):
 
 
 class EmployeeResponsibilityDepartmentAlreadyExists(AlreadyExistsError):
-    """Raised when the (employee_id, department_id) pair already exists."""
-
     message_key = "employeeResponsibilityDepartmentAlreadyExists"
 
     def __init__(self, employee_id: int, department_id: int) -> None:
@@ -31,10 +29,7 @@ class EmployeeResponsibilityDepartmentAlreadyExists(AlreadyExistsError):
             "employeeId": employee_id,
             "departmentId": department_id,
         }
-        self.fallback = (
-            f"Employee {employee_id} already has a responsibility assignment "
-            f"for department {department_id}"
-        )
+        self.fallback = f"Employee {employee_id} already has a responsibility assignment for department {department_id}"
         DomainError.__init__(self, self.fallback)
 
 
@@ -44,8 +39,7 @@ class EmployeeResponsibilityDepartmentDeleteError(DeleteError):
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
         self.fallback = (
-            f"Responsibility assignment '{name}' cannot be deleted "
-            f"because it is referenced by other records"
+            f"Responsibility assignment '{name}' cannot be deleted because it is referenced by other records"
         )
         DomainError.__init__(self, self.fallback)
 

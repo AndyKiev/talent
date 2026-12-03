@@ -23,18 +23,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeEvent(IntIdPkMixin, TimestampMixin, Base):
-    """
-    One career event for an employee, created manually by an HRM.
-
-    `effective_date` is the date the changes take effect — this is the
-    field that may need correction after a mistake. Running the reapply
-    script after correcting it restores correct current state by
-    replaying all events in effective_date order.
-
-    `status_id` references `employee_event_statuses` (e.g. draft / applied).
-    `created_by` points to the HRM employee who created this event.
-    """
-
     __tablename__ = "employee_events"
 
     employee_id: Mapped[int] = mapped_column(

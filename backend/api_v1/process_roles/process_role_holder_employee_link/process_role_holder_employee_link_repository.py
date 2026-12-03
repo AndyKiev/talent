@@ -20,18 +20,11 @@ class ProcessRoleHolderEmployeeLinkRepository(BaseRepository):
         process_key: str,
         role_key: str,
     ) -> set[int]:
-        """Employee ids covered by `holder_employee_id` for a given process+role.
-
-        Joins leaf -> holder -> role -> process and matches on the stable keys
-        (never names). Returns the set of covered employee ids — the holder's
-        roster. Empty set when the holder covers nobody.
-        """
         stmt = (
             select(ProcessRoleHolderEmployeeLink.employee_id)
             .join(
                 ProcessRoleHolder,
-                ProcessRoleHolderEmployeeLink.process_role_holder_id
-                == ProcessRoleHolder.id,
+                ProcessRoleHolderEmployeeLink.process_role_holder_id == ProcessRoleHolder.id,
             )
             .join(ProcessRole, ProcessRoleHolder.process_role_id == ProcessRole.id)
             .join(Process, ProcessRole.process_id == Process.id)

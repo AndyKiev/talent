@@ -39,10 +39,6 @@ class PersonService(BaseService):
     ):
         super().__init__(repository, user=user, session=session)
 
-    # ------------------------------------------------------------------
-    # Serialization helpers
-    # ------------------------------------------------------------------
-
     @staticmethod
     def _employee_slim(employee) -> PersonEmployeeSlim:
         main_link = employee.departments[0] if employee.departments else None
@@ -51,21 +47,13 @@ class PersonService(BaseService):
             code=employee.code,
             name=employee.name,
             job_name=employee.job.name if employee.job else None,
-            department_name=(
-                main_link.department.name
-                if main_link and main_link.department
-                else None
-            ),
+            department_name=(main_link.department.name if main_link and main_link.department else None),
         )
 
     def _to_schema(self, person: Person) -> PersonSchema:
         schema = PersonSchema.model_validate(person)
         schema.employees = [self._employee_slim(e) for e in person.employees]
         return schema
-
-    # ------------------------------------------------------------------
-    # Reads
-    # ------------------------------------------------------------------
 
     async def get_by_id(self, id: int) -> Person:
         result = await self.repository.get_by_id(id)
@@ -83,9 +71,7 @@ class PersonService(BaseService):
     async def get_by_employee_id(self, employee_id: int) -> PersonSchema:
         person = await self.repository.get_by_employee_id(employee_id)
         if not person:
-            raise await self._resolve_domain_error(
-                PersonNotFoundForEmployee(employee_id)
-            )
+            raise await self._resolve_domain_error(PersonNotFoundForEmployee(employee_id))
         return self._to_schema(person)
 
     async def get_by_employee_code(self, code: str) -> PersonSchema:
@@ -94,9 +80,7 @@ class PersonService(BaseService):
             raise await self._resolve_domain_error(PersonNotFoundForEmployee(code))
         return self._to_schema(person)
 
-    async def check_name(
-        self, first_name: str, last_name: str
-    ) -> PersonCheckNameResponse:
+    async def check_name(self, first_name: str, last_name: str) -> PersonCheckNameResponse:
         first = normalize_name_part(first_name)
         last = normalize_name_part(last_name)
         if not first or not last:
@@ -116,13 +100,7 @@ class PersonService(BaseService):
             ]
         )
 
-    # ------------------------------------------------------------------
-    # Writes
-    # ------------------------------------------------------------------
-
-    async def create_person(
-        self, person_in: PersonCreate
-    ) -> MutationResponse[PersonSchema]:
+    async def create_person(self, person_in: PersonCreate) -> MutationResponse[PersonSchema]:
         first = normalize_name_part(person_in.first_name)
         last = normalize_name_part(person_in.last_name)
         patronymic = normalize_name_part(person_in.patronymic)
@@ -137,22 +115,16 @@ class PersonService(BaseService):
             "patronymic": patronymic,
             "sex_id": SEX_ID_BY_NAME.get(person_in.sex) if person_in.sex else None,
             "marital_status_id": (
-                MARITAL_STATUS_ID_BY_NAME.get(person_in.marital_status)
-                if person_in.marital_status
-                else None
+                MARITAL_STATUS_ID_BY_NAME.get(person_in.marital_status) if person_in.marital_status else None
             ),
             "birth_date": person_in.birth_date,
         }
         record = await self._create_with_dedupe(fields)
         schema = self._to_schema(record)
-        detail = await self._resolve_domain_success(
-            PersonCreateSuccess(f"{last} {first}")
-        )
+        detail = await self._resolve_domain_success(PersonCreateSuccess(f"{last} {first}"))
         return MutationResponse(detail=detail, data=schema)
 
     async def _create_with_dedupe(self, fields: dict) -> Person:
-        """Insert with the next dedupe number; the unique constraint is the
-        race backstop — on collision retry once with a fresh number."""
         for attempt in (0, 1):
             fields["name_dedupe_no"] = await self.repository.get_next_dedupe_no(
                 fields["first_name"], fields["last_name"]
@@ -162,25 +134,18 @@ class PersonService(BaseService):
             except IntegrityError:
                 await self.session.rollback()
                 if attempt == 1:
-                    raise await self._resolve_domain_error(
-                        PersonNameExists(fields["last_name"], fields["first_name"])
-                    )
+                    raise await self._resolve_domain_error(PersonNameExists(fields["last_name"], fields["first_name"]))
 
-    async def update_person(
-        self, person_id: int, person_update: PersonUpdate
-    ) -> MutationResponse[PersonSchema]:
+    async def update_person(self, person_id: int, person_update: PersonUpdate) -> MutationResponse[PersonSchema]:
         person = await self.get_by_id(person_id)
         fields = person_update.model_dump(exclude_unset=True)
         fields.pop("allow_duplicate", None)
-        # API exchanges sex / marital status as strings; the DB stores lookup ids.
         if "sex" in fields:
             sex_name = fields.pop("sex")
             fields["sex_id"] = SEX_ID_BY_NAME.get(sex_name) if sex_name else None
         if "marital_status" in fields:
             marital_name = fields.pop("marital_status")
-            fields["marital_status_id"] = (
-                MARITAL_STATUS_ID_BY_NAME.get(marital_name) if marital_name else None
-            )
+            fields["marital_status_id"] = MARITAL_STATUS_ID_BY_NAME.get(marital_name) if marital_name else None
 
         for key in ("first_name", "last_name", "patronymic"):
             if key in fields:
@@ -192,37 +157,23 @@ class PersonService(BaseService):
 
         if name_changed:
             others = [
-                p
-                for p in await self.repository.find_by_normalized_name(
-                    new_first, new_last
-                )
-                if p.id != person_id
+                p for p in await self.repository.find_by_normalized_name(new_first, new_last) if p.id != person_id
             ]
             if others and not person_update.allow_duplicate:
-                raise await self._resolve_domain_error(
-                    PersonNameExists(new_last, new_first)
-                )
-            fields["name_dedupe_no"] = await self.repository.get_next_dedupe_no(
-                new_first, new_last
-            )
+                raise await self._resolve_domain_error(PersonNameExists(new_last, new_first))
+            fields["name_dedupe_no"] = await self.repository.get_next_dedupe_no(new_first, new_last)
 
         try:
             updated = await self.repository.update(person, fields)
         except IntegrityError:
             await self.session.rollback()
-            raise await self._resolve_domain_error(
-                PersonNameExists(new_last, new_first)
-            )
+            raise await self._resolve_domain_error(PersonNameExists(new_last, new_first))
 
         schema = self._to_schema(updated)
-        detail = await self._resolve_domain_success(
-            PersonUpdateSuccess(f"{updated.last_name} {updated.first_name}")
-        )
+        detail = await self._resolve_domain_success(PersonUpdateSuccess(f"{updated.last_name} {updated.first_name}"))
         return MutationResponse(detail=detail, data=schema)
 
     async def set_sex(self, person_id: int, sex: str | None) -> Person:
-        """Targeted sex update ('male'/'female' -> sex_id) used by
-        EmployeeService.set_personal_data."""
         person = await self.get_by_id(person_id)
         sex_id = SEX_ID_BY_NAME.get(sex) if sex else None
         return await self.repository.update(person, {"sex_id": sex_id})

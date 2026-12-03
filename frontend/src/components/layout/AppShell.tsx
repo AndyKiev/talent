@@ -1,4 +1,3 @@
-// src/components/layout/AppShell.tsx
 import { type FC, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -22,15 +21,26 @@ import {
     useMediaQuery,
     useTheme as useMuiTheme,
 } from "@mui/material";
-import CodeIcon from '@mui/icons-material/Code';
-import InsightsRounded from '@mui/icons-material/InsightsRounded';
-import SettingsRounded from '@mui/icons-material/SettingsRounded';
-import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
-import ExpandLessRounded from '@mui/icons-material/ExpandLessRounded';
-import MenuRounded from '@mui/icons-material/MenuRounded';
-import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
-import { PeopleAltRounded, StarsRounded, AdminPanelSettingsRounded, RateReviewRounded, SchoolRounded, PersonSearchRounded, RecentActorsRounded, ForumRounded, LogoutRounded, GroupsRounded } from "@mui/icons-material";
-import { useTheme as useAppTheme } from '../theme/useTheme';
+import CodeIcon from "@mui/icons-material/Code";
+import InsightsRounded from "@mui/icons-material/InsightsRounded";
+import SettingsRounded from "@mui/icons-material/SettingsRounded";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
+import ExpandLessRounded from "@mui/icons-material/ExpandLessRounded";
+import MenuRounded from "@mui/icons-material/MenuRounded";
+import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
+import {
+    PeopleAltRounded,
+    StarsRounded,
+    AdminPanelSettingsRounded,
+    RateReviewRounded,
+    SchoolRounded,
+    PersonSearchRounded,
+    RecentActorsRounded,
+    ForumRounded,
+    LogoutRounded,
+    GroupsRounded,
+} from "@mui/icons-material";
+import { useTheme as useAppTheme } from "../theme/useTheme";
 import { useAuthStore } from "../../store/authStore";
 import UserMenu from "./UserMenu";
 import AccessTestButton from "./AccessTestButton";
@@ -40,15 +50,10 @@ import str from "../../strings/str.ts";
 import { fetchMyMenus, type MenuItem } from "./menuApi";
 import { MENUS_MY_QK } from "../../utils/queryKeys";
 
-// menus.icon (string in the DB) → MUI icon component. Unknown/missing icons
-// fall back to a generic menu glyph.
 const MENU_ICONS: Record<string, ReactNode> = {
     people: <PeopleAltRounded sx={{ fontSize: 16 }} />,
     insights: <InsightsRounded sx={{ fontSize: 16 }} />,
-    // Headcount planning ("how many people per unit") — deliberately NOT
-    // `insights`, which the top-level Planning menu already uses.
     headcount: <GroupsRounded sx={{ fontSize: 16 }} />,
-    // Employees → Talent employees.
     talent: <StarsRounded sx={{ fontSize: 16 }} />,
     review: <RateReviewRounded sx={{ fontSize: 16 }} />,
     school: <SchoolRounded sx={{ fontSize: 16 }} />,
@@ -60,9 +65,6 @@ const MENU_ICONS: Record<string, ReactNode> = {
     settings: <SettingsRounded sx={{ fontSize: 16 }} />,
 };
 
-// The ONE sub-menu child to highlight: the longest path that matches the URL
-// by whole segments. A plain startsWith would light up both '/employees'
-// (list) and '/employees/talent_employees' on the talent page.
 const activeChildId = (kids: MenuItem[], currentPath: string): number | null => {
     let best: MenuItem | null = null;
     for (const k of kids) {
@@ -88,7 +90,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
     const routerState = useRouterState();
     const currentPath = routerState.location.pathname;
 
-    // Dynamic navigation from the menus table (filtered per-user server-side).
     const { data: menus = [] } = useQuery({
         queryKey: MENUS_MY_QK,
         queryFn: fetchMyMenus,
@@ -96,15 +97,9 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
         staleTime: 5 * 60_000,
     });
     const topMenus = menus.filter((m) => m.parent_id === null);
-    const childrenOf = (parentId: number) =>
-        menus.filter((m) => m.parent_id === parentId);
+    const childrenOf = (parentId: number) => menus.filter((m) => m.parent_id === parentId);
 
-    // Priority+ (overflow) nav: as many items as fit are shown inline, the
-    // rest go under a "…" button after them. Only when NOT EVEN ONE item fits
-    // (or on phones, `md` floor) does the bar switch to the hamburger, placed
-    // right after the "Talent" brand. Item widths come from a hidden copy of
-    // the full nav, re-measured via ResizeObserver.
-    const isMobile = useMediaQuery(muiTheme.breakpoints.down('md'));
+    const isMobile = useMediaQuery(muiTheme.breakpoints.down("md"));
     const toolbarRef = useRef<HTMLDivElement | null>(null);
     const brandRef = useRef<HTMLDivElement | null>(null);
     const rightRef = useRef<HTMLDivElement | null>(null);
@@ -119,20 +114,15 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
         const measure = measureRef.current;
         if (!toolbar || !measure) return;
         const GAP = 4; // Stack spacing 0.5
-        const DOTS = 44; // "…" IconButton reserve
+        const DOTS = 44; // "..." IconButton reserve
         const update = () => {
             const brand = brandRef.current;
             const right = rightRef.current;
             if (!brand || !right) return;
             const styles = getComputedStyle(toolbar);
-            const padding =
-                parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
-            // 40px safety margin covers toolbar gaps + brand mr.
-            const available =
-                toolbar.clientWidth - padding - brand.offsetWidth - right.offsetWidth - 40;
-            const widths = Array.from(measure.children).map(
-                (el) => (el as HTMLElement).offsetWidth,
-            );
+            const padding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+            const available = toolbar.clientWidth - padding - brand.offsetWidth - right.offsetWidth - 40;
+            const widths = Array.from(measure.children).map((el) => (el as HTMLElement).offsetWidth);
             const total = widths.reduce((a, w, i) => a + w + (i ? GAP : 0), 0);
             let count = widths.length;
             if (total > available) {
@@ -155,23 +145,18 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
         return () => ro.disconnect();
     }, [menus]);
 
-    // "…" overflow dropdown state
     const [overflowAnchor, setOverflowAnchor] = useState<HTMLElement | null>(null);
 
-    // Open dropdown state for items that have children.
     const [submenuAnchor, setSubmenuAnchor] = useState<{
         parentId: number;
         anchor: HTMLElement;
     } | null>(null);
-    // Mobile drawer & expand state
     const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
     const [expandedParents, setExpandedParents] = useState<Set<number>>(new Set());
 
     const navBtn = (item: MenuItem) => {
         const kids = childrenOf(item.id);
-        const active =
-            currentPath.startsWith(item.path) ||
-            kids.some((k) => currentPath.startsWith(k.path));
+        const active = currentPath.startsWith(item.path) || kids.some((k) => currentPath.startsWith(k.path));
         return (
             <Button
                 key={item.id}
@@ -204,7 +189,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
         );
     };
 
-    // --- Desktop sub-menu dropdown (shared) ---
     const desktopSubmenu = (
         <Menu
             open={submenuAnchor != null}
@@ -228,18 +212,11 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
         </Menu>
     );
 
-    // --- "…" overflow dropdown: top-level items that did not fit inline ---
     const overflowDropdown = (
-        <Menu
-            open={overflowAnchor != null}
-            anchorEl={overflowAnchor}
-            onClose={() => setOverflowAnchor(null)}
-        >
+        <Menu open={overflowAnchor != null} anchorEl={overflowAnchor} onClose={() => setOverflowAnchor(null)}>
             {overflowMenus.map((item) => {
                 const kids = childrenOf(item.id);
-                const active =
-                    currentPath.startsWith(item.path) ||
-                    kids.some((k) => currentPath.startsWith(k.path));
+                const active = currentPath.startsWith(item.path) || kids.some((k) => currentPath.startsWith(k.path));
                 return (
                     <MuiMenuItem
                         key={item.id}
@@ -262,7 +239,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
         </Menu>
     );
 
-    // --- Mobile drawer ---
     const mobileDrawer = (
         <Drawer
             anchor="left"
@@ -283,8 +259,7 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                 {topMenus.map((item) => {
                     const kids = childrenOf(item.id);
                     const active =
-                        currentPath.startsWith(item.path) ||
-                        kids.some((k) => currentPath.startsWith(k.path));
+                        currentPath.startsWith(item.path) || kids.some((k) => currentPath.startsWith(k.path));
                     const isExpanded = expandedParents.has(item.id);
                     const toggleExpand = () =>
                         setExpandedParents((prev) => {
@@ -307,12 +282,14 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                                 selected={active}
                                 sx={{ borderRadius: 0 }}
                             >
-                                <ListItemIcon sx={{ minWidth: 36 }}>
-                                    {menuIcon(item.icon)}
-                                </ListItemIcon>
+                                <ListItemIcon sx={{ minWidth: 36 }}>{menuIcon(item.icon)}</ListItemIcon>
                                 <ListItemText primary={cfl(getString(item.label_key))} />
                                 {kids.length > 0 &&
-                                    (isExpanded ? <ExpandLessRounded fontSize="small" /> : <ExpandMoreRounded fontSize="small" />)}
+                                    (isExpanded ? (
+                                        <ExpandLessRounded fontSize="small" />
+                                    ) : (
+                                        <ExpandMoreRounded fontSize="small" />
+                                    ))}
                             </ListItemButton>
                             {kids.length > 0 && (
                                 <Collapse in={isExpanded} timeout="auto" unmountOnExit>
@@ -340,7 +317,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                     );
                 })}
                 <Divider sx={{ my: 1 }} />
-                {/* Sign out (mobile) — at the bottom, clearly separated */}
                 <ListItemButton
                     onClick={() => {
                         setMobileDrawerOpen(false);
@@ -362,22 +338,17 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
 
     return (
         <Box sx={{ minHeight: "100vh", overflowX: "clip", background: t.bg, transition: "background 0.3s" }}>
-            {/* overflowX is clip, NOT hidden: hidden makes this Box a scroll
-                container and silently breaks the AppBar's sticky below. */}
             <AppBar
                 position="sticky"
                 elevation={0}
                 sx={{
-                    background: mode === "dark"
-                        ? `${t.cardBg}ee`
-                        : `${t.cardBg}f0`,
+                    background: mode === "dark" ? `${t.cardBg}ee` : `${t.cardBg}f0`,
                     backdropFilter: "blur(12px)",
                     borderBottom: `1px solid ${t.borderLight}`,
                     color: t.text,
                 }}
             >
                 <Toolbar ref={toolbarRef} sx={{ gap: 1, minHeight: "42px !important", px: { xs: 2, sm: 3 } }}>
-                    {/* Brand */}
                     <Stack ref={brandRef} direction="row" alignItems="center" spacing={1} mr={3}>
                         <Box
                             component="img"
@@ -400,8 +371,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                         </Typography>
                     </Stack>
 
-                    {/* Hamburger — right after the brand, ONLY when not even
-                        one nav item fits (or on phones). */}
                     {showHamburger && (
                         <IconButton
                             aria-label={cfl(getString("menu"))}
@@ -412,8 +381,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                         </IconButton>
                     )}
 
-                    {/* Hidden copy of the full nav — per-item widths for the
-                        overflow computation, so nothing is ever clipped. */}
                     <Box
                         ref={measureRef}
                         aria-hidden
@@ -429,7 +396,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                         {topMenus.map((item) => navBtn(item))}
                     </Box>
 
-                    {/* Nav: items that fit inline + "…" for the rest */}
                     {!showHamburger ? (
                         <Stack direction="row" spacing={0.5} flexGrow={1} alignItems="center">
                             {topMenus.slice(0, shownCount).map((item) => navBtn(item))}
@@ -450,7 +416,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                     {desktopSubmenu}
                     {overflowDropdown}
 
-                    {/* Right side: access-test + user chip (always fully visible) */}
                     <Stack ref={rightRef} direction="row" alignItems="center" spacing={1}>
                         <AccessTestButton />
                         <UserMenu />
@@ -459,7 +424,6 @@ const AppShell: FC<AppShellProps> = ({ children }) => {
                 </Toolbar>
             </AppBar>
 
-            {/* Page content */}
             <Box component="main">{children}</Box>
         </Box>
     );

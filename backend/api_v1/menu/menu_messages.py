@@ -45,9 +45,7 @@ class MenuParentInvalid(DomainError):
 
     def __init__(self, reason: str = "") -> None:
         self.template_vars = {"reason": reason}
-        self.fallback = (
-            f"Invalid parent menu: {reason}" if reason else "Invalid parent menu"
-        )
+        self.fallback = f"Invalid parent menu: {reason}" if reason else "Invalid parent menu"
         DomainError.__init__(self, self.fallback)
 
 
@@ -56,10 +54,7 @@ class MenuDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Menu '{name}' cannot be deleted because it has sub-items "
-            f"or is referenced by other records"
-        )
+        self.fallback = f"Menu '{name}' cannot be deleted because it has sub-items or is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

@@ -1,16 +1,10 @@
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from './recruitmentCandidateApi';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "./recruitmentCandidateApi";
 
 const BASE = `${BASE_URL}/recruitment_applications`;
 
-export type RecruitmentApplicationStatusKey =
-    | 'applied'
-    | 'screen'
-    | 'interview'
-    | 'offer'
-    | 'hired'
-    | 'rejected';
+export type RecruitmentApplicationStatusKey = "applied" | "screen" | "interview" | "offer" | "hired" | "rejected";
 
 export interface ApplicationCandidateMini {
     id: number;
@@ -69,18 +63,14 @@ export interface RecruitmentApplicationCreate {
     recruitment_task_id: number;
 }
 
-export const fetchApplicationsByCandidate = async (
-    candidateId: number,
-): Promise<RecruitmentApplication[]> => {
+export const fetchApplicationsByCandidate = async (candidateId: number): Promise<RecruitmentApplication[]> => {
     const res = await axiosInstance.get<RecruitmentApplication[]>(BASE, {
         params: { candidate_id: candidateId },
     });
     return res.data ?? [];
 };
 
-export const fetchApplicationsByTask = async (
-    taskId: number,
-): Promise<RecruitmentApplication[]> => {
+export const fetchApplicationsByTask = async (taskId: number): Promise<RecruitmentApplication[]> => {
     const res = await axiosInstance.get<RecruitmentApplication[]>(BASE, {
         params: { recruitment_task_id: taskId },
     });
@@ -101,10 +91,9 @@ export const changeApplicationStatus = async ({
     id: number;
     statusKey: RecruitmentApplicationStatusKey;
 }): Promise<MutationResponse<RecruitmentApplication>> => {
-    const res = await axiosInstance.post<MutationResponse<RecruitmentApplication>>(
-        `${BASE}/${id}/status`,
-        { status_key: statusKey },
-    );
+    const res = await axiosInstance.post<MutationResponse<RecruitmentApplication>>(`${BASE}/${id}/status`, {
+        status_key: statusKey,
+    });
     return res.data;
 };
 

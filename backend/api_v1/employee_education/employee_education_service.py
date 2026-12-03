@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -49,13 +48,9 @@ class EmployeeEducationService(BaseService):
     async def create_education(
         self, education_in: EmployeeEducationCreate
     ) -> MutationResponse[EmployeeEducationSchema]:
-        # Returns the freshly-created row directly — the schema touches only
-        # column attributes (no degree relationship), so no lazy-load / re-fetch.
         record = await self.create(education_in)
         schema = EmployeeEducationSchema.model_validate(record)
-        detail = await self._resolve_domain_success(
-            EmployeeEducationCreateSuccess(schema.institution)
-        )
+        detail = await self._resolve_domain_success(EmployeeEducationCreateSuccess(schema.institution))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_education(
@@ -64,9 +59,7 @@ class EmployeeEducationService(BaseService):
         orm_record = await self.get_by_id(education_id)
         updated = await self.update(orm_record, education_update, partial=True)
         schema = EmployeeEducationSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            EmployeeEducationUpdateSuccess(schema.institution)
-        )
+        detail = await self._resolve_domain_success(EmployeeEducationUpdateSuccess(schema.institution))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_education(self, education_id: int) -> None:

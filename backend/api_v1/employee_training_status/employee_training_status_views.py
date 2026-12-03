@@ -31,9 +31,6 @@ router = APIRouter(
 @router.get(
     "",
     response_model=list[EmployeeTrainingStatusSchema],
-    # Auth-only, like the other people-review catalog lookups (review levels /
-    # dimensions / language levels): a harmless status enum that the evaluation
-    # page needs to render training-status labels for any authenticated user.
     dependencies=[Depends(get_current_active_auth_user)],
 )
 async def get_employee_training_statuses(

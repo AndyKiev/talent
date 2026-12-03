@@ -38,7 +38,6 @@ __all__ = {
     "TalentAuditJob",
     "TalentAuditInterviewStatus",
     "TalentAuditInterview",
-    # Employee event history
     "EmployeeEventDirectionType",
     "EmployeeEventType",
     "EmployeeEventTypeDirection",
@@ -48,7 +47,6 @@ __all__ = {
     "EmployeeEventChangeDepartment",
     "DepartmentTypeParentalLink",
     "DepartmentJobTarget",
-    # Essence-set access control
     "Essence",
     "OperationEssenceLink",
     "UserGroupOperationEssenceLink",
@@ -56,7 +54,6 @@ __all__ = {
     "EssenceSetMember",
     "OperationEssenceSetLink",
     "UserGroupOperationEssenceSetLink",
-    # Jobs / talent audit additions
     "TalentAuditInterviewJob",
     "JobGroupType",
     "JobGroup",
@@ -65,14 +62,12 @@ __all__ = {
     "JobProcessRoleLinkDepartmentType",
     "JobCategory",
     "JobJobCategoryLink",
-    # Planning
     "PlanSessionStatus",
     "PlanSession",
     "PlanCategoryDefault",
     "PlanSessionCategory",
     "PlanScopeDefault",
     "PlanScope",
-    # People review
     "ReviewDimension",
     "ReviewDimensionCriteria",
     "ReviewSession",
@@ -85,23 +80,17 @@ __all__ = {
     "ReviewSessionEmployeeEvaluation",
     "ReviewSessionEmployeeCriterionScore",
     "ReviewSessionEmployeeComment",
-    # People review — competency levels
     "ReviewLevel",
     "ReviewLevelRequirement",
     "ReviewSessionEmployeeLevel",
     "ReviewSessionEmployeeLevelAnswer",
-    # Foreign languages
     "LanguageLevel",
     "EmployeeLanguageProfile",
     "EmployeeLanguage",
-    # Education
     "EducationDegree",
     "EmployeeEducation",
-    # Children
     "EmployeeChild",
-    # Photo
     "EmployeePhoto",
-    # Process roles
     "Process",
     "ProcessRole",
     "ProcessRoleHolder",
@@ -109,21 +98,15 @@ __all__ = {
     "ProcessRoleHolderDepartmentLink",
     "ProcessRoleActiveContext",
     "AccessTestContext",
-    # App settings (typed key/value)
     "SettingValueType",
     "AppSetting",
     "UserSetting",
-    # Regions (ported from talent-test)
     "Region",
     "DepartmentRegionLink",
-    # Audit change-log subsystem (ported from talent-test)
     "ChangeSession",
     "ChangeLog",
-    # HRM scope (ported from talent-test)
     "HrmScope",
-    # Review session — department filter
     "ReviewSessionDepartment",
-    # Training
     "TrainingLinkType",
     "TrainingCategory",
     "EmployeeTrainingStatus",
@@ -131,13 +114,11 @@ __all__ = {
     "TrainingTypeJobLink",
     "TrainingTypeJobCategoryLink",
     "EmployeeTraining",
-    # Recruitment
     "RecruitmentDimension",
     "RecruitmentTaskStatus",
     "JobRequirementGroup",
     "JobRequirementItem",
     "RecruitmentTask",
-    # Candidates / hiring pipeline
     "RecruitmentCandidateSource",
     "RecruitmentApplicationStatus",
     "RecruitmentCandidate",
@@ -148,26 +129,21 @@ __all__ = {
     "RecruitmentInterview",
     "RecruitmentInterviewInterviewer",
     "RecruitmentInterviewFeedback",
-    # Employee development missions (employee-scoped development plan)
     "EmployeeMissionStatus",
     "EmployeeMission",
     "EmployeeMissionKpi",
     "EmployeeMissionDimensionLink",
     "EmployeeMissionComment",
     "EmployeeDevelopmentVision",
-    # Competence summary (normalized replacement for the RSE JSON column)
     "ReviewSessionEmployeeDimensionType",
     "ReviewSessionEmployeeDimension",
     "ReviewSessionEmployeeDimensionComment",
-    # Review results + employee-scoped recommended trainings
     "ReviewSessionEmployeeResult",
     "EmployeeRecommendedTrainingStatus",
     "EmployeeRecommendedTraining",
-    # RSE lifecycle status + feedback (normalized off the RSE columns)
     "ReviewSessionEmployeeStatus",
     "ReviewSessionEmployeeFeedbackType",
     "ReviewSessionEmployeeFeedback",
-    # Employee facts (normalized replacement for the evaluation text columns)
     "EmployeeFactType",
     "EmployeeFact",
     "EmployeeFactEvaluationLink",
@@ -182,7 +158,6 @@ from backend.api_v1.recruitment_application_status_change.recruitment_applicatio
 )
 from backend.api_v1.audit.change_log.change_log_model import ChangeLog
 
-# Audit change-log subsystem (ported from talent-test) — session first, then log.
 from backend.api_v1.audit.change_session.change_session_model import ChangeSession
 from backend.api_v1.recruitment_candidate.recruitment_candidate_model import RecruitmentCandidate
 from backend.api_v1.recruitment_application.recruitment_application_model import (
@@ -191,16 +166,12 @@ from backend.api_v1.recruitment_application.recruitment_application_model import
 from backend.api_v1.recruitment_candidate_note.recruitment_candidate_note_model import RecruitmentCandidateNote
 from backend.api_v1.recruitment_candidate_phone.recruitment_candidate_phone_model import RecruitmentCandidatePhone
 
-# Candidates / hiring pipeline — lookups first (recruitment_candidate_source, recruitment_application_status),
-# then candidate + its children (phone, note), then the per-task application row
-# (FKs into candidates, recruitment_tasks, recruitment_application_statuses) and its status log.
 from backend.api_v1.recruitment_candidate_source.recruitment_candidate_source_model import RecruitmentCandidateSource
 from backend.api_v1.department.department_model import Department
 from backend.api_v1.department_category.department_category_model import (
     DepartmentCategory,
 )
 
-# Effective-dated headcount targets — FKs into departments + department_type_job_links.
 from backend.api_v1.department_job_target.department_job_target_model import (
     DepartmentJobTarget,
 )
@@ -215,11 +186,9 @@ from backend.api_v1.department_type_parental_links.department_type_parental_link
     DepartmentTypeParentalLink,
 )
 
-# Education — degree lookup first, then the per-employee education rows.
 from backend.api_v1.education_degree.education_degree_model import EducationDegree
 from backend.api_v1.employee.employee_model import Employee
 
-# Children — per-employee child rows (1:N), birth date only.
 from backend.api_v1.employee_child.employee_child_model import EmployeeChild
 from backend.api_v1.employee_department.employee_department_model import (
     EmployeeDepartment,
@@ -229,9 +198,6 @@ from backend.api_v1.employee_development_vision.employee_development_vision_mode
 )
 from backend.api_v1.employee_education.employee_education_model import EmployeeEducation
 
-# Employee facts — the kind lookup first (FK target), then the fact rows, then
-# the 0..1 link that attaches a fact to a competence evaluation. The link table
-# also FKs into review_session_employee_evaluations, imported further down.
 from backend.api_v1.employee_fact.employee_fact_model import EmployeeFact
 from backend.api_v1.employee_fact_evaluation_link.employee_fact_evaluation_link_model import (
     EmployeeFactEvaluationLink,
@@ -247,13 +213,10 @@ from backend.api_v1.employee_events.employee_event_change_department.employee_ev
     EmployeeEventChangeDepartment,
 )
 
-# Employee event history — import order matters: lookups first, then
-# composites that reference them, then the multi-valued leaf table.
 from backend.api_v1.employee_events.employee_event_direction_type.employee_event_direction_type_model import (
     EmployeeEventDirectionType,
 )
 
-# EmployeeEventStatus must be imported before EmployeeEvent (FK dependency)
 from backend.api_v1.employee_events.employee_event_status.employee_event_status_model import (
     EmployeeEventStatus,
 )
@@ -278,15 +241,11 @@ from backend.api_v1.employee_mission_kpi.employee_mission_kpi_model import (
     EmployeeMissionKpi,
 )
 
-# Employee development missions — the host (employee_missions) first, then its
-# children and the 1:1 competence link (FK into review_dimensions), then the
-# employee-level development vision.
 from backend.api_v1.employee_mission_status.employee_mission_status_model import (
     EmployeeMissionStatus,
 )
 from backend.api_v1.employee_origin.employee_origin_model import EmployeeOrigin
 
-# Photo — per-employee profile photo (1:1), downscaled blob, ON DELETE CASCADE.
 from backend.api_v1.employee_photo.employee_photo_model import EmployeePhoto
 from backend.api_v1.employee_recommended_training.employee_recommended_training_model import (
     EmployeeRecommendedTraining,
@@ -306,12 +265,8 @@ from backend.api_v1.essence.essence_model import Essence
 from backend.api_v1.essence_set.essence_set_member_model import EssenceSetMember
 from backend.api_v1.essence_set.essence_set_model import EssenceSet
 
-# HRM scope (ported from talent-test) — FK targets (employees, departments,
-# employee_user_group_links) all already registered above.
 from backend.api_v1.hrm_scope.hrm_scope_model import HrmScope
 
-# Interviews — the interview (FKs into recruitment_applications, employees), then
-# its interviewer links and feedback rows.
 from backend.api_v1.recruitment_interview.recruitment_interview_model import RecruitmentInterview
 from backend.api_v1.recruitment_interview_feedback.recruitment_interview_feedback_model import (
     RecruitmentInterviewFeedback,
@@ -321,8 +276,6 @@ from backend.api_v1.recruitment_interview_interviewer.recruitment_interview_inte
 )
 from backend.api_v1.job.job_model import Job
 
-# Job category (1:1 optional property via job_job_category_links) — category
-# table first, then the link that FKs into it.
 from backend.api_v1.job_category.job_category_model import JobCategory
 from backend.api_v1.job_group.job_group_model import JobGroup
 from backend.api_v1.job_group_type.job_group_type_model import JobGroupType
@@ -344,7 +297,6 @@ from backend.api_v1.job_requirement_item.job_requirement_item_model import (
 )
 from backend.api_v1.lang.lang_model import Lang
 
-# Foreign languages — lookup first, then the one-to-one profile, then the leaf rows.
 from backend.api_v1.language_level.language_level_model import LanguageLevel
 from backend.api_v1.marital_status.marital_status_model import MaritalStatus
 from backend.api_v1.menu.menu_model import Menu
@@ -368,7 +320,9 @@ from backend.api_v1.person_events.person_event_status.person_event_status_model 
 from backend.api_v1.person_events.person_event_type.person_event_type_model import (
     PersonEventType,
 )
-from backend.api_v1.recruitment_application_status.recruitment_application_status_model import RecruitmentApplicationStatus
+from backend.api_v1.recruitment_application_status.recruitment_application_status_model import (
+    RecruitmentApplicationStatus,
+)
 from backend.api_v1.planning.plan_category_default.plan_category_default_model import (
     PlanCategoryDefault,
 )
@@ -381,13 +335,10 @@ from backend.api_v1.planning.plan_session_category.plan_session_category_model i
     PlanSessionCategory,
 )
 
-# Planning — import order matters: status (lookup) first, then the session,
-# then defaults, then the per-session snapshot tables that FK into them.
 from backend.api_v1.planning.plan_session_status.plan_session_status_model import (
     PlanSessionStatus,
 )
 
-# Process roles — parents before children: process -> role -> holder -> leaf link.
 from backend.api_v1.process_roles.process.process_model import Process
 from backend.api_v1.process_roles.process_role.process_role_model import ProcessRole
 from backend.api_v1.process_roles.process_role_active_context.process_role_active_context_model import (
@@ -403,9 +354,6 @@ from backend.api_v1.process_roles.process_role_holder_employee_link.process_role
     ProcessRoleHolderEmployeeLink,
 )
 
-# Recruitment — dimension (lookup) + task status (lookup), then job requirement
-# groups/items (FK into recruitment_dimensions), then recruitment_task (FKs into
-# jobs, job_requirement_groups, recruitment_task_statuses, employees).
 from backend.api_v1.recruitment_dimension.recruitment_dimension_model import (
     RecruitmentDimension,
 )
@@ -414,17 +362,13 @@ from backend.api_v1.recruitment_task_status.recruitment_task_status_model import
     RecruitmentTaskStatus,
 )
 
-# Regions (ported from talent-test) — region first, then the department link.
 from backend.api_v1.region.region_model import Region
 
-# People review — dimension (lookup) + criteria, session, per-employee, evaluation.
 from backend.api_v1.review_dimension.review_dimension_model import ReviewDimension
 from backend.api_v1.review_dimension_criteria.review_dimension_criteria_model import (
     ReviewDimensionCriteria,
 )
 
-# People review — competency levels: level (parent) + requirements (child),
-# then the per-rse registration and its per-requirement answers.
 from backend.api_v1.review_level.review_level_model import ReviewLevel
 from backend.api_v1.review_level_requirement.review_level_requirement_model import (
     ReviewLevelRequirement,
@@ -434,7 +378,6 @@ from backend.api_v1.review_session_criterion.review_session_criterion_model impo
     ReviewSessionCriterion,
 )
 
-# Review session department filter — links a session to its filtered departments.
 from backend.api_v1.review_session_department.review_session_department_model import (
     ReviewSessionDepartment,
 )
@@ -454,9 +397,6 @@ from backend.api_v1.review_session_employee_dimension_comment.review_session_emp
     ReviewSessionEmployeeDimensionComment,
 )
 
-# Competence summary — the side lookup first (FK target), then the per-review
-# picked competence (FKs into review_session_employees, review_session_employee_dimension_types
-# and review_dimensions), then its comment rows.
 from backend.api_v1.review_session_employee_dimension_type.review_session_employee_dimension_type_model import (
     ReviewSessionEmployeeDimensionType,
 )
@@ -476,14 +416,10 @@ from backend.api_v1.review_session_employee_level_answer.review_session_employee
     ReviewSessionEmployeeLevelAnswer,
 )
 
-# Review results (1:N off the review record) and the employee-scoped recommended
-# trainings — status lookup first, since the trainings FK into it.
 from backend.api_v1.review_session_employee_result.review_session_employee_result_model import (
     ReviewSessionEmployeeResult,
 )
 
-# RSE lifecycle status + feedback. The two lookups come first (FK targets), then
-# the feedback rows. The status lookup MUST precede review_session_employees.
 from backend.api_v1.review_session_employee_status.review_session_employee_status_model import (
     ReviewSessionEmployeeStatus,
 )
@@ -500,11 +436,8 @@ from backend.api_v1.review_session_status.review_session_status_model import (
     ReviewSessionStatus,
 )
 
-# App settings — value-type catalog first (FK target), then the settings table,
-# then the per-user override table (FK -> app_settings).
 from backend.api_v1.setting_value_type.setting_value_type_model import SettingValueType
 
-# FK-target order: sexes/marital_statuses -> persons -> employee_origins -> employees.
 from backend.api_v1.sex.sex_model import Sex
 from backend.api_v1.table_relationship_links.app_setting_user_group_link_model import (
     AppSettingUserGroupLink,
@@ -538,7 +471,6 @@ from backend.api_v1.talent_audit_interview.talent_audit_interview_model import (
     TalentAuditInterview,
 )
 
-# ── Essence-set access control & job/audit additions ──────────────────────────
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_model import (
     TalentAuditInterviewJob,
 )
@@ -559,10 +491,6 @@ from backend.api_v1.talent_status_period_link.talent_status_period_link_model im
 )
 from backend.api_v1.training_category.training_category_model import TrainingCategory
 
-# Training — lookups first (link_type, category, status), then training_type
-# (FKs into training_category, training_link_type), then its job/job_category
-# many-to-many link tables, then employee_training (FKs into employee,
-# training_type, employee_training_status).
 from backend.api_v1.training_link_type.training_link_type_model import TrainingLinkType
 from backend.api_v1.training_type.training_type_model import TrainingType
 from backend.api_v1.training_type_job_category_link.training_type_job_category_link_model import (

@@ -1,12 +1,9 @@
-// src/components/developer/db_tables/dbTableApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/developer/db_tables`;
-
-// ── Types (mirroring the backend Pydantic schemas) ──────────────────────────
 
 export interface FkRef {
     table: string;
@@ -64,8 +61,6 @@ export interface TableRowsResponse {
     total_available: number;
 }
 
-// ── API functions ───────────────────────────────────────────────────────────
-
 export const fetchDbTables = async (): Promise<TableDataFile> => {
     const res = await axiosInstance.get<TableDataFile>(BASE);
     return res.data;
@@ -92,18 +87,12 @@ export const updateDbTable = async (
     return res.data;
 };
 
-export const fetchTableRows = async (
-    tableName: string,
-    limit: number = 30,
-): Promise<TableRowsResponse> => {
-    const res = await axiosInstance.get<TableRowsResponse>(
-        `${BASE}/${encodeURIComponent(tableName)}/rows`,
-        { params: { limit } },
-    );
+export const fetchTableRows = async (tableName: string, limit: number = 30): Promise<TableRowsResponse> => {
+    const res = await axiosInstance.get<TableRowsResponse>(`${BASE}/${encodeURIComponent(tableName)}/rows`, {
+        params: { limit },
+    });
     return res.data;
 };
-
-// ── Column preferences ──────────────────────────────────────────────────────
 
 export interface ColumnPref {
     field: string;
@@ -128,8 +117,6 @@ export const autoDescribe = async (): Promise<{ described: number }> => {
     return res.data;
 };
 
-// ── Row CRUD (dev tool) ─────────────────────────────────────────────────────
-
 export const updateTableRow = async (
     tableName: string,
     pk: Record<string, unknown>,
@@ -138,9 +125,6 @@ export const updateTableRow = async (
     await axiosInstance.patch(`${BASE}/${encodeURIComponent(tableName)}/rows`, { pk, data });
 };
 
-export const deleteTableRow = async (
-    tableName: string,
-    pk: Record<string, unknown>,
-): Promise<void> => {
+export const deleteTableRow = async (tableName: string, pk: Record<string, unknown>): Promise<void> => {
     await axiosInstance.delete(`${BASE}/${encodeURIComponent(tableName)}/rows`, { data: { pk } });
 };

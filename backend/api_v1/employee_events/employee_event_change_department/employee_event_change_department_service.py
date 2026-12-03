@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -15,11 +14,6 @@ from backend.api_v1.employee_events.employee_event_change_department.employee_ev
 
 
 class EmployeeEventChangeDepartmentService(BaseService):
-    """
-    Read-only service. Rows in employee_event_change_departments are created
-    and deleted exclusively through the parent EmployeeEvent write operations.
-    """
-
     def __init__(
         self,
         repository: EmployeeEventChangeDepartmentRepository,
@@ -31,9 +25,7 @@ class EmployeeEventChangeDepartmentService(BaseService):
     async def get_by_id(self, record_id: int) -> EmployeeEventChangeDepartmentSchema:
         result = await self.repository.get_by_id(record_id)
         if not result:
-            raise await self._resolve_domain_error(
-                EmployeeEventChangeDepartmentNotFound(record_id)
-            )
+            raise await self._resolve_domain_error(EmployeeEventChangeDepartmentNotFound(record_id))
         return result
 
     async def get_employee_event_change_departments(

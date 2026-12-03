@@ -29,12 +29,10 @@ class EmployeeTrainingAlreadyAssigned(AlreadyExistsError):
             "employeeId": employee_id,
             "trainingTypeId": training_type_id,
         }
-        self.fallback = (
-            f"Employee {employee_id} is already assigned training type "
-            f"{training_type_id}"
-        )
+        self.fallback = f"Employee {employee_id} is already assigned training type {training_type_id}"
         super().__init__(
-            "EmployeeTraining", "employee_id/training_type_id",
+            "EmployeeTraining",
+            "employee_id/training_type_id",
             f"{employee_id}/{training_type_id}",
         )
 
@@ -45,8 +43,7 @@ class EmployeeTrainingDeleteError(DeleteError):
     def __init__(self, employee_training_id: int) -> None:
         self.template_vars = {"employeeTrainingId": employee_training_id}
         self.fallback = (
-            f"Employee training {employee_training_id} cannot be deleted "
-            f"because it is referenced by other records"
+            f"Employee training {employee_training_id} cannot be deleted because it is referenced by other records"
         )
         DomainError.__init__(self, self.fallback)
 

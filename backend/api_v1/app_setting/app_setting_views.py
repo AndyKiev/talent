@@ -37,7 +37,6 @@ async def get_app_settings(
     return await service.get_app_settings(sort=sort)
 
 
-# Static path before the dynamic /{id} route.
 @router.get("/by_key/{key}", response_model=AppSettingSchema)
 async def get_app_setting_by_key(
     key: str,
@@ -46,9 +45,6 @@ async def get_app_setting_by_key(
     return await service.get_by_key(key)
 
 
-# Per-user resolved settings: same shape as GET "", but each value is the
-# effective value for the current user (override if overridable & present &
-# clamped, else the global value). Consumer hooks read from here.
 @router.get("/effective_for_me", response_model=list[AppSettingSchema])
 async def get_app_settings_effective_for_me(
     service: Annotated[AppSettingService, Depends(get_app_setting_service)],

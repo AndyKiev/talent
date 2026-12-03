@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,9 +46,7 @@ class TalentAuditStatusService(BaseService):
         sort: str | None = None,
     ) -> list[TalentAuditStatusSchema]:
         if name:
-            record = await self.get_by_name(
-                name, not_found_exc=TalentAuditStatusNotFoundByName
-            )
+            record = await self.get_by_name(name, not_found_exc=TalentAuditStatusNotFoundByName)
             return [TalentAuditStatusSchema.model_validate(record)]
         records = await self.get_all(sort_json=sort)
         return [TalentAuditStatusSchema.model_validate(r) for r in records]
@@ -57,40 +54,28 @@ class TalentAuditStatusService(BaseService):
     async def create_talent_audit_status(
         self, status_in: TalentAuditStatusCreate
     ) -> MutationResponse[TalentAuditStatusSchema]:
-        await self.exists_by_name(
-            status_in.name, already_exists_exc=TalentAuditStatusNameTaken
-        )
+        await self.exists_by_name(status_in.name, already_exists_exc=TalentAuditStatusNameTaken)
         try:
             record = await self.create(status_in)
             schema = TalentAuditStatusSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                TalentAuditStatusCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(TalentAuditStatusCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                TalentAuditStatusNameTaken(status_in.name)
-            )
+            raise await self._resolve_domain_error(TalentAuditStatusNameTaken(status_in.name))
 
     async def update_talent_audit_status(
         self, status_id: int, status_update: TalentAuditStatusUpdate
     ) -> MutationResponse[TalentAuditStatusSchema]:
         if status_update.name:
-            await self.exists_by_name(
-                status_update.name, already_exists_exc=TalentAuditStatusNameTaken
-            )
+            await self.exists_by_name(status_update.name, already_exists_exc=TalentAuditStatusNameTaken)
         try:
             orm_record = await self.get_by_id(status_id)
             updated = await self.update(orm_record, status_update, partial=True)
             schema = TalentAuditStatusSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                TalentAuditStatusUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(TalentAuditStatusUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                TalentAuditStatusNameTaken(status_update.name)
-            )
+            raise await self._resolve_domain_error(TalentAuditStatusNameTaken(status_update.name))
 
     async def delete_talent_audit_status(self, status_id: int) -> None:
         record = await self.get_by_id(status_id)

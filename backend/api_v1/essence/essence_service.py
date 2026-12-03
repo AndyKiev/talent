@@ -1,5 +1,3 @@
-# backend/api_v1/essence/essence_service.py
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -22,7 +20,6 @@ from backend.api_v1.essence.essence_schema import (
 
 
 class EssenceService(BaseService):
-
     def __init__(
         self,
         repository: EssenceRepository,
@@ -30,8 +27,6 @@ class EssenceService(BaseService):
         session: AsyncSession | None = None,
     ) -> None:
         super().__init__(repository, session=session)
-
-    # ── Read ──────────────────────────────────────────────────────────────────
 
     async def get_all(self, name: str | None = None) -> list[EssenceSchema]:
         records = await self.repository.get_all(name=name)
@@ -49,8 +44,6 @@ class EssenceService(BaseService):
             raise await self._resolve_domain_error(EssenceNotFound(name))
         return EssenceSchema.model_validate(record)
 
-    # ── Write ─────────────────────────────────────────────────────────────────
-
     async def create(self, data: EssenceCreate) -> MutationResponse[EssenceSchema]:
         existing = await self.repository.get_by_name(data.name)
         if existing:
@@ -61,9 +54,7 @@ class EssenceService(BaseService):
         detail = await self._resolve_domain_success(EssenceCreateSuccess(record.name))
         return MutationResponse(detail=detail, data=schema)
 
-    async def update(
-        self, essence_id: int, data: EssenceUpdate
-    ) -> MutationResponse[EssenceSchema]:
+    async def update(self, essence_id: int, data: EssenceUpdate) -> MutationResponse[EssenceSchema]:
         record = await self.repository.get_by_id(essence_id)
         if not record:
             raise await self._resolve_domain_error(EssenceNotFound(essence_id))

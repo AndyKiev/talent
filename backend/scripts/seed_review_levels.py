@@ -1,26 +1,10 @@
-"""Idempotent seed for people-review competency levels + requirements.
-
-Reads ``levels_seed.json`` (generated from .claude/input/Levels.csv) and inserts
-the ReviewLevel rows and their ReviewLevelRequirement children, referencing the
-translation keys already loaded into the messages DB. Safe to run repeatedly:
-levels are matched by ``name_key`` and requirements by (level_id, text_key).
-
-Run from the repo root after the migration is applied:
-    poetry run python -m backend.scripts.seed_review_levels
-or simply:
-    python backend/scripts/seed_review_levels.py
-"""
-
 import asyncio
 import json
 import os
 import sys
 from pathlib import Path
 
-# Make the repo root importable so `backend...` resolves regardless of CWD.
-sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from backend.api_v1.review_level.review_level_model import ReviewLevel
 from backend.api_v1.review_level_requirement.review_level_requirement_model import (
@@ -39,9 +23,7 @@ async def main() -> None:
 
     async with db_helper.session_factory() as session:
         for lvl in data:
-            level = await session.scalar(
-                select(ReviewLevel).where(ReviewLevel.name_key == lvl["name_key"])
-            )
+            level = await session.scalar(select(ReviewLevel).where(ReviewLevel.name_key == lvl["name_key"]))
             if level is None:
                 level = ReviewLevel(
                     name_key=lvl["name_key"],
@@ -74,9 +56,7 @@ async def main() -> None:
         await session.commit()
 
     await db_helper.dispose()
-    print(
-        f"seed done — levels created: {created_levels}, requirements created: {created_reqs}"
-    )
+    print(f"seed done - levels created: {created_levels}, requirements created: {created_reqs}")
 
 
 if __name__ == "__main__":

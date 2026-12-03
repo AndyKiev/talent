@@ -1,11 +1,9 @@
 from fastapi import APIRouter
 
-# Access testing ("test as group")
 from backend.api_v1.access_test_context.access_test_context_views import (
     router as access_test_context_router,
 )
 
-# Developer tool -- read-only directory (AD) account check
 from backend.api_v1.ad_check.ad_check_views import (
     router as ad_check_router,
 )
@@ -16,7 +14,6 @@ from backend.api_v1.audit.change_log.change_log_views import (
     router as change_log_router,
 )
 
-# Audit change-log subsystem (ported from talent-test)
 from backend.api_v1.audit.change_session.change_session_views import (
     router as change_session_router,
 )
@@ -33,7 +30,6 @@ from backend.api_v1.recruitment_candidate_source.recruitment_candidate_source_vi
     router as candidate_source_router,
 )
 
-# Developer tools — live DB table browser
 from backend.api_v1.db_table_info.db_table_info_views import (
     router as db_table_info_router,
 )
@@ -106,7 +102,6 @@ from backend.api_v1.employee_mission_kpi.employee_mission_kpi_views import (
     router as employee_mission_kpi_router,
 )
 
-# Employee development missions (employee-scoped development plan).
 from backend.api_v1.employee_mission_status.employee_mission_status_views import (
     router as employee_mission_status_router,
 )
@@ -114,8 +109,6 @@ from backend.api_v1.employee_photo.employee_photo_views import (
     router as employee_photo_router,
 )
 
-# Recommended trainings — employee-scoped development advice, independent of the
-# training module (works with it switched off).
 from backend.api_v1.employee_recommended_training.employee_recommended_training_views import (
     router as employee_recommended_training_router,
 )
@@ -148,7 +141,6 @@ from backend.api_v1.job_category.job_category_views import (
 )
 from backend.api_v1.job_group.job_group_views import router as job_group_router
 
-# New modules from talent-work
 from backend.api_v1.job_group_type.job_group_type_views import (
     router as job_group_type_router,
 )
@@ -169,7 +161,6 @@ from backend.api_v1.job_requirement_item.job_requirement_item_views import (
 )
 from backend.api_v1.lang.lang_views import router as lang_router
 
-# Foreign languages
 from backend.api_v1.language_level.language_level_views import (
     router as language_level_router,
 )
@@ -186,7 +177,6 @@ from backend.api_v1.operation_essence_set_link.operation_essence_set_link_views 
     router as operation_essence_set_link_router,
 )
 
-# Auth model (ported from talent-test) — employee-based permissions
 from backend.api_v1.permission_manifest.permission_manifest_views import (
     router as permission_manifest_router,
 )
@@ -216,7 +206,6 @@ from backend.api_v1.planning.plan_session.plan_session_views import (
     router as plan_session_router,
 )
 
-# Planning
 from backend.api_v1.planning.plan_session_status.plan_session_status_views import (
     router as plan_session_status_router,
 )
@@ -227,7 +216,6 @@ from backend.api_v1.process_roles.oversight_manager.oversight_manager_views impo
     router as oversight_manager_router,
 )
 
-# Process roles
 from backend.api_v1.process_roles.process.process_views import (
     router as process_router,
 )
@@ -247,7 +235,6 @@ from backend.api_v1.process_roles.process_role_holder_employee_link.process_role
     router as process_role_holder_employee_link_router,
 )
 
-# Recruitment
 from backend.api_v1.recruitment_dimension.recruitment_dimension_views import (
     router as recruitment_dimension_router,
 )
@@ -258,7 +245,6 @@ from backend.api_v1.recruitment_task_status.recruitment_task_status_views import
     router as recruitment_task_status_router,
 )
 
-# Regions (ported from talent-test)
 from backend.api_v1.region.region_views import router as region_router
 from backend.api_v1.review_dimension.review_dimension_views import (
     router as review_dimension_router,
@@ -274,7 +260,6 @@ from backend.api_v1.review_session.review_session_views import (
     router as review_session_router,
 )
 
-# Review session department filter
 from backend.api_v1.review_session_department.review_session_department_views import (
     router as review_session_department_router,
 )
@@ -285,8 +270,6 @@ from backend.api_v1.review_session_employee_comment.review_session_employee_comm
     router as review_session_employee_comment_router,
 )
 
-# Employee facts — the numbered lines under a competence, plus the pool of
-# facts registered before a competence was chosen. The kind lookup is read-only.
 from backend.api_v1.employee_fact.employee_fact_views import (
     router as employee_fact_router,
 )
@@ -294,7 +277,6 @@ from backend.api_v1.employee_fact_type.employee_fact_type_views import (
     router as employee_fact_type_router,
 )
 
-# Competence summary — the strong / to-develop side lookup (read-only).
 from backend.api_v1.review_session_employee_dimension_type.review_session_employee_dimension_type_views import (
     router as review_session_employee_dimension_type_router,
 )
@@ -308,8 +290,6 @@ from backend.api_v1.review_session_employee_level.review_session_employee_level_
     router as review_session_employee_level_router,
 )
 
-# Review-record lookups: the lifecycle status and the feedback voices. Read-only
-# (their keys are a code contract), so no admin CRUD router.
 from backend.api_v1.review_session_employee_status.review_session_employee_status_views import (
     router as review_session_employee_status_router,
 )
@@ -317,7 +297,6 @@ from backend.api_v1.review_session_status.review_session_status_views import (
     router as review_session_status_router,
 )
 
-# App settings (typed key/value)
 from backend.api_v1.setting_value_type.setting_value_type_views import (
     router as setting_value_type_router,
 )
@@ -353,7 +332,6 @@ from backend.api_v1.training_category.training_category_views import (
     router as training_category_router,
 )
 
-# Training
 from backend.api_v1.training_link_type.training_link_type_views import (
     router as training_link_type_router,
 )
@@ -415,9 +393,7 @@ router.include_router(employee_event_type_router)
 router.include_router(employee_event_direction_type_router)
 router.include_router(employee_event_router, prefix="/employees")
 router.include_router(employee_event_change_router, prefix="/employees")
-router.include_router(
-    employee_event_type_direction_router, prefix="/employee_event_types"
-)
+router.include_router(employee_event_type_direction_router, prefix="/employee_event_types")
 router.include_router(notifications_router)
 router.include_router(review_dimension_router)
 router.include_router(review_dimension_criteria_router)
@@ -434,7 +410,6 @@ router.include_router(employee_photo_router)
 router.include_router(review_session_employee_level_router)
 router.include_router(review_session_employee_comment_router)
 
-# New modules from talent-work
 router.include_router(job_group_type_router)
 router.include_router(job_group_router)
 router.include_router(job_job_group_link_router)
@@ -445,7 +420,6 @@ router.include_router(essence_router)
 router.include_router(operation_essence_set_link_router)
 router.include_router(talent_audit_interview_job_router)
 
-# Planning
 router.include_router(plan_session_status_router)
 router.include_router(plan_session_router)
 router.include_router(plan_category_default_router)
@@ -454,11 +428,9 @@ router.include_router(plan_scope_router)
 router.include_router(plan_report_router)
 router.include_router(plan_matrix_router)
 
-# Foreign languages
 router.include_router(language_level_router)
 router.include_router(employee_language_profile_router)
 
-# Process roles
 router.include_router(process_router)
 router.include_router(process_role_router)
 router.include_router(process_role_holder_router)
@@ -469,32 +441,25 @@ router.include_router(oversight_manager_router)
 router.include_router(oversight_assignment_router)
 router.include_router(access_test_context_router)
 
-# App settings (typed key/value)
 router.include_router(setting_value_type_router)
 router.include_router(app_setting_router)
 router.include_router(user_setting_router)
 router.include_router(ad_check_router)
 
-# Regions (ported from talent-test)
 router.include_router(region_router)
 router.include_router(department_region_link_router)
 
-# Audit change-log subsystem (ported from talent-test)
 router.include_router(change_session_router)
 router.include_router(change_log_router)
 
-# Auth model (ported from talent-test)
 router.include_router(permission_manifest_router)
 router.include_router(employee_user_group_link_router)
 router.include_router(hrm_scope_router)
 
-# Developer tools — live DB table browser
 router.include_router(db_table_info_router)
 
-# Review session department filter
 router.include_router(review_session_department_router)
 
-# Training
 router.include_router(training_link_type_router)
 router.include_router(training_category_router)
 router.include_router(employee_training_status_router)
@@ -503,7 +468,6 @@ router.include_router(training_type_job_link_router)
 router.include_router(training_type_job_category_link_router)
 router.include_router(employee_training_router)
 
-# Recruitment
 router.include_router(recruitment_dimension_router)
 router.include_router(recruitment_task_status_router)
 router.include_router(job_requirement_group_router)

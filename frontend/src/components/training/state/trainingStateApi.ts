@@ -1,6 +1,5 @@
-// src/components/training/state/trainingStateApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
 
 const BASE = `${BASE_URL}/employee_trainings`;
 

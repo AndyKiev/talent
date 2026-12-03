@@ -149,7 +149,12 @@ const main = async () => {
         let next = stripped.text.replace(TYPOGRAPHY_RE, (ch) => TYPOGRAPHY.get(ch));
         const options = { ...(await prettier.resolveConfig(path)), filepath: path };
         if (MODE === "fix") {
-            next = await prettier.format(next, options);
+            try {
+                next = await prettier.format(next, options);
+            } catch (e) {
+                problems.push(`${file}: prettier failed: ${String(e.message).split(String.fromCharCode(10))[0]}`);
+                continue;
+            }
             if (next !== original) {
                 writeFileSync(path, next, "utf8");
                 changed++;

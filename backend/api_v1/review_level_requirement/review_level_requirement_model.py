@@ -12,10 +12,7 @@ if TYPE_CHECKING:
 
 class ReviewLevelRequirement(IntIdPkMixin, TimestampMixin, Base):
     __tablename__ = "review_level_requirements"
-    level_id: Mapped[int] = mapped_column(
-        ForeignKey("review_levels.id"), nullable=False
-    )
-    # Translation key (resolved on the frontend via getString / messages DB).
+    level_id: Mapped[int] = mapped_column(ForeignKey("review_levels.id"), nullable=False)
     text_key: Mapped[str] = mapped_column(String(128), nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)

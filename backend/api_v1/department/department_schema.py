@@ -34,46 +34,26 @@ class DepartmentUpdate(BaseModel):
 
 
 class ExpectedParentType(BaseModel):
-    """A department type the type structure allows as this instance's parent."""
-
     id: int
     name: str
 
 
 class Department(DepartmentBase):
-    """
-    Full department node — includes nested children (recursive tree).
-
-    Pydantic resolves the self-reference via model_rebuild() called after
-    the class body is defined. SQLAlchemy populates `children` via the
-    selectin relationship on the ORM model.
-    """
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     created_at: datetime
     department_category: DepartmentCategorySchema | None = None
     department_type: DepartmentTypeSchema | None = None
-    # Backend-computed: is this instance's type an ACTIVE child type of its
-    # parent's type? False = the instance deviates from the type structure.
     matches_type_structure: bool = True
-    # Filled only when matches_type_structure is False: the parent types the
-    # type structure designates for this department's type (active links).
     expected_parent_types: list[ExpectedParentType] = []
     children: list[Department] = []
 
 
-# Required to resolve the forward reference to self
 Department.model_rebuild()
 
 
 class DepartmentFlat(DepartmentBase):
-    """
-    Flat (non-recursive) department node — used for list endpoints
-    where you do not need the full subtree (avoids loading the entire tree).
-    """
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -83,12 +63,6 @@ class DepartmentFlat(DepartmentBase):
 
 
 class DepartmentSubtreeGenerateResult(BaseModel):
-    """
-    Summary returned by POST /departments/{id}/generate_subtree.
-    `created` holds the newly inserted departments (flat); `created_count`
-    is their number; `root_id` echoes the department the walk started from.
-    """
-
     detail: str
     root_id: int
     created_count: int = 0
@@ -96,18 +70,11 @@ class DepartmentSubtreeGenerateResult(BaseModel):
 
 
 class DepartmentTopResolution(BaseModel):
-    """Maps a department id to its resolved top-level org unit (board /
-    directorate / store), or null if none is found up the tree. Used by the
-    employee job-history view to show main (top) + subordinate department."""
-
     department_id: int
     top: TopOrgUnit | None = None
 
 
 class DepartmentMoveCheck(BaseModel):
-    """GET /departments/{id}/move_check?parent_id=X — would the department
-    still follow the department-TYPE structure under that parent?"""
-
     department_id: int
     parent_id: int
     matches_type_structure: bool

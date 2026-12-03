@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -24,7 +23,6 @@ class UserGroup(UserGroupBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
     users_qty: dict[str, int] | None = None
-    # Exposed via ORM properties — populated automatically by model_validate
     user_group_type_name: str | None = None
-    oel_ids: list[int] = []  # legacy single-essence grants
-    oesl_ids: list[int] = []  # set-grain grants
+    oel_ids: list[int] = []
+    oesl_ids: list[int] = []

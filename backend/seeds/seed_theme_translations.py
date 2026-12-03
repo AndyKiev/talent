@@ -1,16 +1,3 @@
-"""
-Insert theme-picker translations directly into the DB (msg_key + msg tables).
-No HTTP, no permissions needed.
-
-Run from anywhere:
-
-    python backend/seeds/seed_theme_translations.py
-
-Covers every labelKey in frontend/src/components/theme/themes.ts and every
-family header in ThemeSwitch.tsx. Safe to run repeatedly — insert-only, an
-existing (key, lang) value is never overwritten.
-lang_id 2 = English, lang_id 3 = Ukrainian.
-"""
 import asyncio
 import sys
 from pathlib import Path
@@ -25,9 +12,7 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# (name, eng_value, ukr_value)
 TRANSLATIONS: list[tuple[str, str, str]] = [
-    # ── Family section headers (ThemeSwitch menu) ──
     ("familyGraphite", "Graphite", "Графіт"),
     ("familyNeutral", "Neutral", "Нейтральна"),
     ("familyBlue", "Blue", "Синя"),
@@ -35,7 +20,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ("familyForest", "Forest", "Лісова"),
     ("familyRose", "Rose", "Рожева"),
     ("familyCyan", "Cyan", "Бірюзова"),
-    # ── Theme labels (themes.ts labelKey) ──
     ("themeGraphiteLight", "Graphite light", "Графіт світлий"),
     ("themeGraphite", "Graphite", "Графіт"),
     ("themeBlueLight", "Blue light", "Синя світла"),

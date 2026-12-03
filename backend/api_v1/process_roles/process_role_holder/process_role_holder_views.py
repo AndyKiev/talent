@@ -33,14 +33,10 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.PROCESS_ROLE_HOLDER)],
 )
 async def get_holders(
-    service: Annotated[
-        ProcessRoleHolderService, Depends(get_process_role_holder_service)
-    ],
+    service: Annotated[ProcessRoleHolderService, Depends(get_process_role_holder_service)],
     process_role_id: int | None = None,
     holder_employee_id: int | None = None,
-    sort: str | None = Query(
-        None, description='JSON sort, e.g. {"created_at": "desc"}'
-    ),
+    sort: str | None = Query(None, description='JSON sort, e.g. {"created_at": "desc"}'),
 ):
     return await service.get_holders(
         process_role_id=process_role_id,
@@ -68,9 +64,7 @@ async def get_holder(
 )
 async def create_holder(
     holder_in: ProcessRoleHolderCreate,
-    service: Annotated[
-        ProcessRoleHolderService, Depends(get_process_role_holder_service)
-    ],
+    service: Annotated[ProcessRoleHolderService, Depends(get_process_role_holder_service)],
 ):
     return await service.create_holder(holder_in)
 
@@ -82,8 +76,6 @@ async def create_holder(
 )
 async def delete_holder(
     process_role_holder_id: int,
-    service: Annotated[
-        ProcessRoleHolderService, Depends(get_process_role_holder_service)
-    ],
+    service: Annotated[ProcessRoleHolderService, Depends(get_process_role_holder_service)],
 ):
     await service.delete_holder(process_role_holder_id)

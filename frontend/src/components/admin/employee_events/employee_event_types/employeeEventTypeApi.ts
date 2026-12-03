@@ -1,8 +1,7 @@
-// src/components/admin/employee_event_types/employeeEventTypeApi.ts
-import { BASE_URL } from '../../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../../types/mutationResponse';
+import { BASE_URL } from "../../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../../api/createCrudApi';
+import { createCrudApi } from "../../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/admin/employee_events/employee_event_types`;
 

@@ -30,15 +30,12 @@ class HrmScopeStartAfterEnd(DomainError):
 
 
 class HrmScopeEmployeeNotHrm(DomainError):
-    """Refuse to scope an employee that does not hold the HRM group."""
-
     message_key = "hrmScopeEmployeeNotHrm"
 
     def __init__(self, employee_name: str) -> None:
         self.template_vars = {"name": employee_name}
         self.fallback = (
-            f"Employee '{employee_name}' does not hold the HRM group "
-            f"and cannot be assigned a supervision scope"
+            f"Employee '{employee_name}' does not hold the HRM group and cannot be assigned a supervision scope"
         )
         DomainError.__init__(self, self.fallback)
 

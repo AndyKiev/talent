@@ -1,8 +1,7 @@
-// src/components/developer/security/menus/MenuForm.tsx
-import { useEffect } from 'react';
-import { useForm, useWatch, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
+import { useEffect } from "react";
+import { useForm, useWatch, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
 import {
     Dialog,
     DialogTitle,
@@ -16,47 +15,41 @@ import {
     Select,
     Autocomplete,
     Chip,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import { FormSwitch } from '../../../ui/FormSwitch';
-import { CrudFormActions } from '../../../ui/CrudFormActions';
-import { FormTextField } from '../../../ui/FormTextField';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import { FormSwitch } from "../../../ui/FormSwitch";
+import { CrudFormActions } from "../../../ui/CrudFormActions";
+import { FormTextField } from "../../../ui/FormTextField";
 
-import type {
-    MenuAdmin,
-    MenuCreate,
-    MenuUpdate,
-    MenuVisibilityMode,
-    MutationResponse,
-} from './menuAdminApi';
-import { deriveMode, modeToFlags, MODE_LABEL_KEY } from './menuVisibility';
-import type { UserGroup } from '../../../admin/user_groups/userGroupApi';
-import useString from '../../../../hooks/useString';
-import cfl from '../../../../utils/helpers';
+import type { MenuAdmin, MenuCreate, MenuUpdate, MenuVisibilityMode, MutationResponse } from "./menuAdminApi";
+import { deriveMode, modeToFlags, MODE_LABEL_KEY } from "./menuVisibility";
+import type { UserGroup } from "../../../admin/user_groups/userGroupApi";
+import useString from "../../../../hooks/useString";
+import cfl from "../../../../utils/helpers";
 
 const schema = z.object({
-    key: z.string().min(1, 'required').max(64, 'tooLong'),
-    label_key: z.string().max(128, 'tooLong').optional().or(z.literal('')),
-    path: z.string().min(1, 'required').max(128, 'tooLong'),
-    icon: z.string().max(64, 'tooLong').optional().or(z.literal('')),
+    key: z.string().min(1, "required").max(64, "tooLong"),
+    label_key: z.string().max(128, "tooLong").optional().or(z.literal("")),
+    path: z.string().min(1, "required").max(128, "tooLong"),
+    icon: z.string().max(64, "tooLong").optional().or(z.literal("")),
     parent_id: z.number().nullable(),
     sort_order: z.number().int(),
     is_active: z.boolean(),
-    visibility_mode: z.enum(['all_employees', 'all_groups', 'specific']),
+    visibility_mode: z.enum(["all_employees", "all_groups", "specific"]),
     group_ids: z.array(z.number()),
 });
 
 type FormData = z.infer<typeof schema>;
 
 const BLANK: FormData = {
-    key: '',
-    label_key: '',
-    path: '',
-    icon: '',
+    key: "",
+    label_key: "",
+    path: "",
+    icon: "",
     parent_id: null,
     sort_order: 0,
     is_active: true,
-    visibility_mode: 'all_groups',
+    visibility_mode: "all_groups",
     group_ids: [],
 };
 
@@ -67,22 +60,10 @@ interface Props {
     groups: UserGroup[];
     menus: MenuAdmin[];
     createMutation: UseMutationResult<MutationResponse<MenuAdmin>, Error, MenuCreate>;
-    updateMutation: UseMutationResult<
-        MutationResponse<MenuAdmin>,
-        Error,
-        { id: number; data: MenuUpdate }
-    >;
+    updateMutation: UseMutationResult<MutationResponse<MenuAdmin>, Error, { id: number; data: MenuUpdate }>;
 }
 
-export function MenuForm({
-    open,
-    onClose,
-    editing,
-    groups,
-    menus,
-    createMutation,
-    updateMutation,
-}: Props) {
+export function MenuForm({ open, onClose, editing, groups, menus, createMutation, updateMutation }: Props) {
     const getString = useString();
     const isEdit = !!editing;
     const activeMutation = isEdit ? updateMutation : createMutation;
@@ -98,7 +79,6 @@ export function MenuForm({
         defaultValues: BLANK,
     });
 
-    // Reset the form whenever it opens (fresh create) or the edited row changes.
     useEffect(() => {
         if (!open) return;
         if (editing) {
@@ -106,7 +86,7 @@ export function MenuForm({
                 key: editing.key,
                 label_key: editing.label_key,
                 path: editing.path,
-                icon: editing.icon ?? '',
+                icon: editing.icon ?? "",
                 parent_id: editing.parent_id,
                 sort_order: editing.sort_order,
                 is_active: editing.is_active,
@@ -118,12 +98,9 @@ export function MenuForm({
         }
     }, [open, editing, reset]);
 
-    const mode = useWatch({ control, name: 'visibility_mode' }) as MenuVisibilityMode;
+    const mode = useWatch({ control, name: "visibility_mode" }) as MenuVisibilityMode;
 
-    // Parent options: top-level items only (one nesting level), excluding self.
-    const parentOptions = menus.filter(
-        (m) => m.parent_id === null && m.id !== editing?.id,
-    );
+    const parentOptions = menus.filter((m) => m.parent_id === null && m.id !== editing?.id);
 
     const handleClose = () => {
         reset(BLANK);
@@ -134,7 +111,7 @@ export function MenuForm({
         const flags = modeToFlags(data.visibility_mode);
         const payload: MenuCreate = {
             key: data.key,
-            label_key: data.label_key ?? '',
+            label_key: data.label_key ?? "",
             path: data.path,
             icon: data.icon || null,
             parent_id: data.parent_id,
@@ -142,7 +119,7 @@ export function MenuForm({
             is_active: data.is_active,
             visible_to_all_groups: flags.visible_to_all_groups,
             visible_to_regular: flags.visible_to_regular,
-            group_ids: data.visibility_mode === 'specific' ? data.group_ids : [],
+            group_ids: data.visibility_mode === "specific" ? data.group_ids : [],
         };
         if (isEdit && editing) {
             updateMutation.mutate({ id: editing.id, data: payload });
@@ -151,53 +128,49 @@ export function MenuForm({
         }
     };
 
-    const submitKey = isEdit ? 'save' : 'create';
-    const submitFallback = isEdit ? 'Save' : 'Create';
+    const submitKey = isEdit ? "save" : "create";
+    const submitFallback = isEdit ? "Save" : "Create";
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
             <DialogTitle>
-                {isEdit
-                    ? cfl(getString('editMenu')) || 'Edit Menu'
-                    : cfl(getString('addMenu')) || 'Add Menu'}
+                {isEdit ? cfl(getString("editMenu")) || "Edit Menu" : cfl(getString("addMenu")) || "Add Menu"}
             </DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {activeMutation.isError && (
-                        <Alert severity="error">{activeMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+                    {activeMutation.isError && <Alert severity="error">{activeMutation.error?.message}</Alert>}
 
                     <FormTextField
-                        label={cfl(getString('menuKey')) || 'Key'}
+                        label={cfl(getString("menuKey")) || "Key"}
                         getString={getString}
                         maxLength={64}
                         fieldError={errors.key}
-                        {...register('key')}
+                        {...register("key")}
                     />
 
                     <FormTextField
-                        label={cfl(getString('label')) || 'Label key'}
+                        label={cfl(getString("label")) || "Label key"}
                         getString={getString}
                         maxLength={128}
                         fieldError={errors.label_key}
-                        hint={(getString('menuLabelKeyHint') || 'Translation key resolved via getString')}
-                        {...register('label_key')}
+                        hint={getString("menuLabelKeyHint") || "Translation key resolved via getString"}
+                        {...register("label_key")}
                     />
 
                     <FormTextField
-                        label={cfl(getString('path')) || 'Path'}
+                        label={cfl(getString("path")) || "Path"}
                         getString={getString}
                         maxLength={128}
                         fieldError={errors.path}
-                        {...register('path')}
+                        {...register("path")}
                     />
 
                     <FormTextField
-                        label={cfl(getString('icon')) || 'Icon'}
+                        label={cfl(getString("icon")) || "Icon"}
                         getString={getString}
                         maxLength={64}
                         fieldError={errors.icon}
-                        {...register('icon')}
+                        {...register("icon")}
                     />
 
                     <Controller
@@ -205,21 +178,17 @@ export function MenuForm({
                         control={control}
                         render={({ field }) => (
                             <FormControl fullWidth>
-                                <InputLabel>{cfl(getString('parentMenu')) || 'Parent'}</InputLabel>
+                                <InputLabel>{cfl(getString("parentMenu")) || "Parent"}</InputLabel>
                                 <Select
                                     variant="outlined"
-                                    label={cfl(getString('parentMenu')) || 'Parent'}
-                                    value={field.value ?? ''}
+                                    label={cfl(getString("parentMenu")) || "Parent"}
+                                    value={field.value ?? ""}
                                     onChange={(e) =>
-                                        field.onChange(
-                                            String(e.target.value) === ''
-                                                ? null
-                                                : Number(e.target.value),
-                                        )
+                                        field.onChange(String(e.target.value) === "" ? null : Number(e.target.value))
                                     }
                                 >
                                     <MenuItem value="">
-                                        <em>{getString('noParentTopLevel') || 'None (top level)'}</em>
+                                        <em>{getString("noParentTopLevel") || "None (top level)"}</em>
                                     </MenuItem>
                                     {parentOptions.map((m) => (
                                         <MenuItem key={m.id} value={m.id}>
@@ -232,38 +201,35 @@ export function MenuForm({
                     />
 
                     <FormTextField
-                        label={cfl(getString('sortOrder')) || 'Sort order'}
+                        label={cfl(getString("sortOrder")) || "Sort order"}
                         getString={getString}
                         type="number"
                         fieldError={errors.sort_order}
-                        {...register('sort_order', { valueAsNumber: true })}
+                        {...register("sort_order", { valueAsNumber: true })}
                     />
 
-                    {/* ── Visibility (3-mode selector) ─────────────────────── */}
                     <Controller
                         name="visibility_mode"
                         control={control}
                         render={({ field }) => (
                             <FormControl fullWidth>
-                                <InputLabel>{cfl(getString('menuVisibility')) || 'Visible to'}</InputLabel>
+                                <InputLabel>{cfl(getString("menuVisibility")) || "Visible to"}</InputLabel>
                                 <Select
                                     {...field}
                                     variant="outlined"
-                                    label={cfl(getString('menuVisibility')) || 'Visible to'}
+                                    label={cfl(getString("menuVisibility")) || "Visible to"}
                                 >
-                                    {(['all_employees', 'all_groups', 'specific'] as MenuVisibilityMode[]).map(
-                                        (m) => (
-                                            <MenuItem key={m} value={m}>
-                                                {getString(MODE_LABEL_KEY[m]) || m}
-                                            </MenuItem>
-                                        ),
-                                    )}
+                                    {(["all_employees", "all_groups", "specific"] as MenuVisibilityMode[]).map((m) => (
+                                        <MenuItem key={m} value={m}>
+                                            {getString(MODE_LABEL_KEY[m]) || m}
+                                        </MenuItem>
+                                    ))}
                                 </Select>
                             </FormControl>
                         )}
                     />
 
-                    {mode === 'specific' && (
+                    {mode === "specific" && (
                         <Controller
                             name="group_ids"
                             control={control}
@@ -273,25 +239,18 @@ export function MenuForm({
                                     options={groups}
                                     getOptionLabel={(g) => g.name}
                                     value={groups.filter((g) => field.value.includes(g.id))}
-                                    onChange={(_, selected) =>
-                                        field.onChange(selected.map((g) => g.id))
-                                    }
+                                    onChange={(_, selected) => field.onChange(selected.map((g) => g.id))}
                                     isOptionEqualToValue={(o, v) => o.id === v.id}
                                     renderTags={(value, getTagProps) =>
                                         value.map((g, index) => (
-                                            <Chip
-                                                size="small"
-                                                label={g.name}
-                                                {...getTagProps({ index })}
-                                                key={g.id}
-                                            />
+                                            <Chip size="small" label={g.name} {...getTagProps({ index })} key={g.id} />
                                         ))
                                     }
                                     renderInput={(params) => (
                                         <TextField
                                             {...params}
-                                            label={cfl(getString('groups')) || 'Groups'}
-                                            placeholder={getString('selectGroups') || 'Select groups'}
+                                            label={cfl(getString("groups")) || "Groups"}
+                                            placeholder={getString("selectGroups") || "Select groups"}
                                         />
                                     )}
                                 />
@@ -299,11 +258,7 @@ export function MenuForm({
                         />
                     )}
 
-                    <FormSwitch
-                        name="is_active"
-                        control={control}
-                        label={cfl(getString('active')) || 'Active'}
-                    />
+                    <FormSwitch name="is_active" control={control} label={cfl(getString("active")) || "Active"} />
                 </Box>
             </DialogContent>
             <CrudFormActions

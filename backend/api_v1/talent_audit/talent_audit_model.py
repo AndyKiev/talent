@@ -32,17 +32,10 @@ class TalentAudit(IntIdPkMixin, Base):
         ForeignKey("talent_audit_statuses.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    talent_plus: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default="false", default=False
-    )
-    created_by: Mapped[int] = mapped_column(
-        Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    talent_plus: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false", default=False)
+    created_by: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
-    # Relationships
     employee: Mapped["Employee"] = relationship(
         foreign_keys=[employee_id],
         lazy="selectin",

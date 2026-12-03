@@ -5,5 +5,4 @@ from backend.api_v1.department_category.department_category_model import (
 
 
 class DepartmentCategoryRepository(BaseRepository):
-
     model = DepartmentCategory

@@ -17,13 +17,6 @@ class ChangeLogRepository(BaseRepository):
         parent_id: int | None = None,
         action: str | None = None,
     ) -> Sequence[ChangeLog]:
-        """
-        Flexible read used for history views and reversal lookups:
-          - children of an entry  → parent_id=<id>
-          - all entries of a run  → change_session_id=<id>
-          - the apply entry of E  → essence_key='employee_event', entity_id=E, action='apply'
-        Ordered by id ascending (chronological).
-        """
         conditions = []
         if change_session_id is not None:
             conditions.append(ChangeLog.change_session_id == change_session_id)

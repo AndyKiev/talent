@@ -32,9 +32,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.PLAN_SCOPE_DEFAULT)],
 )
 async def get_plan_scope_defaults(
-    service: Annotated[
-        PlanScopeDefaultService, Depends(get_plan_scope_default_service)
-    ],
+    service: Annotated[PlanScopeDefaultService, Depends(get_plan_scope_default_service)],
 ):
     return await service.get_plan_scope_defaults()
 
@@ -47,9 +45,7 @@ async def get_plan_scope_defaults(
 )
 async def create_plan_scope_default(
     data: PlanScopeDefaultCreate,
-    service: Annotated[
-        PlanScopeDefaultService, Depends(get_plan_scope_default_service)
-    ],
+    service: Annotated[PlanScopeDefaultService, Depends(get_plan_scope_default_service)],
 ):
     return await service.create_plan_scope_default(data)
 
@@ -61,8 +57,6 @@ async def create_plan_scope_default(
 )
 async def delete_plan_scope_default(
     plan_scope_default_id: int,
-    service: Annotated[
-        PlanScopeDefaultService, Depends(get_plan_scope_default_service)
-    ],
+    service: Annotated[PlanScopeDefaultService, Depends(get_plan_scope_default_service)],
 ):
     await service.delete_plan_scope_default(plan_scope_default_id)

@@ -1,4 +1,3 @@
-# backend/api_v1/models/operation_user_group_link_model.py
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, UniqueConstraint
@@ -13,7 +12,6 @@ if TYPE_CHECKING:
 
 
 class OperationUserGroupLink(IntIdPkMixin, Base):
-    # __tablename__ = "operation_user_group_link"
     __table_args__ = (
         UniqueConstraint(
             "operation_id",
@@ -24,11 +22,7 @@ class OperationUserGroupLink(IntIdPkMixin, Base):
     operation_id: Mapped[int] = mapped_column(ForeignKey("operations.id"))
     user_group_id: Mapped[int] = mapped_column(ForeignKey("user_groups.id"))
 
-    operation: Mapped["Operation"] = relationship(
-        back_populates="_user_groups", lazy="selectin"
-    )
+    operation: Mapped["Operation"] = relationship(back_populates="_user_groups", lazy="selectin")
     user_group: Mapped["UserGroup"] = relationship(
-        # UserGroup no longer exposes an `operations` relationship — access is
-        # now modelled via essence / essence-set links. One-directional only.
         lazy="selectin",
     )

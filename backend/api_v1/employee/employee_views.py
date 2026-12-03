@@ -36,10 +36,6 @@ router = APIRouter(
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
-# ---------------------------------------------------------------------------
-# CRUD endpoints
-# ---------------------------------------------------------------------------
-
 
 @router.get(
     "",
@@ -54,7 +50,6 @@ async def get_employees(
         description="Filter users whose main department is in this department's subtree",
     ),
 ):
-    """Get all users, optionally filtered by job ID and/or department subtree."""
     filters = {"job_id": job_id} if job_id is not None else None
     return await service.get_all(params=filters, department_id=department_id)
 
@@ -68,7 +63,6 @@ async def get_users_by_job_id_legacy(
     job_id: int,
     service: Annotated[EmployeeService, Depends(get_employee_service)],
 ):
-    """[LEGACY] Get users by job ID — prefer /users?job_id={job_id} instead."""
     return await service.get_all(params={"job_id": job_id})
 
 
@@ -79,12 +73,6 @@ async def get_users_by_job_id_legacy(
 async def get_scope_departments(
     service: Annotated[EmployeeService, Depends(get_employee_service)],
 ):
-    """
-    Ordered departments for the employees-page filter Select:
-    store (by region sort_order) -> directorate (by region sort_order) -> other.
-    Only active MAIN departments (category is_main=True) are returned.
-    admin/HRS/dev get all; HRM gets their active responsibility departments; others []
-    """
     return await service.get_scope_select_departments()
 
 
@@ -96,8 +84,6 @@ async def get_scope_departments(
 async def get_priority_department(
     service: Annotated[EmployeeService, Depends(get_employee_service)],
 ):
-    """The current user's highest-priority active HRM scope department —
-    the employees list opens filtered to it. department_id=None → no default."""
     return await service.get_priority_department()
 
 
@@ -116,14 +102,7 @@ async def get_responsibility_type_options(
     department_category_id: int,
     service: Annotated[EmployeeService, Depends(get_employee_service)],
 ):
-    """
-    Department TYPES an employee may be made responsible for: the types of the
-    instances in the employee's MAIN-department subtree that belong to the given
-    (responsibility-flagged) category. Sorted by name; empty when none apply.
-    """
-    return await service.get_responsibility_type_options(
-        employee_id, department_category_id
-    )
+    return await service.get_responsibility_type_options(employee_id, department_category_id)
 
 
 @router.get(
@@ -169,14 +148,6 @@ async def create_employee_with_activation(
     event_service: Annotated[EmployeeEventService, Depends(get_employee_event_service)],
     person_service: Annotated[PersonService, Depends(get_person_service)],
 ):
-    """
-    Atomic creation of a new person + employee (pending status, no job, no
-    departments) plus an activation event pre-filled with MAIN_DEPT_CHANGE,
-    JOB_CHANGE, and auto STATUS_CHANGE -> working. Compensation chain: any
-    later failure deletes what the earlier steps created.
-    """
-    # 1) Create the person (raises PersonNameExists when a namesake exists and
-    #    the frontend didn't confirm allow_duplicate).
     person = (
         await person_service.create_person(
             PersonCreate(
@@ -190,8 +161,6 @@ async def create_employee_with_activation(
         )
     ).data
 
-    # 2) Create the employee. The display name is composed from the person on
-    #    read — nothing to store here.
     try:
         employee = await employee_service.create_user(
             EmployeeCreate(
@@ -206,7 +175,6 @@ async def create_employee_with_activation(
         await person_service.repository.delete_by_id(person.id)
         raise
 
-    # 3) Create the activation event with change rows.
     try:
         await event_service.create_activation_for_employee(
             employee_id=employee.id,
@@ -220,7 +188,6 @@ async def create_employee_with_activation(
         await person_service.repository.delete_by_id(person.id)
         raise
 
-    # 4) Re-fetch the employee to include fresh data in the response
     return await employee_service.get_by_id(employee.id)
 
 
@@ -304,21 +271,7 @@ async def delete_user(
     service: Annotated[EmployeeService, Depends(get_employee_service)],
     force: bool = False,
 ):
-    """
-    Delegates entirely to the service.
-    On success the service raises HTTPException(200) with translated message.
-    On error the service raises a typed DomainError converted by the global handler.
-
-    `force=true` is honoured ONLY for superadmin/dev users: it cascade-deletes the
-    employee's own dependent records (events + their changes, department links)
-    before deleting. Records that belong to OTHER employees (authored_*) still block.
-    """
     await service.delete_user(employee_id, force=force)
-
-
-# ---------------------------------------------------------------------------
-# Group endpoints
-# ---------------------------------------------------------------------------
 
 
 @router.get(
@@ -342,9 +295,7 @@ async def get_user_groups_by_code(user: EmployeeSchema = Depends(employee_by_cod
 @router.post(
     "/{user_id}/groups/{user_group_id}",
     response_model=EmployeeSchema,
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
 async def add_user_to_group(
     user_group_id: int,
@@ -357,9 +308,7 @@ async def add_user_to_group(
 @router.delete(
     "/{user_id}/groups/{user_group_id}",
     response_model=EmployeeSchema,
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
 async def remove_user_from_group(
     user_group_id: int,
@@ -376,9 +325,7 @@ class UserGroupsUpdate(BaseModel):
 @router.put(
     "/{user_id}/groups",
     response_model=EmployeeSchema,
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
 async def set_user_groups(
     groups_update: UserGroupsUpdate,
@@ -386,11 +333,6 @@ async def set_user_groups(
     service: EmployeeService = Depends(get_employee_service),
 ):
     return await service.set_groups(user.id, groups_update.group_ids)
-
-
-# ---------------------------------------------------------------------------
-# Job-group sync endpoint  (doll #1 — single employee)
-# ---------------------------------------------------------------------------
 
 
 @router.post(
@@ -402,18 +344,12 @@ async def set_user_groups(
         "doesn't have yet, and removes groups the employee has that are no longer "
         "linked to their job."
     ),
-    dependencies=[
-        Guard(OperationVerb.SYNC, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.SYNC, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
 async def sync_user_groups_from_job(
     user: EmployeeSchema = Depends(employee_by_id),
     service: EmployeeService = Depends(get_employee_service),
 ) -> SyncUserResult:
-    """
-    Doll #1 — full two-way sync for a single employee: adds missing job-groups,
-    removes groups the employee has that are no longer on their job.
-    """
     _, added, removed = await service.repository.sync_groups_from_job(user.id)
     return SyncUserResult(
         user_id=user.id,

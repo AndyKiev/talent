@@ -1,9 +1,4 @@
-// src/components/missions/useMissionMutations.ts
-//
-// Every mission mutation invalidates the SAME per-employee list query: KPIs,
-// comments and the competence link all ride nested on the mission rows, so one
-// key keeps the whole panel consistent without a second round of fetches.
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     createKpi,
     createMission,
@@ -20,13 +15,9 @@ import {
     updateMissionComment,
     type MissionCreate,
     type MissionUpdate,
-} from './missionApi';
-import {
-    DEVELOPMENT_VISION_QK,
-    EMPLOYEE_MISSIONS_QK,
-    MISSION_HISTORY_QK,
-} from '../../utils/queryKeys';
-import type { SnackbarType } from '../../types/types';
+} from "./missionApi";
+import { DEVELOPMENT_VISION_QK, EMPLOYEE_MISSIONS_QK, MISSION_HISTORY_QK } from "../../utils/queryKeys";
+import type { SnackbarType } from "../../types/types";
 
 interface Options {
     employeeId: number;
@@ -35,31 +26,22 @@ interface Options {
     onMissionDeleted?: () => void;
 }
 
-export function useMissionMutations({
-    employeeId,
-    setSnackbar,
-    onMissionSaved,
-    onMissionDeleted,
-}: Options) {
+export function useMissionMutations({ employeeId, setSnackbar, onMissionSaved, onMissionDeleted }: Options) {
     const qc = useQueryClient();
 
     const refresh = async (missionId?: number) => {
         await qc.invalidateQueries({ queryKey: EMPLOYEE_MISSIONS_QK(employeeId) });
-        // A KPI or mission edit is exactly what the history dialog shows, so drop
-        // its cache too — otherwise a reopened dialog shows a stale trail.
         if (missionId != null) {
             await qc.invalidateQueries({ queryKey: MISSION_HISTORY_QK(missionId) });
         }
     };
     const ok = async (detail: string, missionId?: number, cb?: () => void) => {
         await refresh(missionId);
-        setSnackbar({ open: true, message: detail, severity: 'success' });
+        setSnackbar({ open: true, message: detail, severity: "success" });
         cb?.();
     };
-    const fail = (err: Error) =>
-        setSnackbar({ open: true, message: err.message, severity: 'error' });
+    const fail = (err: Error) => setSnackbar({ open: true, message: err.message, severity: "error" });
 
-    // ── missions ────────────────────────────────────────────────────────────
     const createMissionMutation = useMutation({
         mutationFn: (body: MissionCreate) => createMission(employeeId, body),
         onSuccess: (res) => ok(res.detail, res.data?.id, onMissionSaved),
@@ -67,8 +49,7 @@ export function useMissionMutations({
     });
 
     const updateMissionMutation = useMutation({
-        mutationFn: ({ missionId, body }: { missionId: number; body: MissionUpdate }) =>
-            updateMission(missionId, body),
+        mutationFn: ({ missionId, body }: { missionId: number; body: MissionUpdate }) => updateMission(missionId, body),
         onSuccess: (res, vars) => ok(res.detail, vars.missionId, onMissionSaved),
         onError: fail,
     });
@@ -85,10 +66,8 @@ export function useMissionMutations({
         onError: fail,
     });
 
-    // ── KPIs ────────────────────────────────────────────────────────────────
     const createKpiMutation = useMutation({
-        mutationFn: ({ missionId, text }: { missionId: number; text: string }) =>
-            createKpi(missionId, { text }),
+        mutationFn: ({ missionId, text }: { missionId: number; text: string }) => createKpi(missionId, { text }),
         onSuccess: (res, vars) => ok(res.detail, vars.missionId),
         onError: fail,
     });
@@ -112,7 +91,6 @@ export function useMissionMutations({
         onError: fail,
     });
 
-    // ── competence link ─────────────────────────────────────────────────────
     const setDimensionMutation = useMutation({
         mutationFn: ({ missionId, dimensionId }: { missionId: number; dimensionId: number }) =>
             setMissionDimension(missionId, dimensionId),
@@ -126,7 +104,6 @@ export function useMissionMutations({
         onError: fail,
     });
 
-    // ── comments ────────────────────────────────────────────────────────────
     const createCommentMutation = useMutation({
         mutationFn: ({ missionId, text }: { missionId: number; text: string }) =>
             createMissionComment(missionId, { text }),
@@ -142,18 +119,16 @@ export function useMissionMutations({
     });
 
     const deleteCommentMutation = useMutation({
-        mutationFn: ({ commentId }: { commentId: number; missionId: number }) =>
-            deleteMissionComment(commentId),
+        mutationFn: ({ commentId }: { commentId: number; missionId: number }) => deleteMissionComment(commentId),
         onSuccess: (res, vars) => ok(res.detail, vars.missionId),
         onError: fail,
     });
 
-    // ── development vision ──────────────────────────────────────────────────
     const saveVisionMutation = useMutation({
         mutationFn: (text: string) => saveDevelopmentVision(employeeId, text),
         onSuccess: async (res) => {
             await qc.invalidateQueries({ queryKey: DEVELOPMENT_VISION_QK(employeeId) });
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
         },
         onError: fail,
     });

@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -73,12 +72,9 @@ from backend.utils.enums import ReviewSessionStatusKey
 VALID_TRANSITIONS = {
     "pending": ["open"],
     "open": ["closed"],
-    "closed": ["open"],  # revert is allowed
+    "closed": ["open"],
 }
 
-# App-setting key prefixes frozen into review_session_settings at open time.
-# Any setting whose key starts with one of these is snapshotted, so a NEW
-# people-review setting gets frozen with no further code changes.
 FROZEN_SETTING_PREFIXES = ("review_session_", "people_review_")
 
 
@@ -93,12 +89,9 @@ class ReviewSessionService(BaseService):
         self.status_repo = ReviewSessionStatusRepository(session=session)
 
     async def _resolve_status_id(self, key: str) -> int:
-        """Resolve a status id from its stable key (no magic numbers)."""
         status_id = await self.status_repo.get_id_by_field("key", key)
         if status_id is None:
-            raise await self._resolve_domain_error(
-                ReviewSessionStatusNotFoundByKey(key)
-            )
+            raise await self._resolve_domain_error(ReviewSessionStatusNotFoundByKey(key))
         return status_id
 
     async def get_by_id(self, id: int):
@@ -125,24 +118,19 @@ class ReviewSessionService(BaseService):
         records = await self.get_all(params=filters or None, sort_json=sort)
         schemas = [self._to_schema(r) for r in records]
 
-        # Batch-load department names for all sessions.
         if schemas:
             from backend.api_v1.review_session_department.review_session_department_repository import (
                 ReviewSessionDepartmentRepository,
             )
 
             dep_repo = ReviewSessionDepartmentRepository(session=self.session)
-            dep_names = await dep_repo.get_department_names_by_session_ids(
-                [s.id for s in schemas]
-            )
+            dep_names = await dep_repo.get_department_names_by_session_ids([s.id for s in schemas])
             for s in schemas:
                 s.department_name = dep_names.get(s.id)
 
         return schemas
 
-    async def create_review_session(
-        self, rs_in: ReviewSessionCreate
-    ) -> MutationResponse[ReviewSessionSchema]:
+    async def create_review_session(self, rs_in: ReviewSessionCreate) -> MutationResponse[ReviewSessionSchema]:
         from backend.api_v1.review_session_department.review_session_department_repository import (
             ReviewSessionDepartmentRepository,
         )
@@ -153,14 +141,12 @@ class ReviewSessionService(BaseService):
         data["status_id"] = pending_id
         record = await self.create_from_dict(data)
 
-        # Optionally link a department to the session at creation time.
         if department_id is not None:
             dep_repo = ReviewSessionDepartmentRepository(session=self.session)
             dep_link = dep_repo.model(session_id=record.id, department_id=department_id)
             self.session.add(dep_link)
             await self.session.commit()
             await self.session.refresh(record)
-            # Load the department name explicitly (avoid lazy-load in sync _to_schema).
             from backend.api_v1.department.department_model import (
                 Department as DeptModel,
             )
@@ -172,9 +158,7 @@ class ReviewSessionService(BaseService):
         schema = self._to_schema(record)
         if department_id is not None:
             schema.department_name = dep_name
-        detail = await self._resolve_domain_success(
-            ReviewSessionCreateSuccess(schema.name)
-        )
+        detail = await self._resolve_domain_success(ReviewSessionCreateSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_review_session(
@@ -183,9 +167,7 @@ class ReviewSessionService(BaseService):
         orm_record = await self.get_by_id(rs_id)
         updated = await self.update(orm_record, rs_update, partial=True)
         schema = self._to_schema(updated)
-        detail = await self._resolve_domain_success(
-            ReviewSessionUpdateSuccess(schema.name)
-        )
+        detail = await self._resolve_domain_success(ReviewSessionUpdateSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def open_session(self, rs_id: int) -> MutationResponse[ReviewSessionSchema]:
@@ -206,11 +188,8 @@ class ReviewSessionService(BaseService):
 
         open_id = await self._resolve_status_id(ReviewSessionStatusKey.OPEN.value)
 
-        # Check if the department-filter setting is enabled.
         filter_by_dept = False
-        setting_stmt = select(AppSettingModel).where(
-            AppSettingModel.key == "review_session_filter_by_department"
-        )
+        setting_stmt = select(AppSettingModel).where(AppSettingModel.key == "review_session_filter_by_department")
         setting_result = await self.session.execute(setting_stmt)
         setting = setting_result.scalar_one_or_none()
         if setting and setting.value is True:
@@ -219,9 +198,6 @@ class ReviewSessionService(BaseService):
             if linked_dept_ids:
                 filter_by_dept = True
 
-        # Build the employee selection from all active filters (ANDed). Each
-        # filter is read fresh here, so it only affects THIS (newly opened)
-        # session — never previously opened ones.
         from sqlalchemy import or_
 
         from backend.api_v1.app_setting.app_setting_service import get_list_setting
@@ -235,48 +211,32 @@ class ReviewSessionService(BaseService):
         )
 
         stmt = select(Employee)
-        # Only HUMAN employees enter people-review (robots/system accounts out).
         conditions = [
             Employee.is_active == True,
             Employee.origin_id == HUMAN_ORIGIN_ID,
         ]
 
-        # Filter 1 (existing): employees whose MAIN department is in the picked
-        # department's subtree.
         if filter_by_dept:
             from backend.api_v1.department.department_repository import (
                 DepartmentRepository,
             )
 
             linked_ids = {r.department_id for r in linked_dept_ids}
-            # Expand to include all descendants so picking a top-level department
-            # (e.g. a directorate) includes employees in all its sub-departments.
             dept_repo = DepartmentRepository(session=self.session)
             subtree_ids = await dept_repo.get_subtree_ids(linked_ids)
-            stmt = stmt.join(
-                EmployeeDepartment, EmployeeDepartment.employee_id == Employee.id
-            )
+            stmt = stmt.join(EmployeeDepartment, EmployeeDepartment.employee_id == Employee.id)
             conditions += [
                 EmployeeDepartment.department_id.in_(subtree_ids),
             ]
 
-        # Filter 2: employee status (default ['working']). Empty list = no filter.
-        status_names = await get_list_setting(
-            self.session, "review_session_filter_employee_statuses", ["working"]
-        )
+        status_names = await get_list_setting(self.session, "review_session_filter_employee_statuses", ["working"])
         if status_names:
             stmt = stmt.join(EmployeeStatus, EmployeeStatus.id == Employee.status_id)
             conditions.append(EmployeeStatus.name.in_(status_names))
 
-        # Filter 3: job category (default ['manager']). An employee whose job has
-        # NO category link (or no job at all) is ALWAYS included. Empty = no filter.
-        category_keys = await get_list_setting(
-            self.session, "review_session_filter_job_categories", ["manager"]
-        )
+        category_keys = await get_list_setting(self.session, "review_session_filter_job_categories", ["manager"])
         if category_keys:
-            stmt = stmt.outerjoin(
-                JobJobCategoryLink, JobJobCategoryLink.job_id == Employee.job_id
-            ).outerjoin(
+            stmt = stmt.outerjoin(JobJobCategoryLink, JobJobCategoryLink.job_id == Employee.job_id).outerjoin(
                 JobCategory, JobCategory.id == JobJobCategoryLink.job_category_id
             )
             conditions.append(
@@ -290,15 +250,10 @@ class ReviewSessionService(BaseService):
         result = await self.session.execute(stmt)
         employees = result.scalars().unique().all()
 
-        # Get all active dimensions
         dim_stmt = select(ReviewDimension).where(ReviewDimension.is_active == True)
         dim_result = await self.session.execute(dim_stmt)
         dimensions = dim_result.scalars().all()
 
-        # Freeze this session's criteria: copy each active dimension's ACTIVE
-        # criteria text into review_session_criterions. The copy is the source of
-        # the behaviour descriptors scored in the review and keeps the per-index
-        # scores valid even if the live criteria are later edited/deleted.
         crit_stmt = (
             select(ReviewDimensionCriteria)
             .where(ReviewDimensionCriteria.is_active == True)
@@ -322,16 +277,8 @@ class ReviewSessionService(BaseService):
                 )
             )
 
-        # Freeze this session's competency levels + their requirements (the "level
-        # descriptions"). Like the criteria above, the active set + order is copied
-        # so the proposed-level drawer's selectable levels/requirements stay fixed
-        # for this session even if the live levels are later edited, reordered or
-        # deactivated. source_*_id keeps the live id so saved employee answers
-        # (stored with live ids) still map to the frozen rows.
         level_stmt = (
-            select(ReviewLevel)
-            .where(ReviewLevel.is_active == True)
-            .order_by(ReviewLevel.sort_order, ReviewLevel.id)
+            select(ReviewLevel).where(ReviewLevel.is_active == True).order_by(ReviewLevel.sort_order, ReviewLevel.id)
         )
         level_result = await self.session.execute(level_stmt)
         for lvl in level_result.scalars().all():
@@ -343,7 +290,7 @@ class ReviewSessionService(BaseService):
                 sort_order=lvl.sort_order,
             )
             self.session.add(session_level)
-            await self.session.flush()  # populate session_level.id for the children
+            await self.session.flush()
             active_reqs = sorted(
                 (r for r in lvl.requirements if r.is_active),
                 key=lambda r: (r.sort_order, r.id),
@@ -358,21 +305,9 @@ class ReviewSessionService(BaseService):
                     )
                 )
 
-        # Freeze the app settings that shape people review (key + JSON value) so
-        # the parameters this session was opened under stay inspectable even
-        # after the live settings change. Prefix-matched — see
-        # FROZEN_SETTING_PREFIXES. Read-only snapshot; runtime keeps reading the
-        # live settings.
         setting_snap_stmt = (
             select(AppSettingModel)
-            .where(
-                or_(
-                    *[
-                        AppSettingModel.key.like(f"{prefix}%")
-                        for prefix in FROZEN_SETTING_PREFIXES
-                    ]
-                )
-            )
+            .where(or_(*[AppSettingModel.key.like(f"{prefix}%") for prefix in FROZEN_SETTING_PREFIXES]))
             .order_by(AppSettingModel.key)
         )
         snap_result = await self.session.execute(setting_snap_stmt)
@@ -395,10 +330,7 @@ class ReviewSessionService(BaseService):
 
         await self.session.flush()
 
-        # Now create evaluation records for each RSE + dimension
-        rse_stmt = select(ReviewSessionEmployee).where(
-            ReviewSessionEmployee.session_id == rs_id
-        )
+        rse_stmt = select(ReviewSessionEmployee).where(ReviewSessionEmployee.session_id == rs_id)
         rse_result = await self.session.execute(rse_stmt)
         rse_records = rse_result.scalars().all()
 
@@ -415,9 +347,7 @@ class ReviewSessionService(BaseService):
         await self.session.refresh(orm_record)
 
         schema = self._to_schema(orm_record)
-        detail = await self._resolve_domain_success(
-            ReviewSessionOpenSuccess(schema.name)
-        )
+        detail = await self._resolve_domain_success(ReviewSessionOpenSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def close_session(self, rs_id: int) -> MutationResponse[ReviewSessionSchema]:
@@ -434,7 +364,6 @@ class ReviewSessionService(BaseService):
 
         closed_id = await self._resolve_status_id(ReviewSessionStatusKey.CLOSED.value)
 
-        # A session can only close once every employee review is "closed".
         not_closed_stmt = sa_select(RSEModel).where(
             RSEModel.session_id == rs_id,
             RSEModel.status != "closed",
@@ -450,9 +379,7 @@ class ReviewSessionService(BaseService):
         await self.session.refresh(orm_record)
 
         schema = self._to_schema(orm_record)
-        detail = await self._resolve_domain_success(
-            ReviewSessionCloseSuccess(schema.name)
-        )
+        detail = await self._resolve_domain_success(ReviewSessionCloseSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def revert_session(self, rs_id: int) -> MutationResponse[ReviewSessionSchema]:
@@ -467,22 +394,10 @@ class ReviewSessionService(BaseService):
         await self.session.refresh(orm_record)
 
         schema = self._to_schema(orm_record)
-        detail = await self._resolve_domain_success(
-            ReviewSessionRevertSuccess(schema.name)
-        )
+        detail = await self._resolve_domain_success(ReviewSessionRevertSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_review_session(self, rs_id: int) -> None:
-        """
-        Cascade-delete a whole session and ALL its descendants in one transaction,
-        deepest first:
-          session -> employee reviews
-                       -> evaluations -> criterion scores
-                       -> levels      -> level answers
-        FKs have no ON DELETE CASCADE, so every child is deleted explicitly — a
-        missing one surfaces as the misleading "has employee reviews" error.
-        Restricted to developers (the `dev` group).
-        """
         from sqlalchemy import delete as sa_delete
         from sqlalchemy import select as sa_select
 
@@ -499,13 +414,10 @@ class ReviewSessionService(BaseService):
         name = record.name
 
         try:
-            # Collect employee-review ids for this session.
             rse_ids = (
                 (
                     await self.session.execute(
-                        sa_select(ReviewSessionEmployee.id).where(
-                            ReviewSessionEmployee.session_id == rs_id
-                        )
+                        sa_select(ReviewSessionEmployee.id).where(ReviewSessionEmployee.session_id == rs_id)
                     )
                 )
                 .scalars()
@@ -517,9 +429,7 @@ class ReviewSessionService(BaseService):
                     (
                         await self.session.execute(
                             sa_select(ReviewSessionEmployeeEvaluation.id).where(
-                                ReviewSessionEmployeeEvaluation.review_session_employee_id.in_(
-                                    rse_ids
-                                )
+                                ReviewSessionEmployeeEvaluation.review_session_employee_id.in_(rse_ids)
                             )
                         )
                     )
@@ -530,9 +440,7 @@ class ReviewSessionService(BaseService):
                     (
                         await self.session.execute(
                             sa_select(ReviewSessionEmployeeLevel.id).where(
-                                ReviewSessionEmployeeLevel.review_session_employee_id.in_(
-                                    rse_ids
-                                )
+                                ReviewSessionEmployeeLevel.review_session_employee_id.in_(rse_ids)
                             )
                         )
                     )
@@ -540,76 +448,48 @@ class ReviewSessionService(BaseService):
                     .all()
                 )
 
-                # 1) grandchildren
                 if eval_ids:
                     await self.session.execute(
                         sa_delete(ReviewSessionEmployeeCriterionScore).where(
-                            ReviewSessionEmployeeCriterionScore.review_session_employee_evaluation_id.in_(
-                                eval_ids
-                            )
+                            ReviewSessionEmployeeCriterionScore.review_session_employee_evaluation_id.in_(eval_ids)
                         )
                     )
                 if level_ids:
                     await self.session.execute(
                         sa_delete(ReviewSessionEmployeeLevelAnswer).where(
-                            ReviewSessionEmployeeLevelAnswer.review_session_employee_level_id.in_(
-                                level_ids
-                            )
+                            ReviewSessionEmployeeLevelAnswer.review_session_employee_level_id.in_(level_ids)
                         )
                     )
 
-                # 2) children of the employee review
                 await self.session.execute(
                     sa_delete(ReviewSessionEmployeeEvaluation).where(
-                        ReviewSessionEmployeeEvaluation.review_session_employee_id.in_(
-                            rse_ids
-                        )
+                        ReviewSessionEmployeeEvaluation.review_session_employee_id.in_(rse_ids)
                     )
                 )
                 await self.session.execute(
                     sa_delete(ReviewSessionEmployeeLevel).where(
-                        ReviewSessionEmployeeLevel.review_session_employee_id.in_(
-                            rse_ids
-                        )
+                        ReviewSessionEmployeeLevel.review_session_employee_id.in_(rse_ids)
                     )
                 )
 
-                # 3) the employee reviews
                 await self.session.execute(
-                    sa_delete(ReviewSessionEmployee).where(
-                        ReviewSessionEmployee.session_id == rs_id
-                    )
+                    sa_delete(ReviewSessionEmployee).where(ReviewSessionEmployee.session_id == rs_id)
                 )
 
-            # 3b) the session's department links (clean up before criteria)
             await self.session.execute(
-                sa_delete(ReviewSessionDepartment).where(
-                    ReviewSessionDepartment.session_id == rs_id
-                )
+                sa_delete(ReviewSessionDepartment).where(ReviewSessionDepartment.session_id == rs_id)
             )
 
-            # 3c) the session's frozen criteria snapshot (no FK from anything else)
             await self.session.execute(
-                sa_delete(ReviewSessionCriterion).where(
-                    ReviewSessionCriterion.session_id == rs_id
-                )
+                sa_delete(ReviewSessionCriterion).where(ReviewSessionCriterion.session_id == rs_id)
             )
 
-            # 3c) the session's frozen settings snapshot (no FK from anything else)
-            await self.session.execute(
-                sa_delete(ReviewSessionSetting).where(
-                    ReviewSessionSetting.session_id == rs_id
-                )
-            )
+            await self.session.execute(sa_delete(ReviewSessionSetting).where(ReviewSessionSetting.session_id == rs_id))
 
-            # 3c) the session's frozen levels snapshot (requirements child first).
-            # Nothing else FKs into these (employee rows stay on live ids).
             session_level_ids = (
                 (
                     await self.session.execute(
-                        sa_select(ReviewSessionLevel.id).where(
-                            ReviewSessionLevel.session_id == rs_id
-                        )
+                        sa_select(ReviewSessionLevel.id).where(ReviewSessionLevel.session_id == rs_id)
                     )
                 )
                 .scalars()
@@ -618,23 +498,12 @@ class ReviewSessionService(BaseService):
             if session_level_ids:
                 await self.session.execute(
                     sa_delete(ReviewSessionLevelRequirement).where(
-                        ReviewSessionLevelRequirement.session_level_id.in_(
-                            session_level_ids
-                        )
+                        ReviewSessionLevelRequirement.session_level_id.in_(session_level_ids)
                     )
                 )
-            await self.session.execute(
-                sa_delete(ReviewSessionLevel).where(
-                    ReviewSessionLevel.session_id == rs_id
-                )
-            )
+            await self.session.execute(sa_delete(ReviewSessionLevel).where(ReviewSessionLevel.session_id == rs_id))
 
-            # 4) the session
-            await self.session.execute(
-                sa_delete(self.repository.model).where(
-                    self.repository.model.id == rs_id
-                )
-            )
+            await self.session.execute(sa_delete(self.repository.model).where(self.repository.model.id == rs_id))
             await self.session.commit()
         except IntegrityError:
             await self.session.rollback()
@@ -649,10 +518,6 @@ class ReviewSessionService(BaseService):
         )
 
     async def get_analytics(self, rs_id: int) -> list[dict]:
-        """
-        Returns average score per dimension across all employees in the session.
-        Only evaluations with a non-null score contribute to the average.
-        """
         from sqlalchemy import func
         from sqlalchemy import select as sa_select
 
@@ -707,9 +572,7 @@ class ReviewSessionService(BaseService):
                 "dimension_sort_order": r.sort_order,
                 "total_evaluations": r.total_evaluations,
                 "scored_count": r.scored_count,
-                "avg_score": (
-                    round(float(r.avg_score), 2) if r.avg_score is not None else None
-                ),
+                "avg_score": (round(float(r.avg_score), 2) if r.avg_score is not None else None),
                 "min_score": r.min_score,
                 "max_score": r.max_score,
             }
@@ -717,26 +580,12 @@ class ReviewSessionService(BaseService):
         ]
 
     async def get_frozen_settings(self, rs_id: int) -> dict:
-        """Flat {key: value} of the app settings frozen into this session.
-
-        Runtime companion of get_frozen_params (which is the dev inspection
-        dump): session pages read THESE instead of the live app settings, so a
-        developer-settings change never re-gates an already-opened session.
-        Empty dict for pending sessions (nothing frozen yet).
-        """
         result = await self.session.execute(
             select(ReviewSessionSetting).where(ReviewSessionSetting.session_id == rs_id)
         )
         return {s.key: s.value for s in result.scalars().all()}
 
     async def get_frozen_params(self, rs_id: int) -> dict:
-        """Read-only dump of everything frozen into a session at open time.
-
-        Rows are built by introspecting the ORM columns, so a column added to a
-        frozen table later appears here automatically; a brand-new frozen table
-        only needs one more section below. Values that are translation keys are
-        resolved on the frontend.
-        """
         from sqlalchemy import inspect as sa_inspect
 
         from backend.api_v1.review_session_department.review_session_department_model import (
@@ -746,10 +595,7 @@ class ReviewSessionService(BaseService):
         orm_record = await self.get_by_id(rs_id)
 
         def dump(obj, extra: dict | None = None) -> dict:
-            row = {
-                attr.key: getattr(obj, attr.key)
-                for attr in sa_inspect(obj).mapper.column_attrs
-            }
+            row = {attr.key: getattr(obj, attr.key) for attr in sa_inspect(obj).mapper.column_attrs}
             if extra:
                 row.update(extra)
             return row
@@ -791,17 +637,11 @@ class ReviewSessionService(BaseService):
             },
             {
                 "table": "review_session_departments",
-                "rows": [
-                    dump(link, {"department_name": link.department.name})
-                    for link in dept_result.scalars().all()
-                ],
+                "rows": [dump(link, {"department_name": link.department.name}) for link in dept_result.scalars().all()],
             },
             {
                 "table": "review_session_criterions",
-                "rows": [
-                    dump(crit, {"dimension_name": crit.dimension.name})
-                    for crit in crit_result.scalars().all()
-                ],
+                "rows": [dump(crit, {"dimension_name": crit.dimension.name}) for crit in crit_result.scalars().all()],
             },
             {
                 "table": "review_session_levels",
@@ -812,9 +652,7 @@ class ReviewSessionService(BaseService):
                 "rows": [
                     dump(req, {"level_name_key": lvl.name_key})
                     for lvl in levels
-                    for req in sorted(
-                        lvl.requirements, key=lambda r: (r.sort_order, r.id)
-                    )
+                    for req in sorted(lvl.requirements, key=lambda r: (r.sort_order, r.id))
                 ],
             },
         ]

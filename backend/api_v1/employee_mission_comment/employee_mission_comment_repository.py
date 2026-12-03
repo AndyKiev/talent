@@ -11,10 +11,7 @@ from backend.api_v1.employee_mission_comment.employee_mission_comment_model impo
 class EmployeeMissionCommentRepository(BaseRepository):
     model = EmployeeMissionComment
 
-    async def get_for_mission(
-        self, mission_id: int
-    ) -> Sequence[EmployeeMissionComment]:
-        """Newest first — a development conversation reads latest-on-top."""
+    async def get_for_mission(self, mission_id: int) -> Sequence[EmployeeMissionComment]:
         stmt = (
             select(EmployeeMissionComment)
             .where(EmployeeMissionComment.mission_id == mission_id)

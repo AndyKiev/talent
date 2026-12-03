@@ -15,8 +15,6 @@ from backend.auth.guards import Guard
 from backend.auth.jwt_auth import get_current_active_auth_user
 from backend.utils.enums import EssenceName, OperationVerb
 
-# Read-only: the status set is fixed (seeded by migration) and transitions are
-# enforced by the recruitment task state machine — no mutation endpoints.
 router = APIRouter(
     prefix="/recruitment_task_statuses",
     tags=["Recruitment Task Statuses"],
@@ -30,9 +28,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.RECRUITMENT_TASK_STATUS)],
 )
 async def get_recruitment_task_statuses(
-    service: Annotated[
-        RecruitmentTaskStatusService, Depends(get_recruitment_task_status_service)
-    ],
+    service: Annotated[RecruitmentTaskStatusService, Depends(get_recruitment_task_status_service)],
 ):
     return await service.get_recruitment_task_statuses()
 
@@ -44,9 +40,7 @@ async def get_recruitment_task_statuses(
 )
 async def get_recruitment_task_status(
     recruitment_task_status_id: int,
-    service: Annotated[
-        RecruitmentTaskStatusService, Depends(get_recruitment_task_status_service)
-    ],
+    service: Annotated[RecruitmentTaskStatusService, Depends(get_recruitment_task_status_service)],
 ):
     record = await service.get_by_id(recruitment_task_status_id)
     return RecruitmentTaskStatusSchema.model_validate(record)

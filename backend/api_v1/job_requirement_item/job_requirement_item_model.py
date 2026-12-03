@@ -31,7 +31,6 @@ class JobRequirementItem(IntIdPkMixin, Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
-    # Relationships
     group: Mapped["JobRequirementGroup"] = relationship(
         back_populates="items",
     )
@@ -41,7 +40,4 @@ class JobRequirementItem(IntIdPkMixin, Base):
     )
 
     def __repr__(self) -> str:
-        return (
-            f"<JobRequirementItem(id={self.id}, group_id={self.group_id}, "
-            f"dimension_id={self.dimension_id})>"
-        )
+        return f"<JobRequirementItem(id={self.id}, group_id={self.group_id}, dimension_id={self.dimension_id})>"

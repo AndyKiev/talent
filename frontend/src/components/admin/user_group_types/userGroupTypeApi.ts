@@ -1,8 +1,7 @@
-// src/components/admin/user_group_types/userGroupTypeApi.ts
 import { BASE_URL } from "../../../utils/eNums.ts";
-import type { MutationResponse } from '../../../types/mutationResponse';
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/admin/user_group_types`;
 

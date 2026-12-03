@@ -16,11 +16,9 @@ if TYPE_CHECKING:
 
 
 class Department(IntIdPkMixin, TimestampMixin, Base):
-
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
-    # Self-referential FK — NULL for root departments
     parent_id: Mapped[int | None] = mapped_column(
         ForeignKey("departments.id", ondelete="RESTRICT"),
         nullable=True,
@@ -36,13 +34,10 @@ class Department(IntIdPkMixin, TimestampMixin, Base):
         nullable=False,
     )
 
-    # Self-referential relationships
-    # `lazy="selectin"` on `children` makes SQLAlchemy recursively load the
-    # full subtree in O(depth) round-trips — acceptable for ≤7 levels.
     parent: Mapped[Department | None] = relationship(
         "Department",
         back_populates="children",
-        remote_side="Department.id",  # scalar side = parent
+        remote_side="Department.id",
         lazy="selectin",
         foreign_keys="[Department.parent_id]",
     )
@@ -53,7 +48,6 @@ class Department(IntIdPkMixin, TimestampMixin, Base):
         foreign_keys="[Department.parent_id]",
     )
 
-    # FK relationships
     department_category: Mapped[DepartmentCategory] = relationship(
         back_populates="departments",
         lazy="selectin",

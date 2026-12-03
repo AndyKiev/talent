@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -43,15 +42,12 @@ class EmployeeLanguageProfileService(BaseService):
         return schema
 
     async def _person_id_for_employee(self, employee_id: int) -> int:
-        """Languages belong to the PERSON; the HTTP API still speaks employee_id."""
         from sqlalchemy import select
 
         from backend.api_v1.employee.employee_messages import EmployeeNotFound
         from backend.api_v1.employee.employee_model import Employee
 
-        person_id = await self.repository.session.scalar(
-            select(Employee.person_id).where(Employee.id == employee_id)
-        )
+        person_id = await self.repository.session.scalar(select(Employee.person_id).where(Employee.id == employee_id))
         if person_id is None:
             raise await self._resolve_domain_error(EmployeeNotFound(employee_id))
         return person_id
@@ -89,9 +85,6 @@ class EmployeeLanguageProfileService(BaseService):
                 )
 
         await self.session.commit()
-        # Re-fetch via a fresh query so the selectin loaders chain through
-        # languages -> level. session.refresh() does not nest selectin, which
-        # would leave lang.level lazy and blow up (MissingGreenlet) in async.
         profile = await self.repository.get_by_field("person_id", person_id)
 
         detail = await self._resolve_domain_success(EmployeeLanguagesSaveSuccess())

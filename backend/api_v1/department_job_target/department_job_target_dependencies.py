@@ -19,9 +19,7 @@ def get_department_job_target_repository(
 
 
 def get_department_job_target_service(
-    repository: DepartmentJobTargetRepository = Depends(
-        get_department_job_target_repository
-    ),
+    repository: DepartmentJobTargetRepository = Depends(get_department_job_target_repository),
     user: EmployeeSchema = Depends(get_current_active_auth_user),
     session: AsyncSession = Depends(db_helper.session_getter),
 ) -> DepartmentJobTargetService:
@@ -31,5 +29,4 @@ def get_department_job_target_service(
 async def ensure_headcount_plan_enabled(
     service: DepartmentJobTargetService = Depends(get_department_job_target_service),
 ) -> None:
-    """Router-level gate: every endpoint 403s while the feature switch is off."""
     await service.ensure_feature_enabled()

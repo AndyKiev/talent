@@ -1,22 +1,14 @@
-import {
-    Box,
-    Paper,
-} from '@mui/material';
-import {
-    createEssence,
-    deleteEssence,
-    fetchEssences,
-    updateEssence,
-} from './essenceApi.ts';
-import { useEssenceColumns } from './useEssenceColumns.tsx';
-import { EssenceForm } from './EssenceForm.tsx';
-import { useCrudGrid } from '../../../../hooks/useCrudGrid';
-import { CrudDialogs } from '../../../ui/CrudDialogs';
-import useString from '../../../../hooks/useString.ts';
-import str from '../../../../strings/str.ts';
-import cfl from '../../../../utils/helpers.ts';
-import { ESSENCE_QK } from '../../../../utils/queryKeys.ts';
-import { CrudDataGrid, CrudHeader } from '../../../ui/CrudGridSection';
+import { Box, Paper } from "@mui/material";
+import { createEssence, deleteEssence, fetchEssences, updateEssence } from "./essenceApi.ts";
+import { useEssenceColumns } from "./useEssenceColumns.tsx";
+import { EssenceForm } from "./EssenceForm.tsx";
+import { useCrudGrid } from "../../../../hooks/useCrudGrid";
+import { CrudDialogs } from "../../../ui/CrudDialogs";
+import useString from "../../../../hooks/useString.ts";
+import str from "../../../../strings/str.ts";
+import cfl from "../../../../utils/helpers.ts";
+import { ESSENCE_QK } from "../../../../utils/queryKeys.ts";
+import { CrudDataGrid, CrudHeader } from "../../../ui/CrudGridSection";
 
 export function EssenceCrud() {
     const getString = useString({ str });
@@ -51,13 +43,12 @@ export function EssenceCrud() {
     return (
         <Box>
             <CrudHeader
-                title={cfl(getString('essences')) || 'Essences'}
-                addLabel={cfl(getString('add')) || 'Add'}
+                title={cfl(getString("essences")) || "Essences"}
+                addLabel={cfl(getString("add")) || "Add"}
                 onAdd={() => crud.setFormOpen(true)}
             />
 
-            <CrudDataGrid crud={crud} columns={columns}
-                pageSizeOptions={[10, 25, 50]} />
+            <CrudDataGrid crud={crud} columns={columns} pageSizeOptions={[10, 25, 50]} />
 
             {crud.formOpen && (
                 <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
@@ -71,9 +62,9 @@ export function EssenceCrud() {
 
             <CrudDialogs
                 crud={crud}
-                deleteTitle={getString('deleteEssence') || 'Delete Essence'}
+                deleteTitle={getString("deleteEssence") || "Delete Essence"}
                 deleteMessage={
-                    getString('areYouSureDeleteEssence') ||
+                    getString("areYouSureDeleteEssence") ||
                     `Are you sure you want to delete "${crud.rowToDelete?.name}"? This action cannot be undone.`
                 }
                 withFieldEdit={false}

@@ -34,9 +34,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.DEPARTMENT_CATEGORY)],
 )
 async def get_department_categories(
-    service: Annotated[
-        DepartmentCategoryService, Depends(get_department_category_service)
-    ],
+    service: Annotated[DepartmentCategoryService, Depends(get_department_category_service)],
     name: str | None = None,
     is_active: bool | None = None,
     is_main: bool | None = None,
@@ -71,9 +69,7 @@ async def get_department_category(
 )
 async def create_department_category(
     category_in: DepartmentCategoryCreate,
-    service: Annotated[
-        DepartmentCategoryService, Depends(get_department_category_service)
-    ],
+    service: Annotated[DepartmentCategoryService, Depends(get_department_category_service)],
 ):
     return await service.create_department_category(category_in)
 
@@ -86,9 +82,7 @@ async def create_department_category(
 async def update_department_category(
     category_update: DepartmentCategoryUpdate,
     record: DepartmentCategorySchema = Depends(department_category_by_id),
-    service: Annotated[
-        DepartmentCategoryService, Depends(get_department_category_service)
-    ] = None,
+    service: Annotated[DepartmentCategoryService, Depends(get_department_category_service)] = None,
 ):
     return await service.update_department_category(record.id, category_update)
 
@@ -100,8 +94,6 @@ async def update_department_category(
 )
 async def delete_department_category(
     department_category_id: int,
-    service: Annotated[
-        DepartmentCategoryService, Depends(get_department_category_service)
-    ],
+    service: Annotated[DepartmentCategoryService, Depends(get_department_category_service)],
 ):
     await service.delete_department_category(department_category_id)

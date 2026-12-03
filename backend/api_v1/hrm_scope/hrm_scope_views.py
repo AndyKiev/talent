@@ -25,9 +25,6 @@ router = APIRouter(
 )
 
 
-# Static paths first ----------------------------------------------------------
-
-
 @router.get(
     "/hrm_employees",
     response_model=list[HrmEmployeeRow],
@@ -36,7 +33,6 @@ router = APIRouter(
 async def get_hrm_employees(
     service: Annotated[HrmScopeService, Depends(get_hrm_scope_service)],
 ):
-    """Employees holding the HRM group, with scope counts, for the grid."""
     return await service.get_hrm_employees()
 
 
@@ -49,11 +45,7 @@ async def get_scopes_by_employee(
     employee_id: int,
     service: Annotated[HrmScopeService, Depends(get_hrm_scope_service)],
 ):
-    """All supervision-scope rows for one HRM."""
     return await service.get_employee_scopes(employee_id)
-
-
-# Dynamic paths ---------------------------------------------------------------
 
 
 @router.get(

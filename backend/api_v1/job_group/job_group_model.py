@@ -17,11 +17,8 @@ class JobGroup(IntIdPkMixin, Base):
     name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
     key: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    job_group_type_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("job_group_types.id"), nullable=False
-    )
+    job_group_type_id: Mapped[int] = mapped_column(Integer, ForeignKey("job_group_types.id"), nullable=False)
 
-    # Relationships
     job_group_type: Mapped["JobGroupType"] = relationship(
         back_populates="job_groups",
         lazy="selectin",

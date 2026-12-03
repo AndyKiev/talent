@@ -22,12 +22,7 @@ class Region(IntIdPkMixin, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     key: Mapped[str] = mapped_column(String(64), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # Gap-10 manual ordering (10, 20, 30, ...). Set by the service on create
-    # and renumbered on move. Default 10 keeps the column non-nullable for the
-    # very first row before the service assigns a value.
-    sort_order: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=10, server_default="10", index=True
-    )
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default="10", index=True)
 
     department_links: Mapped[list["DepartmentRegionLink"]] = relationship(
         back_populates="region",

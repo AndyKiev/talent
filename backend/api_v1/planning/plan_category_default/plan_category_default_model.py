@@ -13,12 +13,6 @@ if TYPE_CHECKING:
 
 
 class PlanCategoryDefault(IntIdPkMixin, TimestampMixin, Base):
-    """Default set of department categories used to build every new session.
-
-    A flat list of department_category ids. Copied into plan_session_categories
-    at session creation time. Changes here affect future sessions only.
-    """
-
     __tablename__ = "plan_category_defaults"
     __table_args__ = (
         UniqueConstraint(
@@ -38,7 +32,4 @@ class PlanCategoryDefault(IntIdPkMixin, TimestampMixin, Base):
     )
 
     def __repr__(self) -> str:
-        return (
-            f"<PlanCategoryDefault(id={self.id}, "
-            f"department_category_id={self.department_category_id})>"
-        )
+        return f"<PlanCategoryDefault(id={self.id}, department_category_id={self.department_category_id})>"

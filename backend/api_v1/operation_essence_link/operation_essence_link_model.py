@@ -1,9 +1,3 @@
-# backend/api_v1/operation_essence_link/operation_essence_link_model.py
-#
-# This table is the heart of Tier 1 access control.
-# Each row means: "operation X is allowed on essence Y".
-# User groups are then granted specific OEL rows via UserGroupOperationEssenceLink.
-#
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, UniqueConstraint
@@ -21,28 +15,11 @@ if TYPE_CHECKING:
 
 
 class OperationEssenceLink(IntIdPkMixin, Base):
-    """
-    A specific permission: (operation_id, essence_id) pair.
+    __table_args__ = (UniqueConstraint("operation_id", "essence_id", name="uq_oel_operation_essence"),)
 
-    Examples:
-        operation.name='view',   essence.name='employee'   → can list/read employees
-        operation.name='create', essence.name='department'  → can create departments
+    operation_id: Mapped[int] = mapped_column(Integer, ForeignKey("operations.id", ondelete="CASCADE"), nullable=False)
+    essence_id: Mapped[int] = mapped_column(Integer, ForeignKey("essences.id", ondelete="CASCADE"), nullable=False)
 
-    Uniqueness is enforced at DB level — one row per (operation, essence) pair.
-    """
-
-    __table_args__ = (
-        UniqueConstraint("operation_id", "essence_id", name="uq_oel_operation_essence"),
-    )
-
-    operation_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("operations.id", ondelete="CASCADE"), nullable=False
-    )
-    essence_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("essences.id", ondelete="CASCADE"), nullable=False
-    )
-
-    # ── Relationships ─────────────────────────────────────────────────────────
     operation: Mapped["Operation"] = relationship(
         back_populates="essence_links",
         lazy="selectin",
@@ -51,7 +28,6 @@ class OperationEssenceLink(IntIdPkMixin, Base):
         back_populates="operation_links",
         lazy="selectin",
     )
-    # Groups that have been granted this specific permission
     user_group_links: Mapped[list["UserGroupOperationEssenceLink"]] = relationship(
         back_populates="operation_essence_link",
         lazy="selectin",
@@ -67,8 +43,4 @@ class OperationEssenceLink(IntIdPkMixin, Base):
         return self.essence.name if self.essence else ""
 
     def __repr__(self) -> str:
-        return (
-            f"<OperationEssenceLink(id={self.id}, "
-            f"operation='{self.operation_name}', "
-            f"essence='{self.essence_name}')>"
-        )
+        return f"<OperationEssenceLink(id={self.id}, operation='{self.operation_name}', essence='{self.essence_name}')>"

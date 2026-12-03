@@ -52,9 +52,7 @@ class RecruitmentApplicationNoOpenings(DomainError):
 
     def __init__(self, openings: int) -> None:
         self.template_vars = {"openings": openings}
-        self.fallback = (
-            f"This vacancy has {openings} opening(s); offer + hired are already full"
-        )
+        self.fallback = f"This vacancy has {openings} opening(s); offer + hired are already full"
         super().__init__(self.fallback)
 
 

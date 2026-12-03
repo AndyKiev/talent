@@ -1,4 +1,3 @@
-# backend/api_v1/permission_manifest/permission_manifest_dependencies.py
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 

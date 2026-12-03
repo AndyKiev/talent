@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,9 +41,7 @@ class ProcessRoleHolderDepartmentLinkService(BaseService):
     async def get_by_id(self, id: int) -> ProcessRoleHolderDepartmentLinkSchema:
         result = await self.repository.get_by_id(id)
         if not result:
-            raise await self._resolve_domain_error(
-                ProcessRoleHolderDepartmentNotFound(id)
-            )
+            raise await self._resolve_domain_error(ProcessRoleHolderDepartmentNotFound(id))
         return result
 
     async def get_department_ids(
@@ -53,11 +50,7 @@ class ProcessRoleHolderDepartmentLinkService(BaseService):
         process_key: str,
         role_key: str,
     ) -> set[int]:
-        """Resolver: department instances `holder_employee_id` supervises for a
-        given process+role. Used to scope people-review visibility to a subtree."""
-        return await self.repository.get_department_ids(
-            holder_employee_id, process_key, role_key
-        )
+        return await self.repository.get_department_ids(holder_employee_id, process_key, role_key)
 
     async def get_links(
         self,
@@ -74,33 +67,25 @@ class ProcessRoleHolderDepartmentLinkService(BaseService):
         if department_id is not None:
             filters["department_id"] = department_id
         records = await self.get_all(params=filters or None, sort_json=sort)
-        return [
-            ProcessRoleHolderDepartmentLinkSchema.model_validate(r) for r in records
-        ]
+        return [ProcessRoleHolderDepartmentLinkSchema.model_validate(r) for r in records]
 
     async def create_link(
         self, link_in: ProcessRoleHolderDepartmentLinkCreate
     ) -> MutationResponse[ProcessRoleHolderDepartmentLinkSchema]:
         holder = await self.holder_repository.get_by_id(link_in.process_role_holder_id)
         if not holder:
-            raise await self._resolve_domain_error(
-                ProcessRoleHolderNotFound(link_in.process_role_holder_id)
-            )
+            raise await self._resolve_domain_error(ProcessRoleHolderNotFound(link_in.process_role_holder_id))
         data = link_in.model_dump()
-        data["process_role_id"] = holder.process_role_id  # from holder, never client
+        data["process_role_id"] = holder.process_role_id
         try:
             record = await self.create_from_dict(data)
             fresh = await self.repository.get_by_id(record.id)
             schema = ProcessRoleHolderDepartmentLinkSchema.model_validate(fresh)
             label = schema.department_name or str(schema.department_id)
-            detail = await self._resolve_domain_success(
-                ProcessRoleHolderDepartmentCreateSuccess(label)
-            )
+            detail = await self._resolve_domain_success(ProcessRoleHolderDepartmentCreateSuccess(label))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                ProcessRoleHolderDepartmentExists(str(link_in.department_id))
-            )
+            raise await self._resolve_domain_error(ProcessRoleHolderDepartmentExists(str(link_in.department_id)))
 
     async def delete_link(self, link_id: int) -> None:
         record = await self.get_by_id(link_id)

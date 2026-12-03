@@ -47,12 +47,6 @@ class BaseService(Generic[RepositoryType]):
         variables: dict[str, Any] | None = None,
         fallback: str = "",
     ) -> str:
-        """
-        Resolve a message key for the current employee's language.
-        Interpolates ${variable} placeholders with the supplied variables dict.
-        Returns fallback when the session/employee is unavailable or key not found.
-        Delegates to msg_translate.translate_key (the shared server-side resolver).
-        """
         if not self.session or not self.user:
             return fallback
         return await translate_key(
@@ -70,7 +64,6 @@ class BaseService(Generic[RepositoryType]):
         variables: dict[str, Any] | None = None,
         fallback: str = "",
     ):
-        """Raise HTTPException with a translated error message."""
         message = await self._translate(message_key, variables, fallback)
         raise HTTPException(status_code=status_code, detail=message)
 
@@ -81,39 +74,20 @@ class BaseService(Generic[RepositoryType]):
         variables: dict[str, Any] | None = None,
         fallback: str = "Success",
     ):
-        """Raise HTTPException with a translated success message."""
         message = await self._translate(message_key, variables, fallback)
         raise HTTPException(status_code=status_code, detail=message)
 
     async def _resolve_domain_error(self, exc: DomainError) -> DomainError:
-        """
-        Translate a domain error's message in-place and return it.
-
-        Reads message_key and template_vars from the exception (set by the
-        concrete error class in job_messages.py) and stores the result on
-        exc.resolved_message so the global exception handler can use it
-        without needing a DB session.
-
-        Usage in a service method:
-            except SomeDomainError as exc:
-                raise await self._resolve_domain_error(exc)
-        """
         message_key = getattr(exc, "message_key", None)
         template_vars = getattr(exc, "template_vars", None)
         fallback = getattr(exc, "fallback", str(exc))
 
         if message_key:
-            exc.resolved_message = await self._translate(
-                message_key, template_vars, fallback
-            )
+            exc.resolved_message = await self._translate(message_key, template_vars, fallback)
         else:
             exc.resolved_message = fallback
 
         return exc
-
-    # ------------------------------------------------------------------
-    # All existing methods below are unchanged
-    # ------------------------------------------------------------------
 
     async def create(self, model: BaseModel) -> ModelType:
         model = self.repository.model(**model.model_dump())
@@ -156,9 +130,7 @@ class BaseService(Generic[RepositoryType]):
                     "essence": self.repository.model.__name__,
                     "name": name,
                 }
-                exc.fallback = (
-                    f"{self.repository.model.__name__} with name '{name}' not found"
-                )
+                exc.fallback = f"{self.repository.model.__name__} with name '{name}' not found"
             raise await self._resolve_domain_error(exc)
         return result
 
@@ -185,9 +157,7 @@ class BaseService(Generic[RepositoryType]):
                     "essence": self.repository.model.__name__,
                     "code": code,
                 }
-                exc.fallback = (
-                    f"{self.repository.model.__name__} with code '{code}' not found"
-                )
+                exc.fallback = f"{self.repository.model.__name__} with code '{code}' not found"
             raise await self._resolve_domain_error(exc)
         return result
 
@@ -217,11 +187,6 @@ class BaseService(Generic[RepositoryType]):
         exclude_ids: list[int],
         already_exists_exc: type[AlreadyExistsError] | None = None,
     ) -> None:
-        """
-        Raise AlreadyExistsError if a record with field_name=value exists,
-        ignoring rows whose id is in exclude_ids.
-        Useful for update uniqueness checks (exclude the record being updated).
-        """
         result = await self.repository.get_by_field_excluding(
             field_name=field_name,
             value=value,
@@ -231,9 +196,7 @@ class BaseService(Generic[RepositoryType]):
             if already_exists_exc is not None:
                 exc = already_exists_exc(value)
             else:
-                exc = AlreadyExistsError(
-                    self.repository.model.__name__, field_name, value
-                )
+                exc = AlreadyExistsError(self.repository.model.__name__, field_name, value)
                 exc.message_key = "essenceAlreadyExists"
                 exc.template_vars = {
                     "essence": self.repository.model.__name__,
@@ -292,22 +255,16 @@ class BaseService(Generic[RepositoryType]):
         try:
             inst_update = await self.get_by_id(id)
             if not inst_update:
-                raise ValueError(
-                    f"{self.repository.model.__name__} with ID {id} not found"
-                )
+                raise ValueError(f"{self.repository.model.__name__} with ID {id} not found")
             return await self.repository.update(
                 instance=inst_update,
                 instance_update=model_update.model_dump(exclude_unset=partial),
             )
         except ValueError as e:
             if "not found" in str(e).lower():
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND, detail=str(e)
-                )
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
             else:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
-                )
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     async def mass_update(
         self,
@@ -323,13 +280,10 @@ class BaseService(Generic[RepositoryType]):
     async def delete(self, model: ModelType) -> None:
         await self.repository.delete(instance=model)
 
-    # async def delete_by_id(self, id_: int) -> None:
-    #     return await self.repository.delete_by_id(id_=id_)
-
     async def delete_by_id(
         self,
         id_: int,
-        name: str = "",  # needed to build the message
+        name: str = "",
         delete_error_exc: type[DeleteError] | None = None,
         delete_success_exc: type[DeleteSuccess] | None = None,
     ) -> None:
@@ -343,7 +297,6 @@ class BaseService(Generic[RepositoryType]):
                 exc = DeleteError(model_name, name)
             raise await self._resolve_domain_error(exc)
 
-        # signal success
         if delete_success_exc is not None:
             success = delete_success_exc(name)
         else:
@@ -354,22 +307,6 @@ class BaseService(Generic[RepositoryType]):
             variables=success.template_vars,
             fallback=success.fallback,
         )
-
-    # async def get_by_name(
-    #     self, name_value: str, case_insensitive: bool = False, is_unique: bool = True
-    # ) -> ModelType | List[ModelType]:
-    #     inst = await self.repository.get_by_field(
-    #         field_name="name",
-    #         value=name_value,
-    #         case_insensitive=case_insensitive,
-    #         is_unique=is_unique,
-    #     )
-    #     if not inst:
-    #         raise HTTPException(
-    #             status_code=status.HTTP_404_NOT_FOUND,
-    #             detail=f"{self.repository.model.__name__} with name '{name_value}' not found",
-    #         )
-    #     return inst
 
     async def get_by_key(
         self, key_value: str, case_insensitive: bool = False, is_unique: bool = True
@@ -389,12 +326,6 @@ class BaseService(Generic[RepositoryType]):
 
     async def get_single(self, id: int) -> ModelType:
         return await self.repository.get_by_id(id=id)
-
-    # async def get_by_id(self, id: int) -> ModelType:
-    #     result = await self.repository.get_by_id(id)
-    #     if not result:
-    #         raise NotFoundError(self.repository.model.__name__, "ID", id)
-    #     return result
 
     async def get_by_id(self, id: int) -> ModelType:
         result = await self.repository.get_by_id(id)
@@ -420,32 +351,22 @@ class BaseService(Generic[RepositoryType]):
             if isinstance(sort_data, dict):
                 for key, value in sort_data.items():
                     if not isinstance(key, str):
-                        raise ValueError(
-                            f"Sort field name must be string, got {type(key)}"
-                        )
+                        raise ValueError(f"Sort field name must be string, got {type(key)}")
                     if value not in ["asc", "desc"]:
-                        raise ValueError(
-                            f"Sort direction must be 'asc' or 'desc', got '{value}'"
-                        )
+                        raise ValueError(f"Sort direction must be 'asc' or 'desc', got '{value}'")
             elif isinstance(sort_data, list):
                 for item in sort_data:
                     if isinstance(item, dict):
                         for key, value in item.items():
                             if value not in ["asc", "desc"]:
-                                raise ValueError(
-                                    f"Sort direction must be 'asc' or 'desc', got '{value}'"
-                                )
+                                raise ValueError(f"Sort direction must be 'asc' or 'desc', got '{value}'")
                     elif not isinstance(item, str):
-                        raise ValueError(
-                            f"List items must be strings or dicts, got {type(item)}"
-                        )
+                        raise ValueError(f"List items must be strings or dicts, got {type(item)}")
             return sort_data
         except json.JSONDecodeError as e:
             raise HTTPException(status_code=400, detail=f"Invalid JSON format: {e!s}")
         except ValueError as e:
-            raise HTTPException(
-                status_code=400, detail=f"Invalid sort specification: {e!s}"
-            )
+            raise HTTPException(status_code=400, detail=f"Invalid sort specification: {e!s}")
 
     async def get_by_ids(self, ids: list[int]) -> Sequence[Row[Any] | RowMapping | Any]:
         if not ids:
@@ -465,24 +386,16 @@ class BaseService(Generic[RepositoryType]):
             sort = self.parse_sort_json(sort_json)
         return await self.repository.get_all(filters=params, sort=sort)
 
-    async def get_sort_all(
-        self, params: dict | None = None
-    ) -> Sequence[Row[Any] | RowMapping | Any]:
+    async def get_sort_all(self, params: dict | None = None) -> Sequence[Row[Any] | RowMapping | Any]:
         return await self.repository.get_sort_all(params)
 
-    async def get_all_excel(
-        self, params: dict | None = None
-    ) -> Sequence[Row[Any] | RowMapping | Any]:
+    async def get_all_excel(self, params: dict | None = None) -> Sequence[Row[Any] | RowMapping | Any]:
         return await self.repository.get_all_excel(params)
 
     async def create_or_update(self, model_create: list, model_update: list):
-        return await self.repository.create_or_update(
-            create_instances=model_create, update_instances=model_update
-        )
+        return await self.repository.create_or_update(create_instances=model_create, update_instances=model_update)
 
-    async def reorder_sequence(
-        self, sort_field: str = "priority", step: int = 10, start_from: int = 10
-    ) -> None:
+    async def reorder_sequence(self, sort_field: str = "priority", step: int = 10, start_from: int = 10) -> None:
         items = await self.repository.get_all(sort={sort_field: "asc"})
         if not items:
             return
@@ -545,17 +458,6 @@ class BaseService(Generic[RepositoryType]):
         start_from: int = 10,
         move_error_exc: type[DomainError] | None = None,
     ) -> None:
-        """
-        Move an item in a sorted sequence with domain error support.
-
-        Args:
-            item_id: ID of the item to move
-            direction: Direction to move (UP, DOWN, TOP, BOTTOM)
-            sort_field: Field name used for sorting
-            step: Increment step between items
-            start_from: Starting value for the first item
-            move_error_exc: Domain error class to raise on failure
-        """
         try:
             await self.move_item(
                 item_id=item_id,
@@ -566,19 +468,14 @@ class BaseService(Generic[RepositoryType]):
             )
         except ValueError as e:
             if move_error_exc is not None:
-                # Extract operation and reason from the error message
                 error_msg = str(e)
                 operation = self._extract_operation(direction)
                 exc = move_error_exc(operation, error_msg, item_id)
                 raise await self._resolve_domain_error(exc)
             else:
-                # Fallback to generic error
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
-                )
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     def _extract_operation(self, direction: MoveDirection) -> str:
-        """Extract human-readable operation name from direction."""
         operation_map = {
             MoveDirection.UP: "up",
             MoveDirection.DOWN: "down",
@@ -595,7 +492,6 @@ class BaseService(Generic[RepositoryType]):
         start_from: int = 10,
         move_error_exc: type[DomainError] | None = None,
     ) -> None:
-        """Move item to top with domain error support."""
         await self.move_item_with_errors(
             item_id=item_id,
             direction=MoveDirection.TOP,
@@ -613,7 +509,6 @@ class BaseService(Generic[RepositoryType]):
         start_from: int = 10,
         move_error_exc: type[DomainError] | None = None,
     ) -> None:
-        """Move item to bottom with domain error support."""
         await self.move_item_with_errors(
             item_id=item_id,
             direction=MoveDirection.BOTTOM,
@@ -630,21 +525,6 @@ class BaseService(Generic[RepositoryType]):
         return getattr(items[0], sort_field)
 
     async def _resolve_domain_success(self, success) -> str:
-        """
-        Translate a domain success object and return the resolved message string.
-
-        Unlike _resolve_domain_error (which returns the exception so the caller
-        can `raise` it), this returns a plain string — because on create/update
-        we need to return BOTH the message AND the data, not raise an exception.
-
-        Usage in a service method:
-            record = await self.create(status_in)
-            schema = EmployeeStatusSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                EmployeeStatusCreateSuccess(schema.name)
-            )
-            return MutationResponse(detail=detail, data=schema)
-        """
         message_key = getattr(success, "message_key", None)
         template_vars = getattr(success, "template_vars", None)
         fallback = getattr(success, "fallback", str(success))

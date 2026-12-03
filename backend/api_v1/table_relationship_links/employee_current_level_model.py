@@ -11,17 +11,8 @@ if TYPE_CHECKING:
 
 
 class EmployeeCurrentLevel(IntIdPkMixin, TimestampMixin, Base):
-    # __tablename__ = "employee_current_levels"
-    # One current career level per employee (people-review). Lives in its own
-    # table so the employees table stays clean — employee_id is unique (1:1).
-    __table_args__ = (
-        UniqueConstraint("employee_id", name="uq_employee_current_level_employee_id"),
-    )
+    __table_args__ = (UniqueConstraint("employee_id", name="uq_employee_current_level_employee_id"),)
     employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), nullable=False)
-    level_id: Mapped[int] = mapped_column(
-        ForeignKey("review_levels.id"), nullable=False
-    )
+    level_id: Mapped[int] = mapped_column(ForeignKey("review_levels.id"), nullable=False)
 
-    employee: Mapped["Employee"] = relationship(
-        back_populates="current_level_link", lazy="selectin"
-    )
+    employee: Mapped["Employee"] = relationship(back_populates="current_level_link", lazy="selectin")

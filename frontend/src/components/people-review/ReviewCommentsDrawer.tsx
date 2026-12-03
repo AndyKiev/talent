@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Box,
     Button,
@@ -13,19 +13,19 @@ import {
     TextField,
     Tooltip,
     Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import LockIcon from '@mui/icons-material/Lock';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
-import PublicIcon from '@mui/icons-material/Public';
-import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
-import dayjs from 'dayjs';
-import useString from '../../hooks/useString';
-import EmployeeAvatar from '../ui/EmployeeAvatar';
-import ConfirmDeleteDialog from '../ui/ConfirmDeleteDialog';
+} from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
+import LockIcon from "@mui/icons-material/Lock";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import PublicIcon from "@mui/icons-material/Public";
+import SupervisorAccountOutlinedIcon from "@mui/icons-material/SupervisorAccountOutlined";
+import dayjs from "dayjs";
+import useString from "../../hooks/useString";
+import EmployeeAvatar from "../ui/EmployeeAvatar";
+import ConfirmDeleteDialog from "../ui/ConfirmDeleteDialog";
 import {
     fetchReviewComments,
     createReviewComment,
@@ -34,60 +34,58 @@ import {
     type ReviewComment,
     type CommentVisibility,
     type CommentAuthorRole,
-} from './peopleReviewApi';
+} from "./peopleReviewApi";
 
 interface Props {
     open: boolean;
     onClose: () => void;
     rseId: number;
-    /** True only for an active oversight/supervision reviewer, on someone else's
-     *  still-open review, outside presentation mode. Gates every write affordance;
-     *  the backend enforces the same rule authoritatively. */
     canComment: boolean;
-    /** The role a NEW note would be authored under (the user's active mode). Drives
-     *  the composer's available visibility scopes. Null only when canComment is false. */
     myAuthorRole: CommentAuthorRole | null;
     myEmployeeId: number | null;
-    setSnackbar: (s: { open: boolean; message: string; severity: 'success' | 'error' }) => void;
+    setSnackbar: (s: { open: boolean; message: string; severity: "success" | "error" }) => void;
 }
 
-/** Visibility scopes a note may take, per the role it was authored under.
- *  Three tiers each: private -> role-specific middle scope -> public (everyone).
- *  Full rules matrix: .claude/skills/review-comments/SKILL.md */
 const VIS_OPTIONS: Record<CommentAuthorRole, CommentVisibility[]> = {
-    oversight: ['private', 'to_subject', 'public'],
-    supervision: ['private', 'to_oversight', 'public'],
+    oversight: ["private", "to_subject", "public"],
+    supervision: ["private", "to_oversight", "public"],
 };
 
 const VIS_META: Record<CommentVisibility, { labelKey: string; hintKey: string }> = {
-    private: { labelKey: 'reviewCommentVisibilityPrivate', hintKey: 'reviewCommentVisibilityPrivateHint' },
-    to_subject: { labelKey: 'reviewCommentVisibilityToSubject', hintKey: 'reviewCommentVisibilityToSubjectHint' },
-    to_oversight: { labelKey: 'reviewCommentVisibilityOversight', hintKey: 'reviewCommentVisibilityOversightHint' },
-    public: { labelKey: 'reviewCommentVisibilityPublic', hintKey: 'reviewCommentVisibilityPublicHint' },
+    private: { labelKey: "reviewCommentVisibilityPrivate", hintKey: "reviewCommentVisibilityPrivateHint" },
+    to_subject: { labelKey: "reviewCommentVisibilityToSubject", hintKey: "reviewCommentVisibilityToSubjectHint" },
+    to_oversight: { labelKey: "reviewCommentVisibilityOversight", hintKey: "reviewCommentVisibilityOversightHint" },
+    public: { labelKey: "reviewCommentVisibilityPublic", hintKey: "reviewCommentVisibilityPublicHint" },
 };
 
 function VisibilityIconFor({ v }: { v: CommentVisibility }) {
-    if (v === 'public') return <PublicIcon sx={{ fontSize: 13 }} />;
-    if (v === 'to_subject') return <PersonOutlineIcon sx={{ fontSize: 13 }} />;
-    if (v === 'to_oversight') return <SupervisorAccountOutlinedIcon sx={{ fontSize: 13 }} />;
+    if (v === "public") return <PublicIcon sx={{ fontSize: 13 }} />;
+    if (v === "to_subject") return <PersonOutlineIcon sx={{ fontSize: 13 }} />;
+    if (v === "to_oversight") return <SupervisorAccountOutlinedIcon sx={{ fontSize: 13 }} />;
     return <LockIcon sx={{ fontSize: 13 }} />;
 }
 
-/** DD.MM.YYYY HH:mm — the required note timestamp format. */
 function formatStamp(iso: string | null): string {
-    return iso ? dayjs(iso).format('DD.MM.YYYY HH:mm') : '';
+    return iso ? dayjs(iso).format("DD.MM.YYYY HH:mm") : "";
 }
 
-export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAuthorRole, myEmployeeId, setSnackbar }: Props) {
+export function ReviewCommentsDrawer({
+    open,
+    onClose,
+    rseId,
+    canComment,
+    myAuthorRole,
+    myEmployeeId,
+    setSnackbar,
+}: Props) {
     const getString = useString();
     const qc = useQueryClient();
-    const commentsQk = ['review_comments', rseId];
+    const commentsQk = ["review_comments", rseId];
 
-    // New-note composer + inline edit are transient UI only (notes persist on save).
-    const [newBody, setNewBody] = useState('');
-    const [newVisibility, setNewVisibility] = useState<CommentVisibility>('private');
+    const [newBody, setNewBody] = useState("");
+    const [newVisibility, setNewVisibility] = useState<CommentVisibility>("private");
     const [editingId, setEditingId] = useState<number | null>(null);
-    const [editBody, setEditBody] = useState('');
+    const [editBody, setEditBody] = useState("");
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
     const { data: comments = [] } = useQuery({
@@ -103,11 +101,11 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
         mutationFn: () => createReviewComment(rseId, { body: newBody.trim(), visibility: newVisibility }),
         onSuccess: (res) => {
             invalidate();
-            setNewBody('');
-            setNewVisibility('private');
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setNewBody("");
+            setNewVisibility("private");
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
         },
-        onError: (err: Error) => setSnackbar({ open: true, message: err.message, severity: 'error' }),
+        onError: (err: Error) => setSnackbar({ open: true, message: err.message, severity: "error" }),
     });
 
     const updateMut = useMutation({
@@ -116,9 +114,9 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
         onSuccess: (res) => {
             invalidate();
             setEditingId(null);
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
         },
-        onError: (err: Error) => setSnackbar({ open: true, message: err.message, severity: 'error' }),
+        onError: (err: Error) => setSnackbar({ open: true, message: err.message, severity: "error" }),
     });
 
     const deleteMut = useMutation({
@@ -126,11 +124,11 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
         onSuccess: (res) => {
             invalidate();
             setConfirmDeleteId(null);
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
         },
         onError: (err: Error) => {
             setConfirmDeleteId(null);
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
         },
     });
 
@@ -149,8 +147,6 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
         />
     );
 
-    // Owner-editable scope select whose options depend on the note's author role
-    // ('to_oversight' shows only for supervision-authored notes).
     const visibilitySelect = (
         value: CommentVisibility,
         role: CommentAuthorRole,
@@ -161,7 +157,7 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
             onChange={(e) => onChange(e.target.value as CommentVisibility)}
             size="small"
             variant="outlined"
-            sx={{ fontSize: 11, height: 28, '& .MuiSelect-select': { py: 0.25, pl: 1 } }}
+            sx={{ fontSize: 11, height: 28, "& .MuiSelect-select": { py: 0.25, pl: 1 } }}
         >
             {VIS_OPTIONS[role].map((opt) => (
                 <MenuItem key={opt} value={opt} sx={{ fontSize: 12 }}>
@@ -177,23 +173,22 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                 anchor="right"
                 open={open}
                 onClose={onClose}
-                slotProps={{ paper: { sx: { width: { xs: '100%', sm: 480 } } } }}
+                slotProps={{ paper: { sx: { width: { xs: "100%", sm: 480 } } } }}
             >
-                <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', height: '100%' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                <Box sx={{ p: 2.5, display: "flex", flexDirection: "column", height: "100%" }}>
+                    <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
                         <Typography variant="h6" fontWeight={700} sx={{ flex: 1 }}>
-                            {getString('reviewComments')}
+                            {getString("reviewComments")}
                         </Typography>
                         <IconButton onClick={onClose} size="small">
                             <CloseIcon />
                         </IconButton>
                     </Box>
 
-                    {/* Notes list */}
-                    <Box sx={{ flex: 1, overflowY: 'auto', pr: 0.5 }}>
+                    <Box sx={{ flex: 1, overflowY: "auto", pr: 0.5 }}>
                         {comments.length === 0 ? (
                             <Typography color="text.secondary" variant="body2" sx={{ mt: 1 }}>
-                                {getString('reviewCommentNoneYet')}
+                                {getString("reviewCommentNoneYet")}
                             </Typography>
                         ) : (
                             comments.map((c) => {
@@ -202,25 +197,36 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                                 return (
                                     <Box
                                         key={c.id}
-                                        sx={{ mb: 1.5, p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}
+                                        sx={{
+                                            mb: 1.5,
+                                            p: 1.5,
+                                            border: "1px solid",
+                                            borderColor: "divider",
+                                            borderRadius: 1.5,
+                                        }}
                                     >
                                         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75 }}>
-                                            <EmployeeAvatar employeeId={c.author_id} name={c.author_name} scope="reviewComments" size={28} />
+                                            <EmployeeAvatar
+                                                employeeId={c.author_id}
+                                                name={c.author_name}
+                                                scope="reviewComments"
+                                                size={28}
+                                            />
                                             <Box sx={{ minWidth: 0, flex: 1 }}>
                                                 <Typography fontSize={13} fontWeight={700} noWrap>
                                                     {c.author_name}
                                                 </Typography>
                                                 <Typography fontSize={11} color="text.secondary">
                                                     {formatStamp(c.created_at)}
-                                                    {isEdited && ` · ${getString('reviewCommentEdited')}`}
+                                                    {isEdited && ` - ${getString("reviewCommentEdited")}`}
                                                 </Typography>
                                             </Box>
                                             <Chip
                                                 size="small"
                                                 label={getString(
-                                                    c.author_role === 'supervision'
-                                                        ? 'reviewCommentRoleSupervision'
-                                                        : 'reviewCommentRoleOversight',
+                                                    c.author_role === "supervision"
+                                                        ? "reviewCommentRoleSupervision"
+                                                        : "reviewCommentRoleOversight",
                                                 )}
                                                 sx={{ height: 20, fontSize: 10 }}
                                             />
@@ -239,28 +245,36 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                                                     autoFocus
                                                 />
                                                 <Stack direction="row" spacing={1} justifyContent="flex-end">
-                                                    <Button size="small" onClick={() => setEditingId(null)} sx={{ textTransform: 'none' }}>
-                                                        {getString('cancel')}
+                                                    <Button
+                                                        size="small"
+                                                        onClick={() => setEditingId(null)}
+                                                        sx={{ textTransform: "none" }}
+                                                    >
+                                                        {getString("cancel")}
                                                     </Button>
                                                     <Button
                                                         size="small"
                                                         variant="contained"
                                                         disabled={!editBody.trim() || updateMut.isPending}
-                                                        onClick={() => updateMut.mutate({ commentId: c.id, body: editBody.trim() })}
-                                                        sx={{ textTransform: 'none' }}
+                                                        onClick={() =>
+                                                            updateMut.mutate({ commentId: c.id, body: editBody.trim() })
+                                                        }
+                                                        sx={{ textTransform: "none" }}
                                                     >
-                                                        {getString('save')}
+                                                        {getString("save")}
                                                     </Button>
                                                 </Stack>
                                             </Stack>
                                         ) : (
-                                            <Typography fontSize={13} sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', mb: 0.75 }}>
+                                            <Typography
+                                                fontSize={13}
+                                                sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word", mb: 0.75 }}
+                                            >
                                                 {c.body}
                                             </Typography>
                                         )}
 
                                         <Stack direction="row" spacing={1} alignItems="center">
-                                            {/* Owner can flip the visibility scope any time the review is open. */}
                                             {isOwn && canComment
                                                 ? visibilitySelect(c.visibility, c.author_role, (v) =>
                                                       updateMut.mutate({ commentId: c.id, visibility: v }),
@@ -269,13 +283,16 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                                             <Box sx={{ flex: 1 }} />
                                             {isOwn && canComment && editingId !== c.id && (
                                                 <>
-                                                    <Tooltip title={getString('edit')}>
+                                                    <Tooltip title={getString("edit")}>
                                                         <IconButton size="small" onClick={() => startEdit(c)}>
                                                             <EditIcon sx={{ fontSize: 16 }} />
                                                         </IconButton>
                                                     </Tooltip>
-                                                    <Tooltip title={getString('delete')}>
-                                                        <IconButton size="small" onClick={() => setConfirmDeleteId(c.id)}>
+                                                    <Tooltip title={getString("delete")}>
+                                                        <IconButton
+                                                            size="small"
+                                                            onClick={() => setConfirmDeleteId(c.id)}
+                                                        >
                                                             <DeleteIcon sx={{ fontSize: 16 }} />
                                                         </IconButton>
                                                     </Tooltip>
@@ -288,7 +305,6 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                         )}
                     </Box>
 
-                    {/* Composer — only for an active reviewer on a still-open review. */}
                     {canComment && (
                         <>
                             <Divider sx={{ my: 1.5 }} />
@@ -296,7 +312,7 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                                 <TextField
                                     value={newBody}
                                     onChange={(e) => setNewBody(e.target.value)}
-                                    placeholder={getString('reviewCommentPlaceholder')}
+                                    placeholder={getString("reviewCommentPlaceholder")}
                                     multiline
                                     minRows={2}
                                     fullWidth
@@ -311,14 +327,14 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                                         variant="outlined"
                                         sx={{ fontSize: 12, minWidth: 120 }}
                                     >
-                                        {VIS_OPTIONS[myAuthorRole ?? 'oversight'].map((opt) => (
+                                        {VIS_OPTIONS[myAuthorRole ?? "oversight"].map((opt) => (
                                             <MenuItem key={opt} value={opt} sx={{ fontSize: 13 }}>
                                                 {getString(VIS_META[opt].labelKey)}
                                             </MenuItem>
                                         ))}
                                     </Select>
                                     <Tooltip title={getString(VIS_META[newVisibility].hintKey)}>
-                                        <Box sx={{ color: 'text.secondary', display: 'flex' }}>
+                                        <Box sx={{ color: "text.secondary", display: "flex" }}>
                                             <VisibilityIconFor v={newVisibility} />
                                         </Box>
                                     </Tooltip>
@@ -329,9 +345,9 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
                                         startIcon={<AddIcon />}
                                         disabled={!newBody.trim() || createMut.isPending}
                                         onClick={() => createMut.mutate()}
-                                        sx={{ textTransform: 'none', fontWeight: 600 }}
+                                        sx={{ textTransform: "none", fontWeight: 600 }}
                                     >
-                                        {getString('reviewCommentAdd')}
+                                        {getString("reviewCommentAdd")}
                                     </Button>
                                 </Stack>
                             </Stack>
@@ -342,7 +358,7 @@ export function ReviewCommentsDrawer({ open, onClose, rseId, canComment, myAutho
 
             <ConfirmDeleteDialog
                 open={confirmDeleteId != null}
-                message={getString('reviewCommentDeleteConfirm')}
+                message={getString("reviewCommentDeleteConfirm")}
                 isDeleting={deleteMut.isPending}
                 onConfirm={() => confirmDeleteId != null && deleteMut.mutate(confirmDeleteId)}
                 onClose={() => setConfirmDeleteId(null)}

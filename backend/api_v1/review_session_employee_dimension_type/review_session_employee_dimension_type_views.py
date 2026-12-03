@@ -27,8 +27,4 @@ async def get_review_session_employee_dimension_types(
         Depends(get_review_session_employee_dimension_type_service),
     ],
 ):
-    """The summary's two sides, in display order. Read-only and open to any
-    authenticated user: the people-review page needs these ids to send its
-    summary, and a plain employee reading their own review renders the section
-    headings from them."""
     return await service.get_all(sort={"sort_order": "asc"})

@@ -35,10 +35,7 @@ class TalentAuditDeleteError(DeleteError):
 
     def __init__(self, audit_id: int) -> None:
         self.template_vars = {"auditId": audit_id}
-        self.fallback = (
-            f"Talent audit with ID {audit_id} cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Talent audit with ID {audit_id} cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 
@@ -47,9 +44,7 @@ class TalentAuditCreateSuccess(CreateSuccess):
 
     def __init__(self, employee_id: int) -> None:
         self.template_vars = {"employeeId": employee_id}
-        self.fallback = (
-            f"Talent audit for employee ID {employee_id} successfully created"
-        )
+        self.fallback = f"Talent audit for employee ID {employee_id} successfully created"
         DomainSuccess.__init__(self, self.fallback)
 
 

@@ -34,9 +34,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.EMPLOYEE_EVENT_TYPE)],
 )
 async def get_employee_event_types(
-    service: Annotated[
-        EmployeeEventTypeService, Depends(get_employee_event_type_service)
-    ],
+    service: Annotated[EmployeeEventTypeService, Depends(get_employee_event_type_service)],
     name: str | None = None,
     sort: str | None = Query(
         None,
@@ -65,9 +63,7 @@ async def get_employee_event_type(
 )
 async def create_employee_event_type(
     type_in: EmployeeEventTypeCreate,
-    service: Annotated[
-        EmployeeEventTypeService, Depends(get_employee_event_type_service)
-    ],
+    service: Annotated[EmployeeEventTypeService, Depends(get_employee_event_type_service)],
 ):
     return await service.create_employee_event_type(type_in)
 
@@ -80,9 +76,7 @@ async def create_employee_event_type(
 async def update_employee_event_type(
     type_update: EmployeeEventTypeUpdate,
     record: EmployeeEventTypeSchema = Depends(employee_event_type_by_id),
-    service: Annotated[
-        EmployeeEventTypeService, Depends(get_employee_event_type_service)
-    ] = None,
+    service: Annotated[EmployeeEventTypeService, Depends(get_employee_event_type_service)] = None,
 ):
     return await service.update_employee_event_type(record.id, type_update)
 
@@ -94,8 +88,6 @@ async def update_employee_event_type(
 )
 async def delete_employee_event_type(
     employee_event_type_id: int,
-    service: Annotated[
-        EmployeeEventTypeService, Depends(get_employee_event_type_service)
-    ],
+    service: Annotated[EmployeeEventTypeService, Depends(get_employee_event_type_service)],
 ):
     await service.delete_employee_event_type(employee_event_type_id)

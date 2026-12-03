@@ -1,12 +1,9 @@
-// src/components/admin/users/employeeUserGroupApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/admin/employee_user_group_links`;
-
-// ── Types ──────────────────────────────────────────────────────────────────
 
 export interface GroupOfType {
     link_id: number;
@@ -37,8 +34,6 @@ export interface EmployeeUserGroupLinkCreate {
     user_group_id: number;
 }
 
-// ── Calls ──────────────────────────────────────────────────────────────────
-
 export const fetchEmployeesWithGroups = async (): Promise<EmployeeWithGroups[]> => {
     const res = await axiosInstance.get<EmployeeWithGroups[]>(`${BASE}/employees_with_groups`);
     return res.data ?? [];
@@ -51,7 +46,6 @@ export const createEmployeeUserGroupLink = async (
     return res.data;
 };
 
-// DELETE → 200, no meaningful body
 export const deleteEmployeeUserGroupLink = async (linkId: number): Promise<void> => {
     await axiosInstance.delete(`${BASE}/${linkId}`);
 };
@@ -61,12 +55,7 @@ export interface LinkDeletionPreview {
     hrm_scope_count: number;
 }
 
-// What removing this link will cascade-delete (HRM scopes), for reconfirmation.
-export const fetchLinkDeletionPreview = async (
-    linkId: number,
-): Promise<LinkDeletionPreview> => {
-    const res = await axiosInstance.get<LinkDeletionPreview>(
-        `${BASE}/${linkId}/deletion_preview`,
-    );
+export const fetchLinkDeletionPreview = async (linkId: number): Promise<LinkDeletionPreview> => {
+    const res = await axiosInstance.get<LinkDeletionPreview>(`${BASE}/${linkId}/deletion_preview`);
     return res.data;
 };

@@ -1,6 +1,6 @@
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from './recruitmentCandidateApi';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "./recruitmentCandidateApi";
 
 const BASE = `${BASE_URL}/recruitment_candidate_notes`;
 

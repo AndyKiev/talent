@@ -1,14 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     createRecruitmentTask,
     updateRecruitmentTask,
     changeRecruitmentTaskStatus,
     deleteRecruitmentTask,
-} from './recruitmentTaskApi';
-import { RECRUITMENT_TASKS_QK } from '../../../utils/queryKeys';
-import { useCrudMutations } from '../../../hooks/useCrudMutations';
+} from "./recruitmentTaskApi";
+import { RECRUITMENT_TASKS_QK } from "../../../utils/queryKeys";
+import { useCrudMutations } from "../../../hooks/useCrudMutations";
 
-type Snackbar = { open: boolean; message: string; severity: 'success' | 'error' };
+type Snackbar = { open: boolean; message: string; severity: "success" | "error" };
 
 interface Props {
     setSnackbar: (s: Snackbar) => void;
@@ -32,10 +32,9 @@ export function useRecruitmentTaskMutations({ setSnackbar, onCreateSuccess }: Pr
         mutationFn: changeRecruitmentTaskStatus,
         onSuccess: async (res) => {
             await invalidate();
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
         },
-        onError: (err: Error) =>
-            setSnackbar({ open: true, message: err.message, severity: 'error' }),
+        onError: (err: Error) => setSnackbar({ open: true, message: err.message, severity: "error" }),
     });
 
     return { createMutation, updateMutation, statusMutation, deleteMutation };

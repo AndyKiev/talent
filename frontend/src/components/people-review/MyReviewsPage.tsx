@@ -1,39 +1,37 @@
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import {
-    Alert,
-    Box,
-    Button,
-    CircularProgress,
-    Paper,
-} from '@mui/material';
-import EditNoteIcon from '@mui/icons-material/EditNote';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import AppShell from '../layout/AppShell.tsx';
-import { PageContainer } from '../layout/PageContainer';
-import { fetchMyReviews, type ReviewSessionEmployeeList } from './peopleReviewApi';
-import { useDataGridLocale } from '../../hooks/useDataGridLocale';
-import useString from '../../hooks/useString';
-import cfl from '../../utils/helpers.ts';
-import { PageBreadcrumbs } from '../ui/PageBreadcrumbs';
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { Alert, Box, Button, CircularProgress, Paper } from "@mui/material";
+import EditNoteIcon from "@mui/icons-material/EditNote";
+import { DataGrid, type GridColDef } from "@mui/x-data-grid";
+import AppShell from "../layout/AppShell.tsx";
+import { PageContainer } from "../layout/PageContainer";
+import { fetchMyReviews, type ReviewSessionEmployeeList } from "./peopleReviewApi";
+import { useDataGridLocale } from "../../hooks/useDataGridLocale";
+import useString from "../../hooks/useString";
+import cfl from "../../utils/helpers.ts";
+import { PageBreadcrumbs } from "../ui/PageBreadcrumbs";
 
 export function MyReviewsPage() {
     const navigate = useNavigate();
     const localeText = useDataGridLocale();
     const getString = useString();
 
-    const { data: rows = [], isLoading, error } = useQuery({
-        queryKey: ['my_reviews'],
+    const {
+        data: rows = [],
+        isLoading,
+        error,
+    } = useQuery({
+        queryKey: ["my_reviews"],
         queryFn: fetchMyReviews,
         staleTime: 30 * 1000,
     });
 
     const columns: GridColDef<ReviewSessionEmployeeList>[] = [
-        { field: 'employee_name', headerName: getString('employee'), flex: 1 },
-        { field: 'status', headerName: getString('status'), width: 120 },
+        { field: "employee_name", headerName: getString("employee"), flex: 1 },
+        { field: "status", headerName: getString("status"), width: 120 },
         {
-            field: 'actions',
-            headerName: '',
+            field: "actions",
+            headerName: "",
             width: 160,
             sortable: false,
             renderCell: (params) => (
@@ -43,7 +41,7 @@ export function MyReviewsPage() {
                     startIcon={<EditNoteIcon />}
                     onClick={() =>
                         navigate({
-                            to: '/people_review/$sessionId/employee/$employeeId',
+                            to: "/people_review/$sessionId/employee/$employeeId",
                             params: {
                                 sessionId: String(params.row.session_id),
                                 employeeId: String(params.row.employee_id),
@@ -51,7 +49,7 @@ export function MyReviewsPage() {
                         })
                     }
                 >
-                    {getString('fillEvaluation')}
+                    {getString("fillEvaluation")}
                 </Button>
             ),
         },
@@ -62,30 +60,26 @@ export function MyReviewsPage() {
             <PageContainer>
                 <PageBreadcrumbs
                     items={[
-                        { to: '/', label: cfl(getString('home') || 'Home') },
-                        { to: '/people_review', label: cfl(getString('peopleReview') || 'People Review') },
-                        { label: getString('myPeopleReviews') },
+                        { to: "/", label: cfl(getString("home") || "Home") },
+                        { to: "/people_review", label: cfl(getString("peopleReview") || "People Review") },
+                        { label: getString("myPeopleReviews") },
                     ]}
                 />
 
                 {isLoading && (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                    <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
                         <CircularProgress />
                     </Box>
                 )}
 
-                {!isLoading && error && (
-                    <Alert severity="error">{(error as Error).message}</Alert>
-                )}
+                {!isLoading && error && <Alert severity="error">{(error as Error).message}</Alert>}
 
                 {!isLoading && !error && rows.length === 0 && (
-                    <Alert severity="info">
-                        {getString('noOpenReviews')}
-                    </Alert>
+                    <Alert severity="info">{getString("noOpenReviews")}</Alert>
                 )}
 
                 {!isLoading && !error && rows.length > 0 && (
-                    <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                    <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                         <DataGrid
                             rows={rows}
                             columns={columns}

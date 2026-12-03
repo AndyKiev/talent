@@ -1,7 +1,6 @@
-// src/components/developer/ad_check/adCheckApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-import type { AdCheckVerdict } from './adCheckVerdict';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
+import type { AdCheckVerdict } from "./adCheckVerdict";
 
 const BASE = `${BASE_URL}/ad_check`;
 
@@ -11,7 +10,6 @@ export interface AdCheckAvailability {
 
 export interface AdCheckRequest {
     code: string;
-    /** The caller's own directory password - sent once, never stored. */
     password: string;
 }
 
@@ -38,17 +36,14 @@ export interface AdCheckReport {
     last_logon: string | null;
     employee_exists: boolean;
     employee_is_active: boolean | null;
-    /** No exact row: employee codes that look like it (stray space, other case, Cyrillic). */
     similar_employee_codes: string[];
 }
 
-// False on a machine that runs on the dev bypass (no directory to ask).
 export const fetchAdCheckAvailability = async (): Promise<AdCheckAvailability> => {
     const { data } = await axiosInstance.get<AdCheckAvailability>(`${BASE}/availability`);
     return data;
 };
 
-// POST on purpose: the password travels in the body, never in a URL.
 export const checkAdAccount = async (payload: AdCheckRequest): Promise<AdCheckReport> => {
     const { data } = await axiosInstance.post<AdCheckReport>(BASE, payload);
     return data;

@@ -1,21 +1,8 @@
-// src/components/admin/department_types/organigram/useOrganigramJobs.tsx
-//
-// The JOBS layer of an organigram (department TYPES or department instances —
-// generic over the drawn node; `typeIdOf` says which type a card stands for,
-// since job links always live on the type), kept out of the page:
-// job data (all jobs + all department-type ↔ job links, one request each),
-// which job boxes are open, the jobs panel (items, where each job is drawn,
-// find-next), the JOBS-mode drag (state, Unlink bay, corner hint) and the
-// confirm dialog with its add / move / unlink mutations.
-//
-// Moving a job between types = create the new link, then delete the old one
-// (the API cannot re-point a link) — the dialog warns about the plan rows
-// that deletion cascades.
-import { useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { fetchJobs, type Job } from '../../jobs/jobApi';
-import { fetchDepartmentTypeJobLinks, type DepartmentTypeJobLink } from '../departmentTypeJobLinkApi';
-import { useDepartmentTypeJobLinkMutations } from '../useDepartmentTypeJobLinkMutations';
+import { useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchJobs, type Job } from "../../jobs/jobApi";
+import { fetchDepartmentTypeJobLinks, type DepartmentTypeJobLink } from "../departmentTypeJobLinkApi";
+import { useDepartmentTypeJobLinkMutations } from "../useDepartmentTypeJobLinkMutations";
 import {
     startJobDrag,
     type DropAction,
@@ -23,18 +10,17 @@ import {
     type JobCtx,
     type JobDragSource,
     type JobDropTarget,
-} from './organigramDrag';
-import type { FindState, PaletteItem } from './OrganigramPalette';
-import { OrganigramDragHint, OrganigramUnlinkBay } from './OrganigramDragOverlays';
-import { DepartmentTypeJobLinkDropDialog } from './DepartmentTypeJobLinkDropDialog';
-import { DEPARTMENT_TYPE_JOB_LINKS_QK, JOB_QK } from '../../../../utils/queryKeys';
-import type { GetStringFn } from '../../../../types/getStringFn';
+} from "./organigramDrag";
+import type { FindState, PaletteItem } from "./OrganigramPalette";
+import { OrganigramDragHint, OrganigramUnlinkBay } from "./OrganigramDragOverlays";
+import { DepartmentTypeJobLinkDropDialog } from "./DepartmentTypeJobLinkDropDialog";
+import { DEPARTMENT_TYPE_JOB_LINKS_QK, JOB_QK } from "../../../../utils/queryKeys";
+import type { GetStringFn } from "../../../../types/getStringFn";
 
-type Snackbar = { open: boolean; message: string; severity: 'success' | 'error' };
+type Snackbar = { open: boolean; message: string; severity: "success" | "error" };
 
 type PendingJobAction =
-    | { kind: DropAction; src: JobDragSource; to: JobDropTarget }
-    | { kind: 'unlink'; src: JobDragSource };
+    { kind: DropAction; src: JobDragSource; to: JobDropTarget } | { kind: "unlink"; src: JobDragSource };
 
 interface OrgNode<N> {
     key: string;
@@ -42,16 +28,11 @@ interface OrgNode<N> {
 }
 
 interface Args<N extends OrgNode<N>> {
-    /** JOBS mode active (drag on). */
     active: boolean;
     hideInactive: boolean;
-    /** Top nodes of the drawn tree (focus or roots). */
     tops: N[];
-    /** The department type a drawn card stands for (its job links). */
     typeIdOf: (node: N) => number;
     typeName: (id: number) => string;
-    /** Extra line in the confirm dialog for a change to this type's links
-     *  (the department organigram: how many departments it affects). */
     scopeNote?: (typeId: number) => string | null;
     getString: GetStringFn;
     setSnackbar: (s: Snackbar) => void;
@@ -69,9 +50,6 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
 }: Args<N>) {
     const [openKeys, setOpenKeys] = useState<Set<string>>(() => new Set());
 
-    // Neither request blocks the tree: the link rows (job counts on the cards)
-    // load in the background, and the heavy jobs list (/jobs ≈ 3 s) only once
-    // it is needed — JOBS mode or a job box opened.
     const linksQuery = useQuery({
         queryKey: DEPARTMENT_TYPE_JOB_LINKS_QK,
         queryFn: () => fetchDepartmentTypeJobLinks(),
@@ -89,7 +67,6 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
 
     const { createLinkMutation, deleteLinkMutation } = useDepartmentTypeJobLinkMutations({ setSnackbar });
 
-    // ── Derived job data ─────────────────────────────────────────────────
     const { jobById, allPairs, linksByType, usedJobIds } = useMemo(() => {
         const jobs = jobsQuery.data ?? [];
         const links = linksQuery.data ?? [];
@@ -101,18 +78,16 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
             pairs.add(`${l.department_type_id}:${l.job_id}`);
             used.add(l.job_id);
             const job = byId.get(l.job_id);
-            // Before the jobs list arrives only the link's own flag is known.
             if (hideInactive && (!l.is_active || (job != null && !job.is_active))) continue;
             const list = byType.get(l.department_type_id);
             if (list) list.push(l);
             else byType.set(l.department_type_id, [l]);
         }
-        const nameOf = (id: number) => byId.get(id)?.name ?? '';
+        const nameOf = (id: number) => byId.get(id)?.name ?? "";
         for (const list of byType.values()) list.sort((a, b) => nameOf(a.job_id).localeCompare(nameOf(b.job_id)));
         return { jobById: byId, allPairs: pairs, linksByType: byType, usedJobIds: used };
     }, [jobsQuery.data, linksQuery.data, hideInactive]);
 
-    // job id -> drawn cards whose type carries it (tree order).
     const occurrences = useMemo(() => {
         const map = new Map<number, string[]>();
         const walk = (n: N) => {
@@ -143,7 +118,6 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
         const n = keys.length;
         const index = find?.id === jobId ? (find.index + step + n) % n : step === 1 ? 0 : n - 1;
         setFind({ id: jobId, index });
-        // Open the found card's job box so the highlighted row is visible.
         setOpenKeys((prev) => (prev.has(keys[index]) ? prev : new Set(prev).add(keys[index])));
     };
 
@@ -177,24 +151,22 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
         },
     };
 
-    // ── Confirm + mutations ─────────────────────────────────────────────
     const close = () => setPending(null);
     const confirm = () => {
         if (!pending) return;
         const { src } = pending;
-        if (pending.kind === 'add') {
-            createLinkMutation.mutate(
-                { department_type_id: pending.to.id, job_id: src.job.id },
-                { onSettled: close },
-            );
-        } else if (pending.kind === 'move' && src.link) {
+        if (pending.kind === "add") {
+            createLinkMutation.mutate({ department_type_id: pending.to.id, job_id: src.job.id }, { onSettled: close });
+        } else if (pending.kind === "move" && src.link) {
             const old = src.link;
             createLinkMutation
                 .mutateAsync({ department_type_id: pending.to.id, job_id: src.job.id })
-                .then(() => deleteLinkMutation.mutateAsync({ linkId: old.id, departmentTypeId: old.department_type_id }))
+                .then(() =>
+                    deleteLinkMutation.mutateAsync({ linkId: old.id, departmentTypeId: old.department_type_id }),
+                )
                 .catch(() => undefined) // each mutation already shows its own error snackbar
                 .finally(close);
-        } else if (pending.kind === 'unlink' && src.link) {
+        } else if (pending.kind === "unlink" && src.link) {
             deleteLinkMutation.mutate(
                 { linkId: src.link.id, departmentTypeId: src.link.department_type_id },
                 { onSettled: close },
@@ -203,52 +175,51 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
     };
 
     const dialogText = (): { title: string; message: string } => {
-        if (!pending) return { title: '', message: '' };
+        if (!pending) return { title: "", message: "" };
         const job = pending.src.job.name;
-        const from = pending.src.link ? typeName(pending.src.link.department_type_id) : '';
-        if (pending.kind === 'unlink')
+        const from = pending.src.link ? typeName(pending.src.link.department_type_id) : "";
+        if (pending.kind === "unlink")
             return {
-                title: getString('deptTypeOrgJobUnlinkTitle'),
-                message: getString('deptTypeOrgJobUnlinkMsg', { job, from }),
+                title: getString("deptTypeOrgJobUnlinkTitle"),
+                message: getString("deptTypeOrgJobUnlinkMsg", { job, from }),
             };
         const to = pending.to.name;
-        return pending.kind === 'move'
+        return pending.kind === "move"
             ? {
-                  title: getString('deptTypeOrgJobMoveTitle'),
-                  message: getString('deptTypeOrgJobMoveMsg', { job, from, to }),
+                  title: getString("deptTypeOrgJobMoveTitle"),
+                  message: getString("deptTypeOrgJobMoveMsg", { job, from, to }),
               }
             : {
-                  title: getString('deptTypeOrgJobAddTitle'),
-                  message: getString('deptTypeOrgJobAddMsg', { job, to }),
+                  title: getString("deptTypeOrgJobAddTitle"),
+                  message: getString("deptTypeOrgJobAddMsg", { job, to }),
               };
     };
     const { title, message } = dialogText();
-    // Every type whose links the pending action changes.
     const touchedTypes = !pending
         ? []
-        : pending.kind === 'unlink'
+        : pending.kind === "unlink"
           ? [pending.src.link?.department_type_id]
-          : [pending.to.id, pending.kind === 'move' ? pending.src.link?.department_type_id : undefined];
+          : [pending.to.id, pending.kind === "move" ? pending.src.link?.department_type_id : undefined];
     const note = scopeNote
         ? touchedTypes
               .filter((id): id is number => id != null)
               .map(scopeNote)
               .filter((t): t is string => !!t)
-              .join(' ')
-        : '';
+              .join(" ")
+        : "";
 
     const overlays: ReactNode = (
         <>
             {active && dragging?.link && (
                 <OrganigramUnlinkBay
-                    label={getString('deptTypeOrgUnlinkBay', { from: typeName(dragging.link.department_type_id) })}
+                    label={getString("deptTypeOrgUnlinkBay", { from: typeName(dragging.link.department_type_id) })}
                     hovered={unlinkHovered}
                     onHover={(h) => {
                         setUnlinkHovered(h);
                         if (h) setHover(null);
                     }}
                     onDrop={() => {
-                        setPending({ kind: 'unlink', src: dragging });
+                        setPending({ kind: "unlink", src: dragging });
                         resetDrag();
                     }}
                 />
@@ -258,16 +229,16 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
                     title={dragging.job.name}
                     action={
                         unlinkHovered
-                            ? getString('deptTypeOrgActionUnlink')
+                            ? getString("deptTypeOrgActionUnlink")
                             : hover
-                              ? getString(hover.action === 'add' ? 'deptTypeOrgJobActionAdd' : 'deptTypeOrgActionMove')
+                              ? getString(hover.action === "add" ? "deptTypeOrgJobActionAdd" : "deptTypeOrgActionMove")
                               : null
                     }
-                    actionColor={unlinkHovered ? 'warning' : 'success'}
+                    actionColor={unlinkHovered ? "warning" : "success"}
                     text={
                         hover
                             ? hover.type.name
-                            : getString(dragging.link ? 'deptTypeOrgJobDropHintIdle' : 'deptTypeOrgJobDropHintIdleNew')
+                            : getString(dragging.link ? "deptTypeOrgJobDropHintIdle" : "deptTypeOrgJobDropHintIdleNew")
                     }
                     muted={!hover}
                 />
@@ -277,7 +248,7 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
                 title={title}
                 message={message}
                 note={note || null}
-                deletedLinkId={pending && pending.kind !== 'add' ? (pending.src.link?.id ?? null) : null}
+                deletedLinkId={pending && pending.kind !== "add" ? (pending.src.link?.id ?? null) : null}
                 isPending={createLinkMutation.isPending || deleteLinkMutation.isPending}
                 onConfirm={confirm}
                 onClose={close}
@@ -300,7 +271,6 @@ export function useOrganigramJobs<N extends OrgNode<N>>({
             if (job) startJobDrag(e, { job, link: null }, setDragging);
         },
         overlays,
-        /** Jobs list still loading (JOBS mode / an open box are waiting). */
         jobsLoading: jobsQuery.isFetching && !jobsQuery.data,
         error: jobsQuery.error ?? linksQuery.error,
     };

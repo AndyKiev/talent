@@ -1,11 +1,3 @@
-"""
-Insert review-session filter setting translations directly into the DB
-(msg_key + msg tables). No HTTP, no permissions needed.
-
-    python backend/seeds/seed_review_session_filter_translations.py
-
-Insert-only — never overwrites existing keys. lang_id 2 = English, 3 = Ukrainian.
-"""
 import asyncio
 import sys
 from pathlib import Path
@@ -20,12 +12,11 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# (name, eng_value, ukr_value)
 TRANSLATIONS: list[tuple[str, str, str]] = [
     (
         "settingReviewSessionFilterJobCategories",
-        "Review session — job categories filter",
-        "Сесія оцінювання — фільтр за категоріями посад",
+        "Review session - job categories filter",
+        "Сесія оцінювання - фільтр за категоріями посад",
     ),
     (
         "settingReviewSessionFilterJobCategoriesDesc",
@@ -38,15 +29,13 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "settingReviewSessionFilterEmployeeStatuses",
-        "Review session — employee statuses filter",
-        "Сесія оцінювання — фільтр за статусами працівників",
+        "Review session - employee statuses filter",
+        "Сесія оцінювання - фільтр за статусами працівників",
     ),
     (
         "settingReviewSessionFilterEmployeeStatusesDesc",
-        "Only employees with one of the selected statuses are added to a newly opened "
-        "session. Default: working.",
-        "До новоствореної сесії додаються лише працівники з одним із обраних статусів. "
-        "За замовчуванням: working.",
+        "Only employees with one of the selected statuses are added to a newly opened session. Default: working.",
+        "До новоствореної сесії додаються лише працівники з одним із обраних статусів. За замовчуванням: working.",
     ),
 ]
 
@@ -85,7 +74,7 @@ async def seed_translations():
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted")
         if new_keys == 0 and new_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

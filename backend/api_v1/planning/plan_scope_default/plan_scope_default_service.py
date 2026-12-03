@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,10 +48,7 @@ class PlanScopeDefaultService(BaseService):
         records = await self.get_all(sort="id")
         return [PlanScopeDefaultSchema.model_validate(r) for r in records]
 
-    async def create_plan_scope_default(
-        self, data: PlanScopeDefaultCreate
-    ) -> MutationResponse[PlanScopeDefaultSchema]:
-        # Composite uniqueness (job_group_id + talent_status_id, NULL allowed)
+    async def create_plan_scope_default(self, data: PlanScopeDefaultCreate) -> MutationResponse[PlanScopeDefaultSchema]:
         existing = await self.repository.get_all(
             filters={
                 "job_group_id": data.job_group_id,
@@ -66,9 +62,7 @@ class PlanScopeDefaultService(BaseService):
         try:
             record = await self.create(data)
             schema = PlanScopeDefaultSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                PlanScopeDefaultCreateSuccess(_scope_label(schema))
-            )
+            detail = await self._resolve_domain_success(PlanScopeDefaultCreateSuccess(_scope_label(schema)))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(

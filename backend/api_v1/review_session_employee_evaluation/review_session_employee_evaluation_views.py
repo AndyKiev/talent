@@ -34,9 +34,7 @@ async def get_evaluations(
     ],
     review_session_employee_id: int = Query(...),
 ):
-    return await service.get_evaluations(
-        review_session_employee_id=review_session_employee_id
-    )
+    return await service.get_evaluations(review_session_employee_id=review_session_employee_id)
 
 
 @router.patch(

@@ -33,9 +33,7 @@ router = APIRouter(
 )
 async def get_job_groups(
     service: Annotated[JobGroupService, Depends(get_job_group_service)],
-    job_group_type_id: int | None = Query(
-        None, description="Filter job groups by job group type ID"
-    ),
+    job_group_type_id: int | None = Query(None, description="Filter job groups by job group type ID"),
 ):
     return await service.get_job_groups(job_group_type_id=job_group_type_id)
 

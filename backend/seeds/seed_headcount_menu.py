@@ -1,18 +1,3 @@
-"""
-Seed the 'employees' sub-menu children. With children present, 'employees'
-renders as a dropdown (parents with children never navigate in AppShell), so
-the employees LIST page moves to its own child row:
-
-  employees
-  ├── employees_list    /employees                    (all groups — mirrors parent)
-  ├── talent_employees  /employees/talent_employees   (dev / admin / HRS / HRM only)
-  └── headcount_plan    /employees/headcount_plan     (dev / admin / HRS / HRM only)
-
-When the headcount_plan_enabled setting is OFF, MenuService.get_my_menus drops
-headcount_plan; employees_list is dropped whenever it has no other visible
-sibling, so 'employees' then behaves as a plain item. Idempotent.
-"""
-
 import sys
 from pathlib import Path
 
@@ -56,9 +41,6 @@ CHILD_MENUS = [
         "key": "headcount_plan",
         "label_key": "headcountPlan",
         "path": "/employees/headcount_plan",
-        # NOT "insights" — that belongs to the top-level Planning menu, and two
-        # menu items rendering the same glyph are indistinguishable in the bar.
-        # Headcount planning is about how MANY people a unit should have.
         "icon": "headcount",
         "sort_order": 20,
         "visible_to_all_groups": False,
@@ -71,7 +53,7 @@ async def seed_headcount_menu():
     async with db_helper.session_factory() as session:
         parent = await session.scalar(select(Menu).where(Menu.key == "employees"))
         if parent is None:
-            print("Menu 'employees' not found — run the menus seed first. Aborting.")
+            print("Menu 'employees' not found - run the menus seed first. Aborting.")
             return
 
         group_id_by_name = {
@@ -111,16 +93,14 @@ async def seed_headcount_menu():
                 row
                 for row in (
                     await session.execute(
-                        select(MenuUserGroupLink.user_group_id).where(
-                            MenuUserGroupLink.menu_id == menu.id
-                        )
+                        select(MenuUserGroupLink.user_group_id).where(MenuUserGroupLink.menu_id == menu.id)
                     )
                 ).scalars()
             }
             for name in item["group_names"]:
                 gid = group_id_by_name.get(name)
                 if gid is None:
-                    print(f"User group '{name}' not found — skipped for {item['key']}.")
+                    print(f"User group '{name}' not found - skipped for {item['key']}.")
                     continue
                 if gid in existing_group_ids:
                     continue

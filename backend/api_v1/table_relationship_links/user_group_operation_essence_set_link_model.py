@@ -1,18 +1,3 @@
-# backend/api_v1/table_relationship_links/user_group_operation_essence_set_link_model.py
-#
-# Grants a UserGroup a specific set-grain permission (OperationEssenceSetLink).
-#
-# Relation chain for enforcement (set-grain):
-#   Employee
-#     → EmployeeUserGroupLink
-#       → UserGroup  (where user_group_type.name == 'authorisation')
-#         → UserGroupOperationEssenceSetLink
-#           → OperationEssenceSetLink
-#               → Operation (name='delete') + EssenceSet ({talent_period, talent_status})
-#
-# Set-grain sibling of UserGroupOperationEssenceLink. Both coexist during
-# transition; this one is populated by the backfill and by all new writes.
-#
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, UniqueConstraint
@@ -29,11 +14,6 @@ if TYPE_CHECKING:
 
 
 class UserGroupOperationEssenceSetLink(IntIdPkMixin, Base):
-    """
-    Many-to-many between UserGroup and OperationEssenceSetLink.
-    One row = "this group holds this (verb, set-of-essences) permission".
-    """
-
     __table_args__ = (
         UniqueConstraint(
             "user_group_id",
@@ -51,7 +31,6 @@ class UserGroupOperationEssenceSetLink(IntIdPkMixin, Base):
         nullable=False,
     )
 
-    # ── Relationships ─────────────────────────────────────────────────────────
     user_group: Mapped["UserGroup"] = relationship(
         back_populates="operation_essence_set_links",
         lazy="selectin",

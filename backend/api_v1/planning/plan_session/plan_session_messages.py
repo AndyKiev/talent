@@ -31,21 +31,15 @@ class PlanSessionNameTaken(AlreadyExistsError):
 
 
 class PlanSessionPeriodOverlap(DomainError):
-    """New/updated date range overlaps an existing session."""
-
     message_key = "planSessionPeriodOverlap"
 
     def __init__(self, conflict_name: str) -> None:
         self.template_vars = {"conflictName": conflict_name}
-        self.fallback = (
-            f"The selected period overlaps with existing session '{conflict_name}'"
-        )
+        self.fallback = f"The selected period overlaps with existing session '{conflict_name}'"
         super().__init__(self.fallback)
 
 
 class PlanSessionPendingExists(DomainError):
-    """Only one pending session is allowed at a time."""
-
     message_key = "planSessionPendingExists"
 
     def __init__(self) -> None:
@@ -55,8 +49,6 @@ class PlanSessionPendingExists(DomainError):
 
 
 class PlanSessionActiveLimit(DomainError):
-    """No more than two active (pending + open) sessions at a time."""
-
     message_key = "planSessionActiveLimit"
 
     def __init__(self) -> None:
@@ -66,21 +58,15 @@ class PlanSessionActiveLimit(DomainError):
 
 
 class PlanSessionRevertBlocked(DomainError):
-    """Reverting to 'open' would exceed the active-session limit."""
-
     message_key = "planSessionRevertBlocked"
 
     def __init__(self) -> None:
         self.template_vars = {}
-        self.fallback = (
-            "Cannot revert: this would exceed the maximum of two active sessions."
-        )
+        self.fallback = "Cannot revert: this would exceed the maximum of two active sessions."
         super().__init__(self.fallback)
 
 
 class PlanSessionNotClosed(DomainError):
-    """Revert is only valid on a closed session."""
-
     message_key = "planSessionNotClosed"
 
     def __init__(self, name: str) -> None:
@@ -90,8 +76,6 @@ class PlanSessionNotClosed(DomainError):
 
 
 class PlanSessionNoMatchingScopes(DomainError):
-    """No department/job-group combination matched, so no plan rows would exist."""
-
     message_key = "planSessionNoMatchingScopes"
 
     def __init__(self, detail: str | None = None) -> None:
@@ -111,44 +95,31 @@ class PlanSessionDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Plan session '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Plan session '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 
 class PlanSessionResyncNotOpen(DomainError):
-    """Re-sync is only allowed while the session is open."""
-
     message_key = "planSessionResyncNotOpen"
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Session '{name}' must be open to re-sync. Open or revert it first."
-        )
+        self.fallback = f"Session '{name}' must be open to re-sync. Open or revert it first."
         super().__init__(self.fallback)
 
 
 class PlanSessionCategoryOverlap(DomainError):
-    """A department category already belongs to another session whose date
-    range overlaps this one."""
-
     message_key = "planSessionCategoryOverlap"
 
     def __init__(self, category_name: str, session_name: str) -> None:
         self.template_vars = {"category": category_name, "session": session_name}
         self.fallback = (
-            f"Category '{category_name}' is already planned in session "
-            f"'{session_name}' for an overlapping period."
+            f"Category '{category_name}' is already planned in session '{session_name}' for an overlapping period."
         )
         super().__init__(self.fallback)
 
 
 class PlanSessionInvalidRange(DomainError):
-    """End date precedes start date."""
-
     message_key = "planSessionInvalidRange"
 
     def __init__(self, name: str) -> None:
@@ -214,9 +185,7 @@ class PlanSessionRevertSuccess(DomainSuccess):
 class PlanSessionResyncSuccess(DomainSuccess):
     message_key = "planSessionResyncSuccess"
 
-    def __init__(
-        self, name: str, added: int, reactivated: int, deactivated: int
-    ) -> None:
+    def __init__(self, name: str, added: int, reactivated: int, deactivated: int) -> None:
         self.template_vars = {
             "name": name,
             "added": added,
@@ -224,7 +193,6 @@ class PlanSessionResyncSuccess(DomainSuccess):
             "deactivated": deactivated,
         }
         self.fallback = (
-            f"Session '{name}' re-synced: {added} added, "
-            f"{reactivated} reactivated, {deactivated} deactivated"
+            f"Session '{name}' re-synced: {added} added, {reactivated} reactivated, {deactivated} deactivated"
         )
         DomainSuccess.__init__(self, self.fallback)

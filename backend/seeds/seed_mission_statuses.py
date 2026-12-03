@@ -1,15 +1,3 @@
-# backend/seeds/seed_mission_statuses.py
-#
-# Seeds the three development-mission statuses.
-#
-# These rows are NOT optional reference data: employee_mission_service resolves
-# them BY KEY every time it re-derives a mission's status, and refuses to write
-# when a key is missing. The table is a normal lookup essence only so the
-# DISPLAYED name stays translatable and orderable — the keys themselves are part
-# of the code contract, so do not rename them.
-#
-# Idempotent: existing keys are left alone.
-#
 import asyncio
 import sys
 from pathlib import Path
@@ -37,19 +25,13 @@ STATUSES = [
 
 async def main() -> None:
     async with db_helper.session_factory() as session:
-        existing = {
-            k for (k,) in await session.execute(select(EmployeeMissionStatus.key))
-        }
+        existing = {k for (k,) in await session.execute(select(EmployeeMissionStatus.key))}
         added = 0
         for key, description, sort_order in STATUSES:
             if key in existing:
                 print(f"  mission status '{key}' already seeded, skipping.")
                 continue
-            session.add(
-                EmployeeMissionStatus(
-                    key=key, description=description, sort_order=sort_order
-                )
-            )
+            session.add(EmployeeMissionStatus(key=key, description=description, sort_order=sort_order))
             added += 1
             print(f"  seeded mission status '{key}'")
         await session.commit()

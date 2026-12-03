@@ -34,7 +34,6 @@ class ReviewSession(IntIdPkMixin, TimestampMixin, Base):
 
     @property
     def status(self) -> str:
-        """Backward-compatible accessor that returns the status key string."""
         return self.status_rel.key if self.status_rel else "pending"
 
     employees: Mapped[list["ReviewSessionEmployee"]] = relationship(

@@ -36,10 +36,6 @@ class HrmScopeService(BaseService):
     ):
         super().__init__(repository, user=user, session=session)
 
-    # ------------------------------------------------------------------
-    # Read
-    # ------------------------------------------------------------------
-
     async def get_by_id(self, scope_id: int) -> HrmScopeSchema:
         record = await self.repository.get_by_id_with_rels(scope_id)
         if not record:
@@ -69,17 +65,10 @@ class HrmScopeService(BaseService):
             )
         return rows
 
-    # ------------------------------------------------------------------
-    # Write
-    # ------------------------------------------------------------------
-
-    async def create_scope(
-        self, scope_in: HrmScopeCreate
-    ) -> MutationResponse[HrmScopeSchema]:
+    async def create_scope(self, scope_in: HrmScopeCreate) -> MutationResponse[HrmScopeSchema]:
         if scope_in.start_date > scope_in.end_date:
             raise await self._resolve_domain_error(HrmScopeStartAfterEnd())
 
-        # Resolves the employee AND their HRM-group link row (the lifecycle owner).
         _, link = await self._get_hrm_employee_or_raise(scope_in.employee_id)
 
         internal = HrmScopeCreateInternal(
@@ -88,7 +77,6 @@ class HrmScopeService(BaseService):
             start_date=scope_in.start_date,
             end_date=scope_in.end_date,
             employee_user_group_link_id=link.id,
-            # New scope = lowest priority (appended after the existing ones).
             sort_order=await self.repository.count_by_employee(scope_in.employee_id),
         )
         created = await self.create(internal)
@@ -99,9 +87,7 @@ class HrmScopeService(BaseService):
         )
         return MutationResponse(detail=detail, data=schema)
 
-    async def update_scope(
-        self, scope_id: int, scope_in: HrmScopeUpdate
-    ) -> MutationResponse[HrmScopeSchema]:
+    async def update_scope(self, scope_id: int, scope_in: HrmScopeUpdate) -> MutationResponse[HrmScopeSchema]:
         record = await self.repository.get_by_id_with_rels(scope_id)
         if not record:
             raise await self._resolve_domain_error(HrmScopeNotFound(scope_id))
@@ -111,7 +97,6 @@ class HrmScopeService(BaseService):
         if new_start > new_end:
             raise await self._resolve_domain_error(HrmScopeStartAfterEnd())
 
-        # BaseService.update takes the ORM instance (already loaded above).
         updated = await self.update(record, scope_in)
         record = await self.repository.get_by_id_with_rels(updated.id)
         schema = self._to_schema(record)
@@ -124,19 +109,13 @@ class HrmScopeService(BaseService):
         record = await self.repository.get_by_id_with_rels(scope_id)
         if not record:
             raise await self._resolve_domain_error(HrmScopeNotFound(scope_id))
-        name = (
-            record.department.name if record.department else str(record.department_id)
-        )
+        name = record.department.name if record.department else str(record.department_id)
         await self.delete_by_id(
             scope_id,
             name=name,
             delete_error_exc=HrmScopeDeleteError,
             delete_success_exc=HrmScopeDeleteSuccess,
         )
-
-    # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _is_active(start: date, end: date) -> bool:
@@ -156,8 +135,6 @@ class HrmScopeService(BaseService):
         return schema
 
     async def _get_hrm_employee_or_raise(self, employee_id: int):
-        """Return (employee, hrm_link) or raise. hrm_link is the
-        EmployeeUserGroupLink row whose user_group is the HRM group."""
         from sqlalchemy import select
         from sqlalchemy.orm import selectinload
 
@@ -169,22 +146,14 @@ class HrmScopeService(BaseService):
         stmt = (
             select(Employee)
             .where(Employee.id == employee_id)
-            .options(
-                selectinload(Employee.user_groups).selectinload(
-                    EmployeeUserGroupLink.user_group
-                )
-            )
+            .options(selectinload(Employee.user_groups).selectinload(EmployeeUserGroupLink.user_group))
         )
         emp = (await self.session.execute(stmt)).scalar_one_or_none()
         if not emp:
             raise await self._resolve_domain_error(HrmScopeNotFound(employee_id))
 
         hrm_link = next(
-            (
-                link
-                for link in emp.user_groups
-                if link.user_group and link.user_group.name == HRM_GROUP_NAME
-            ),
+            (link for link in emp.user_groups if link.user_group and link.user_group.name == HRM_GROUP_NAME),
             None,
         )
         if hrm_link is None:

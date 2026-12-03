@@ -1,10 +1,3 @@
-"""Simulated heavy background process.
-
-Sleeps 7 seconds (imitating real computation), then:
-  1. Sends an email to the hardcoded recipient.
-  2. Publishes a notification message to RabbitMQ.
-"""
-
 import asyncio
 import logging
 
@@ -21,7 +14,6 @@ async def run_heavy_process() -> None:
     await asyncio.sleep(7)
     logger.info("Heavy process finished computation.")
 
-    # 1. Send email (best-effort — don't crash if SMTP unavailable)
     try:
         from backend.config import settings
         from backend.utils.send_mail import send_email
@@ -36,7 +28,6 @@ async def run_heavy_process() -> None:
     except Exception as exc:
         logger.warning("Email sending failed (non-fatal): %s", exc)
 
-    # 2. Publish notification to RabbitMQ
     await publish_notification(
         user_code=RECIPIENT_CODE,
         message="process successfully finished calculation",

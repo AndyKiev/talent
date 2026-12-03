@@ -1,32 +1,33 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Divider, IconButton, Menu, MenuItem, Tab, Tabs, Typography, type SxProps, type Theme, type TabsProps } from '@mui/material';
-import type { TabProps } from '@mui/material';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+    Divider,
+    IconButton,
+    Menu,
+    MenuItem,
+    Tab,
+    Tabs,
+    Typography,
+    type SxProps,
+    type Theme,
+    type TabsProps,
+} from "@mui/material";
+import type { TabProps } from "@mui/material";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 
 export interface TabItem {
     label: ReactNode;
     value: string;
-    /** Optional MUI sx overrides for this tab (applied to both the visible Tab and the overflow MenuItem). */
     sx?: SxProps<Theme>;
-    /** Extra props forwarded to the MUI <Tab> (e.g. drag handlers). Do NOT set label / value / sx / ref. */
-    tabProps?: Omit<TabProps, 'label' | 'value' | 'sx' | 'ref'>;
+    tabProps?: Omit<TabProps, "label" | "value" | "sx" | "ref">;
 }
 
 interface ResponsiveTabsProps {
     tabs: TabItem[];
     activeTab: string;
     onChange: (value: string) => void;
-    /** Optional extra props forwarded to the inner MUI <Tabs>. Do NOT set variant/scrollButtons — we manage those. */
-    tabsProps?: Omit<TabsProps, 'value' | 'onChange' | 'variant' | 'scrollButtons' | 'children'>;
+    tabsProps?: Omit<TabsProps, "value" | "onChange" | "variant" | "scrollButtons" | "children">;
 }
 
-/**
- * Tabs that collapse overflowing items into a "More" (⋮) dropdown when the
- * container is too narrow.  The active tab is always kept visible.
- *
- * Measurement uses a hidden <Tabs> clone with refs on every <Tab> so widths
- * match the real MUI rendering exactly, regardless of label complexity.
- */
 export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: ResponsiveTabsProps) {
     const measureRowRef = useRef<HTMLDivElement>(null);
     const tabRefs = useRef<(HTMLElement | null)[]>([]);
@@ -34,10 +35,6 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
     const [containerWidth, setContainerWidth] = useState(0);
     const [moreAnchorEl, setMoreAnchorEl] = useState<HTMLElement | null>(null);
 
-    // setState bail-outs: ResizeObserver refires with UNCHANGED sizes must not
-    // re-render (a new array identity every callback means every refire renders,
-    // and a render that nudges layout refires the observer — a feedback loop
-    // that ends in "Maximum update depth exceeded").
     const applyTabWidths = useCallback(() => {
         const refs = tabRefs.current;
         const widths: number[] = [];
@@ -45,19 +42,15 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
             widths.push((refs[i]?.offsetWidth ?? 0) + 8); // 8px for MUI Tab gap
         }
         setTabWidths((prev) =>
-            prev.length === widths.length && prev.every((w, i) => w === widths[i])
-                ? prev
-                : widths,
+            prev.length === widths.length && prev.every((w, i) => w === widths[i]) ? prev : widths,
         );
     }, []);
 
-    // ── Measure real tab widths via a hidden Tabs clone ──────────────────
     useLayoutEffect(() => {
         if (!measureRowRef.current) return;
         applyTabWidths();
     }, [tabs, applyTabWidths]);
 
-    // Re-measure on resize (tab widths shouldn't change, but just in case).
     useEffect(() => {
         const el = measureRowRef.current;
         if (!el) return;
@@ -66,15 +59,10 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
         return () => ro.disconnect();
     }, [tabs, applyTabWidths]);
 
-    // ── Observe container width ──────────────────────────────────────────
-    // React 19 ref callback with cleanup: observer setup/teardown co-located
-    // with the node it watches — no effect, no separate ref.
     const containerRefCallback = useCallback((el: HTMLDivElement | null) => {
         if (!el) return;
         const ro = new ResizeObserver((entries) => {
             for (const entry of entries) {
-                // Round: sub-pixel jitter between layout passes must not count
-                // as a resize (primitive state — equal values already bail out).
                 setContainerWidth(Math.round(entry.contentRect.width));
             }
         });
@@ -83,7 +71,6 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
         return () => ro.disconnect();
     }, []);
 
-    // ── Decide which tabs overflow ────────────────────────────────────────
     const visibleTabs: TabItem[] = [];
     const overflowTabs: TabItem[] = [];
 
@@ -112,9 +99,6 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
         }
 
         if (rest.length > 0) {
-            // Widths are indexed by the ORIGINAL tabs order — once anything sits
-            // in `rest`, positions in `visible` no longer line up with tabWidths,
-            // so subtract the popped tab's OWN width, looked up by value.
             const widthOf = new Map(tabs.map((t, i) => [t.value, tabWidths[i] ?? 100]));
             while (visible.length > 0 && used + MORE_BTN_WIDTH > containerWidth) {
                 const last = visible[visible.length - 1];
@@ -140,11 +124,7 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
         for (const t of tabs) visibleTabs.push(t);
     }
 
-    // ── Handlers ─────────────────────────────────────────────────────────
-    const handleTabChange = useCallback(
-        (_: React.SyntheticEvent, value: string) => onChange(value),
-        [onChange],
-    );
+    const handleTabChange = useCallback((_: React.SyntheticEvent, value: string) => onChange(value), [onChange]);
 
     const handleMoreOpen = useCallback((e: React.MouseEvent<HTMLElement>) => {
         setMoreAnchorEl(e.currentTarget);
@@ -162,9 +142,6 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
 
     const tabValue = overflowTabs.some((t) => t.value === activeTab) ? false : activeTab;
 
-    // Stabilise the per-index ref callbacks: a fresh closure every render makes
-    // React detach+re-attach every measured ref on each render (needless churn
-    // next to a ResizeObserver). Cache one setter per index for the lifetime.
     const refSetters = useRef<((el: HTMLElement | null) => void)[]>([]);
     const makeRef = (i: number) =>
         (refSetters.current[i] ??= (el: HTMLElement | null) => {
@@ -172,23 +149,18 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
         });
 
     return (
-        <div
-            ref={containerRefCallback}
-            style={{ width: '100%', overflow: 'hidden', position: 'relative' }}
-        >
-            {/* Hidden measurement Tabs — renders real <Tab> elements so widths
-                match exactly, including icon spacing and MUI padding. */}
+        <div ref={containerRefCallback} style={{ width: "100%", overflow: "hidden", position: "relative" }}>
             <div
                 ref={measureRowRef}
                 aria-hidden="true"
                 style={{
-                    position: 'absolute',
+                    position: "absolute",
                     left: 0,
                     top: 0,
-                    visibility: 'hidden',
-                    pointerEvents: 'none',
+                    visibility: "hidden",
+                    pointerEvents: "none",
                     maxWidth: 0,
-                    overflow: 'hidden',
+                    overflow: "hidden",
                 }}
             >
                 <Tabs value={false} variant="standard" scrollButtons={false}>
@@ -206,8 +178,7 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
                 </Tabs>
             </div>
 
-            {/* Real Tabs + More button */}
-            <div style={{ display: 'flex', alignItems: 'center' }}>
+            <div style={{ display: "flex", alignItems: "center" }}>
                 <Tabs
                     value={tabValue}
                     onChange={handleTabChange}
@@ -217,13 +188,7 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
                     {...tabsProps}
                 >
                     {visibleTabs.map((t) => (
-                        <Tab
-                            key={t.value}
-                            label={t.label}
-                            value={t.value}
-                            sx={t.sx}
-                            {...t.tabProps}
-                        />
+                        <Tab key={t.value} label={t.label} value={t.value} sx={t.sx} {...t.tabProps} />
                     ))}
                 </Tabs>
 
@@ -246,8 +211,8 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
                 anchorEl={moreAnchorEl}
                 open={Boolean(moreAnchorEl)}
                 onClose={handleMoreClose}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
             >
                 {overflowTabs.map((t) => (
                     <MenuItem
@@ -256,10 +221,7 @@ export function ResponsiveTabs({ tabs, activeTab, onChange, tabsProps }: Respons
                         selected={t.value === activeTab}
                         sx={t.sx}
                     >
-                        <Typography
-                            variant="body2"
-                            fontWeight={t.value === activeTab ? 700 : 400}
-                        >
+                        <Typography variant="body2" fontWeight={t.value === activeTab ? 700 : 400}>
                             {t.label}
                         </Typography>
                     </MenuItem>

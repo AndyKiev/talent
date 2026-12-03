@@ -14,7 +14,6 @@ if TYPE_CHECKING:
 
 class ReviewLevel(IntIdPkMixin, TimestampMixin, Base):
     __tablename__ = "review_levels"
-    # Translation keys (resolved on the frontend via getString / messages DB).
     name_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
     description_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)

@@ -32,9 +32,6 @@ router = APIRouter(
 @router.get(
     "",
     response_model=list[TrainingTypeSchema],
-    # Auth-only: the training-type catalog (reference data, no employee scope)
-    # is needed to render the people-review Trainings tab, like the other
-    # catalog lookups (statuses / review levels / dimensions / language levels).
     dependencies=[Depends(get_current_active_auth_user)],
 )
 async def get_training_types(
@@ -46,11 +43,7 @@ async def get_training_types(
 @router.get(
     "/eligible/{employee_id}",
     response_model=list[TrainingTypeSchema],
-    # Admin VIEW grant OR the employee is within the caller's people-review
-    # scope — the self-reviewer's evaluation page lists their eligible trainings.
-    dependencies=[
-        PeopleReviewScopedGuard(OperationVerb.VIEW, EssenceName.TRAINING_TYPE)
-    ],
+    dependencies=[PeopleReviewScopedGuard(OperationVerb.VIEW, EssenceName.TRAINING_TYPE)],
 )
 async def get_eligible_training_types(
     employee_id: int,

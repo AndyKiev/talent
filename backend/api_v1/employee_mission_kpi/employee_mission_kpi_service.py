@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,21 +39,10 @@ from backend.api_v1.employee_mission_kpi.employee_mission_kpi_schema import (
 )
 from backend.utils.enums import OperationVerb
 
-# Fallback when the app setting row is missing. Mirrors seed_app_settings.
 DEFAULT_KPI_MAX_LENGTH = 126
 
 
 class EmployeeMissionKpiService(BaseService):
-    """
-    KPIs under a development mission.
-
-    Two rules justify this service existing at all:
-      1. a mission must keep AT LEAST ONE KPI (delete half of the rule);
-      2. only the employee's oversight manager (or admin) may write — and the
-         routes here are keyed by kpi_id, with no employee_id in the path, so the
-         check has to resolve kpi -> mission -> employee_id first.
-    """
-
     def __init__(
         self,
         repository: EmployeeMissionKpiRepository,
@@ -65,11 +53,7 @@ class EmployeeMissionKpiService(BaseService):
         self.access = EmployeeMissionAccess(user=user, session=session)
         self.audit = MissionAudit(user=user, session=session)
 
-    # ── helpers ──────────────────────────────────────────────────────────────
-
     async def _mission_employee_id(self, mission_id: int) -> int:
-        """Column-only lookup: the permission check needs the owner id, not the
-        mission entity with its selectin children."""
         employee_id = await self.session.scalar(
             select(EmployeeMission.employee_id).where(EmployeeMission.id == mission_id)
         )
@@ -84,20 +68,11 @@ class EmployeeMissionKpiService(BaseService):
         return record
 
     async def _validate_text(self, text: str) -> None:
-        max_length = await get_int_setting(
-            self.session, "idp_kpi_max_length", default=DEFAULT_KPI_MAX_LENGTH
-        )
+        max_length = await get_int_setting(self.session, "idp_kpi_max_length", default=DEFAULT_KPI_MAX_LENGTH)
         if len(text) > max_length:
             raise await self._resolve_domain_error(MissionKpiTextTooLong(max_length))
 
     async def _resync_mission_status(self, mission_id: int) -> None:
-        """Re-derive the parent mission's status after a KPI write.
-
-        Status is a function of the KPI percentages, so every path that can move
-        one has to run this or the stored status goes stale — that includes
-        creating a KPI (which can drop a completed mission back to in_process)
-        and deleting one (which can complete it).
-        """
         from backend.api_v1.employee_mission.employee_mission_repository import (
             EmployeeMissionRepository,
         )
@@ -110,15 +85,11 @@ class EmployeeMissionKpiService(BaseService):
             user=self.user,
             session=self.session,
         )
-        # Share the audit run so the status change lands in the SAME change_session
-        # as the KPI edit that caused it.
         service.audit = self.audit
         mission = await service.repository.get_by_id(mission_id)
         if mission is not None:
             await self.session.refresh(mission, ["kpis"])
             await service.apply_status(mission)
-
-    # ── writes ───────────────────────────────────────────────────────────────
 
     async def create_kpi(
         self, mission_id: int, payload: EmployeeMissionKpiCreate
@@ -127,11 +98,7 @@ class EmployeeMissionKpiService(BaseService):
         await self.access.assert_can_manage(employee_id, OperationVerb.CREATE)
         await self._validate_text(payload.text)
 
-        # Same cap the create-mission path enforces, applied to the add-one path
-        # so a mission cannot exceed it by growing after creation.
-        cap = await get_int_setting(
-            self.session, "mission_max_kpis", default=DEFAULT_MAX_KPIS
-        )
+        cap = await get_int_setting(self.session, "mission_max_kpis", default=DEFAULT_MAX_KPIS)
         if await self.repository.count_for_mission(mission_id) >= cap:
             raise await self._resolve_domain_error(MissionMaxKpisReached(cap))
 
@@ -164,11 +131,6 @@ class EmployeeMissionKpiService(BaseService):
     async def update_kpi(
         self, kpi_id: int, payload: EmployeeMissionKpiUpdate
     ) -> MutationResponse[EmployeeMissionKpiSchema]:
-        """Edit the text and/or set the fulfilment percentage.
-
-        Both go through the same oversight-manager gate: a fulfilment figure is an
-        assessment of the employee, so it must never be self-serve.
-        """
         record = await self._get_kpi_or_404(kpi_id)
         employee_id = await self._mission_employee_id(record.mission_id)
         await self.access.assert_can_manage(employee_id, OperationVerb.MODIFY)
@@ -201,8 +163,6 @@ class EmployeeMissionKpiService(BaseService):
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_kpi(self, kpi_id: int) -> str:
-        """Refuses to remove a mission's last KPI — deleting the whole mission is
-        the deliberate way to get rid of it."""
         record = await self._get_kpi_or_404(kpi_id)
         employee_id = await self._mission_employee_id(record.mission_id)
         await self.access.assert_can_manage(employee_id, OperationVerb.DELETE)

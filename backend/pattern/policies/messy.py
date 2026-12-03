@@ -12,9 +12,7 @@ def process_request(user: User, request: Request) -> Request:
         raise PermissionError(f"Missing required role:{request.required_role}")
 
     if request.requires_audit:
-        request.audit_log.append(
-            f"{user.name} performed {request.action} on {request.path}"
-        )
+        request.audit_log.append(f"{user.name} performed {request.action} on {request.path}")
 
     request.access_granted = True
     return request
@@ -24,7 +22,7 @@ def main() -> None:
     user = User(
         name="Andy",
         is_active=True,
-        roles=("admin"),  # Note: should be a set, not a list
+        roles=("admin"),
         has_mfa=True,
         subscription_tier="pro",
     )
@@ -33,7 +31,7 @@ def main() -> None:
         path="/admin/users",
         action="delete",
         requires_audit=True,
-        required_role="admin",  # Note: should be string, not list
+        required_role="admin",
     )
 
     result = process_request(user, request)

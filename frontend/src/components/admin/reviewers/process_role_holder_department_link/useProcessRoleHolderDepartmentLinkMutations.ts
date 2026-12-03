@@ -1,12 +1,11 @@
-// src/components/admin/reviewers/process_role_holder_department_link/useProcessRoleHolderDepartmentLinkMutations.ts
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PROCESS_ROLE_HOLDER_DEPARTMENT_QK } from '../../../../utils/queryKeys.ts';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PROCESS_ROLE_HOLDER_DEPARTMENT_QK } from "../../../../utils/queryKeys.ts";
 import {
     createProcessRoleHolderDepartmentLink,
     deleteProcessRoleHolderDepartmentLink,
-} from './processRoleHolderDepartmentLinkApi';
+} from "./processRoleHolderDepartmentLinkApi";
 
-type Snackbar = { open: boolean; message: string; severity: 'success' | 'error' };
+type Snackbar = { open: boolean; message: string; severity: "success" | "error" };
 
 interface Props {
     setSnackbar: (s: Snackbar) => void;
@@ -27,11 +26,11 @@ export function useProcessRoleHolderDepartmentLinkMutations({
         mutationFn: createProcessRoleHolderDepartmentLink,
         onSuccess: async (res) => {
             await qc.invalidateQueries({ queryKey: PROCESS_ROLE_HOLDER_DEPARTMENT_QK });
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onCreateSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
         },
     });
 
@@ -39,11 +38,11 @@ export function useProcessRoleHolderDepartmentLinkMutations({
         mutationFn: deleteProcessRoleHolderDepartmentLink,
         onSuccess: async (res) => {
             await qc.invalidateQueries({ queryKey: PROCESS_ROLE_HOLDER_DEPARTMENT_QK });
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onDeleteSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
             onDeleteError?.();
         },
     });

@@ -40,9 +40,7 @@ async def get_links(
     process_role_holder_id: int | None = None,
     process_role_id: int | None = None,
     employee_id: int | None = None,
-    sort: str | None = Query(
-        None, description='JSON sort, e.g. {"created_at": "desc"}'
-    ),
+    sort: str | None = Query(None, description='JSON sort, e.g. {"created_at": "desc"}'),
 ):
     return await service.get_links(
         process_role_holder_id=process_role_holder_id,

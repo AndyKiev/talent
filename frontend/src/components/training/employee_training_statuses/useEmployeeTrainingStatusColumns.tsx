@@ -1,11 +1,10 @@
-// src/components/training/employee_training_statuses/useEmployeeTrainingStatusColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 
-import type { EmployeeTrainingStatus } from './employeeTrainingStatusApi.ts';
-import type { GetStringFn } from '../../../types/getStringFn.ts';
-import { formatToUkrDate } from '../../../utils/dateFormatter.ts';
-import { makeTextEditCol, deleteActionCol, type EditingState } from '../../../utils/columnBuilders';
+import type { EmployeeTrainingStatus } from "./employeeTrainingStatusApi.ts";
+import type { GetStringFn } from "../../../types/getStringFn.ts";
+import { formatToUkrDate } from "../../../utils/dateFormatter.ts";
+import { makeTextEditCol, deleteActionCol, type EditingState } from "../../../utils/columnBuilders";
 
 interface Params {
     getString: GetStringFn;
@@ -29,15 +28,20 @@ export function useEmployeeTrainingStatusColumns({
     deleteIsPending,
 }: Params): GridColDef[] {
     const textEditCol = makeTextEditCol<EmployeeTrainingStatus>({
-        getString, editingState, onEditFieldClick, onRequestSave, onCancelEdit, updateIsPending,
+        getString,
+        editingState,
+        onEditFieldClick,
+        onRequestSave,
+        onCancelEdit,
+        updateIsPending,
     });
 
     return [
-        textEditCol('key', 'key', 200, 0.8),
-        textEditCol('description', 'description', 280, 1.2),
+        textEditCol("key", "key", 200, 0.8),
+        textEditCol("description", "description", 280, 1.2),
         {
-            field: 'created_at',
-            headerName: getString('createdAt'),
+            field: "created_at",
+            headerName: getString("createdAt"),
             width: 160,
             renderCell: (params: GridRenderCellParams<EmployeeTrainingStatus>) =>
                 formatToUkrDate(params.row.created_at),

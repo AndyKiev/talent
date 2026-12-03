@@ -1,8 +1,6 @@
 from pydantic import BaseModel
 
 
-# Fallback messages returned in HTTP `detail` — English only (project rule:
-# never hardcode non-English text; localized text comes from the DB msg tables).
 class GeneralExceptionDescription(BaseModel):
     exist: str = "Record already exists"
     current_exist: str = "this record already has that name"
@@ -16,9 +14,7 @@ class GeneralExceptionDescription(BaseModel):
     no_comment: str = "Comment cannot be an empty string"
     create_error: str = "Cannot create a record with this data"
     orig_type_error: str = "field origin_type_name is invalid"
-    delete_failed_integrity_error: str = (
-        "Cannot delete record '%s' because it is referenced by other records."
-    )
+    delete_failed_integrity_error: str = "Cannot delete record '%s' because it is referenced by other records."
 
 
 class ServerExceptionDescription(BaseModel):

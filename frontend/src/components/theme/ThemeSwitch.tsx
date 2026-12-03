@@ -22,23 +22,19 @@ import useString from "../../hooks/useString.ts";
 import str from "../../strings/str.ts";
 import cfl from "../../utils/helpers.ts";
 
-// ---------------------------------------------------------------------------
-// Families — ordered for display in the palette menu.
-// Each entry has an optional section label and its bright + dark members.
-// ---------------------------------------------------------------------------
 interface Family {
-    labelKey: string;      // fallback section title (e.g. "Neutral")
-    members: ThemeKey[];   // always [bright, dark]
+    labelKey: string; // fallback section title (e.g. "Neutral")
+    members: ThemeKey[]; // always [bright, dark]
 }
 
 const FAMILIES: Family[] = [
     { labelKey: "familyGraphite", members: ["graphiteLight", "graphite"] },
     { labelKey: "familyNeutral", members: ["light", "dark"] },
-    { labelKey: "familyBlue",   members: ["blueLight", "blueDark"] },
-    { labelKey: "familySand",   members: ["sand", "sandDark"] },
+    { labelKey: "familyBlue", members: ["blueLight", "blueDark"] },
+    { labelKey: "familySand", members: ["sand", "sandDark"] },
     { labelKey: "familyForest", members: ["forest", "forestDark"] },
-    { labelKey: "familyRose",   members: ["rose", "roseDark"] },
-    { labelKey: "familyCyan",   members: ["cyanLight", "cyan"] },
+    { labelKey: "familyRose", members: ["rose", "roseDark"] },
+    { labelKey: "familyCyan", members: ["cyanLight", "cyan"] },
 ];
 
 const ThemeSwitch: FC = () => {
@@ -57,7 +53,6 @@ const ThemeSwitch: FC = () => {
 
     return (
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            {/* Toggle — flips between bright ↔ dark within the same colour family */}
             <Button
                 onClick={toggle}
                 variant="outlined"
@@ -71,7 +66,6 @@ const ThemeSwitch: FC = () => {
                     "&:hover": { borderColor: t.accent },
                 }}
             >
-                {/* Toggle track */}
                 <Box
                     sx={{
                         width: 36,
@@ -103,16 +97,11 @@ const ThemeSwitch: FC = () => {
                     color={t.textMuted}
                     sx={{ userSelect: "none", display: "flex", alignItems: "center", gap: 0.5 }}
                 >
-                    {isDark ? (
-                        <DarkModeRounded sx={{ fontSize: 16 }} />
-                    ) : (
-                        <LightModeRounded sx={{ fontSize: 16 }} />
-                    )}
+                    {isDark ? <DarkModeRounded sx={{ fontSize: 16 }} /> : <LightModeRounded sx={{ fontSize: 16 }} />}
                     {cfl(getString(t.labelKey) || themeKey)}
                 </Typography>
             </Button>
 
-            {/* Theme picker — grouped by colour family */}
             <Tooltip title={cfl(getString("chooseTheme") || "Choose theme")}>
                 <IconButton size="small" onClick={openMenu} sx={{ color: t.accent }}>
                     <PaletteRounded fontSize="small" />

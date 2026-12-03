@@ -7,16 +7,6 @@ from backend.api_v1.base.errors import (
 )
 from backend.api_v1.base.success import DeleteSuccess, DomainSuccess
 
-# Shared group errors — message keys (groupNotFound, groupsNotFound) already in the DB.
-
-
-# ---------------------------------------------------------------------------
-# Each error carries:
-#   - a message_key  → looked up in the DB by BaseService._translate()
-#   - template_vars  → injected into the message template (e.g. ${employeeId})
-#   - fallback       → plain-English string used when DB lookup fails
-# ---------------------------------------------------------------------------
-
 
 class EmployeeNotFound(NotFoundError):
     message_key = "employeeNotFound"
@@ -37,12 +27,6 @@ class EmployeeNotFoundByCode(NotFoundError):
 
 
 class EmployeeHasReferencesError(DomainError):
-    """
-    Raised when an employee cannot be deleted because other records still
-    reference it. `summary` is a pre-translated, comma-separated list of
-    blocking relationships with counts (built by the service).
-    """
-
     message_key = "employeeHasReferencesError"
 
     def __init__(self, employee_code: str, summary: str) -> None:
@@ -51,8 +35,7 @@ class EmployeeHasReferencesError(DomainError):
             "blockers": summary,
         }
         self.fallback = (
-            f"Employee '{employee_code}' cannot be deleted — still referenced by: "
-            f"{summary}. Remove these first."
+            f"Employee '{employee_code}' cannot be deleted - still referenced by: {summary}. Remove these first."
         )
         super().__init__(self.fallback)
 
@@ -76,11 +59,6 @@ class EmployeeEmailTaken(AlreadyExistsError):
 
 
 class EmployeePersonRequired(DomainError):
-    """An employee cannot exist without a person: the name parts live there and
-    the display name is composed from them. Callers create the person first
-    (POST /employees/with_activation and self-registration both do) and pass its
-    id — there is no name string left to synthesize one from."""
-
     message_key = "employeePersonRequired"
 
     def __init__(self) -> None:
@@ -116,19 +94,7 @@ class EmployeeDeleteError(DeleteError):
         DomainError.__init__(self, self.fallback)
 
 
-# class UserGroupTypeDeleteError(DeleteError):  # was DomainError
-#     message_key = "userGroupTypeDeleteError"
-#
-#     def __init__(self, name: str) -> None:
-#         self.template_vars = {"name": name}
-#         self.fallback = (
-#             f"User group type '{name}' cannot be deleted "
-#             f"because it is referenced by other records"
-#         )
-#         DomainError.__init__(self, self.fallback)
-
-
-class EmployeeDeleteSuccess(DeleteSuccess):  # new
+class EmployeeDeleteSuccess(DeleteSuccess):
     message_key = "employeeDeleteSuccess"
 
     def __init__(self, name: str) -> None:
@@ -138,8 +104,6 @@ class EmployeeDeleteSuccess(DeleteSuccess):  # new
 
 
 class MyLangUpdateSuccess(DomainSuccess):
-    """Self-service language switch from the user menu."""
-
     message_key = "langUpdated"
 
     def __init__(self, lang_name: str) -> None:

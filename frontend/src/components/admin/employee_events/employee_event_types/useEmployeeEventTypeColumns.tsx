@@ -1,11 +1,10 @@
-// src/components/admin/employee_event_types/useEmployeeEventTypeColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 
-import type { EmployeeEventType } from './employeeEventTypeApi.ts';
-import type { GetStringFn } from '../../../../types/getStringFn.ts';
-import { formatToUkrDate } from '../../../../utils/dateFormatter.ts';
-import { makeTextEditCol, deleteActionCol, type EditingState } from '../../../../utils/columnBuilders';
+import type { EmployeeEventType } from "./employeeEventTypeApi.ts";
+import type { GetStringFn } from "../../../../types/getStringFn.ts";
+import { formatToUkrDate } from "../../../../utils/dateFormatter.ts";
+import { makeTextEditCol, deleteActionCol, type EditingState } from "../../../../utils/columnBuilders";
 
 interface Params {
     getString: GetStringFn;
@@ -19,30 +18,33 @@ interface Params {
 }
 
 export function useEmployeeEventTypeColumns({
-                                                getString,
-                                                editingState,
-                                                onEditFieldClick,
-                                                onRequestSave,
-                                                onCancelEdit,
-                                                updateIsPending,
-                                                onDeleteClick,
-                                                deleteIsPending,
-                                            }: Params): GridColDef[] {
-
+    getString,
+    editingState,
+    onEditFieldClick,
+    onRequestSave,
+    onCancelEdit,
+    updateIsPending,
+    onDeleteClick,
+    deleteIsPending,
+}: Params): GridColDef[] {
     const textEditCol = makeTextEditCol<EmployeeEventType>({
-        getString, editingState, onEditFieldClick, onRequestSave, onCancelEdit, updateIsPending,
+        getString,
+        editingState,
+        onEditFieldClick,
+        onRequestSave,
+        onCancelEdit,
+        updateIsPending,
     });
 
     return [
-        textEditCol('code', 'code', 160),
-        textEditCol('name', 'name', 200, 1),
-        textEditCol('description', 'description', 280, 1),
+        textEditCol("code", "code", 160),
+        textEditCol("name", "name", 200, 1),
+        textEditCol("description", "description", 280, 1),
         {
-            field: 'created_at',
-            headerName: getString('createdAt'),
+            field: "created_at",
+            headerName: getString("createdAt"),
             width: 160,
-            renderCell: (params: GridRenderCellParams<EmployeeEventType>) =>
-                formatToUkrDate(params.row.created_at),
+            renderCell: (params: GridRenderCellParams<EmployeeEventType>) => formatToUkrDate(params.row.created_at),
         },
         deleteActionCol<EmployeeEventType>({ getString, onDeleteClick, deleteIsPending }),
     ];

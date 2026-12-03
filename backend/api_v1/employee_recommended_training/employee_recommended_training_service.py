@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,14 +38,6 @@ from backend.utils.enums import OperationVerb
 
 
 class EmployeeRecommendedTrainingService(BaseService):
-    """Employee-scoped recommended trainings — one list per person, read and
-    written from BOTH the people review and the employee card.
-
-    Permissions live in `employee_recommended_training_access.py`; this service
-    only resolves the owning employee first, because the id-keyed routes have no
-    `{employee_id}` for a route guard to scope on.
-    """
-
     def __init__(
         self,
         repository: EmployeeRecommendedTrainingRepository,
@@ -55,8 +46,6 @@ class EmployeeRecommendedTrainingService(BaseService):
     ) -> None:
         super().__init__(repository, user=user, session=session)
         self.access = EmployeeRecommendedTrainingAccess(user=user, session=session)
-
-    # ── helpers ──────────────────────────────────────────────────────────────
 
     @staticmethod
     def _to_schema(record: EmployeeRecommendedTraining) -> RecommendedTrainingSchema:
@@ -69,35 +58,23 @@ class EmployeeRecommendedTrainingService(BaseService):
     async def _get_record(self, training_id: int) -> EmployeeRecommendedTraining:
         record = await self.repository.get_by_id(training_id)
         if not record:
-            raise await self._resolve_domain_error(
-                RecommendedTrainingNotFound(training_id)
-            )
+            raise await self._resolve_domain_error(RecommendedTrainingNotFound(training_id))
         return record
 
     async def _default_status_id(self) -> int:
-        """The seeded 'recommended' row — resolved BY KEY so a reseed (which
-        changes ids) cannot silently repoint every new recommendation."""
         status_id = await self.session.scalar(
-            select(EmployeeRecommendedTrainingStatus.id).where(
-                EmployeeRecommendedTrainingStatus.key == RECOMMENDED
-            )
+            select(EmployeeRecommendedTrainingStatus.id).where(EmployeeRecommendedTrainingStatus.key == RECOMMENDED)
         )
         if status_id is None:
-            raise await self._resolve_domain_error(
-                RecommendedTrainingStatusKeyNotFound(RECOMMENDED)
-            )
+            raise await self._resolve_domain_error(RecommendedTrainingStatusKeyNotFound(RECOMMENDED))
         return status_id
 
     async def _assert_status_exists(self, status_id: int) -> None:
         exists = await self.session.scalar(
-            select(EmployeeRecommendedTrainingStatus.id).where(
-                EmployeeRecommendedTrainingStatus.id == status_id
-            )
+            select(EmployeeRecommendedTrainingStatus.id).where(EmployeeRecommendedTrainingStatus.id == status_id)
         )
         if exists is None:
-            raise await self._resolve_domain_error(
-                RecommendedTrainingStatusNotFound(status_id)
-            )
+            raise await self._resolve_domain_error(RecommendedTrainingStatusNotFound(status_id))
 
     async def _next_sort_order(self, employee_id: int) -> int:
         rows = (
@@ -109,22 +86,12 @@ class EmployeeRecommendedTrainingService(BaseService):
         ).all()
         return max((r[0] for r in rows), default=-1) + 1
 
-    # ── reads ────────────────────────────────────────────────────────────────
-
     async def get_for_employee(
         self, employee_id: int, include_inactive: bool = False
     ) -> EmployeeRecommendedTrainingList:
-        """The employee's recommendations, active-only by default.
-
-        `include_inactive` is what the "show all" toggle sends. Inactive rows are
-        kept rather than deleted so a stale recommendation stops cluttering the
-        list without losing the fact that it was ever made.
-        """
         await self.access.assert_can_read(employee_id)
 
-        stmt = select(EmployeeRecommendedTraining).where(
-            EmployeeRecommendedTraining.employee_id == employee_id
-        )
+        stmt = select(EmployeeRecommendedTraining).where(EmployeeRecommendedTraining.employee_id == employee_id)
         if not include_inactive:
             stmt = stmt.where(EmployeeRecommendedTraining.is_active.is_(True))
         stmt = stmt.order_by(
@@ -136,14 +103,10 @@ class EmployeeRecommendedTrainingService(BaseService):
         return EmployeeRecommendedTrainingList(
             items=[self._to_schema(r) for r in rows],
             permissions=EmployeeRecommendedTrainingPermissions(
-                can_write=await self.access.can_write(
-                    employee_id, OperationVerb.MODIFY
-                ),
+                can_write=await self.access.can_write(employee_id, OperationVerb.MODIFY),
                 can_delete=await self.access.can_delete(employee_id),
             ),
         )
-
-    # ── writes ───────────────────────────────────────────────────────────────
 
     async def create_for_employee(
         self, employee_id: int, payload: EmployeeRecommendedTrainingCreate
@@ -177,12 +140,6 @@ class EmployeeRecommendedTrainingService(BaseService):
     async def update_training(
         self, training_id: int, payload: EmployeeRecommendedTrainingUpdate
     ) -> MutationResponse[RecommendedTrainingSchema]:
-        """Edit the description, move the status, or flip is_active.
-
-        All three are the same permission (employee or oversight): the employee
-        owning their own progress is the point of the feature. Deleting is what
-        stays narrower — see the access module.
-        """
         record = await self._get_record(training_id)
         await self.access.assert_can_write(record.employee_id, OperationVerb.MODIFY)
 
@@ -190,17 +147,11 @@ class EmployeeRecommendedTrainingService(BaseService):
         if "description" in data:
             description = (data["description"] or "").strip()
             if not description:
-                raise await self._resolve_domain_error(
-                    RecommendedTrainingTextRequired()
-                )
+                raise await self._resolve_domain_error(RecommendedTrainingTextRequired())
             record.description = description
         if "employee_recommended_training_status_id" in data:
-            await self._assert_status_exists(
-                data["employee_recommended_training_status_id"]
-            )
-            record.employee_recommended_training_status_id = data[
-                "employee_recommended_training_status_id"
-            ]
+            await self._assert_status_exists(data["employee_recommended_training_status_id"])
+            record.employee_recommended_training_status_id = data["employee_recommended_training_status_id"]
         if "is_active" in data:
             record.is_active = bool(data["is_active"])
 
@@ -216,20 +167,14 @@ class EmployeeRecommendedTrainingService(BaseService):
         await self.session.delete(record)
         await self.session.commit()
 
-    async def reorder_for_employee(
-        self, employee_id: int, ordered_ids: list[int]
-    ) -> MutationResponse[None]:
-        """Renumber sort_order 0,1,2… from the given order. Ids that do not
-        belong to this employee are ignored rather than trusted."""
+    async def reorder_for_employee(self, employee_id: int, ordered_ids: list[int]) -> MutationResponse[None]:
         await self.access.assert_can_write(employee_id, OperationVerb.MODIFY)
 
         rows = {
             r.id: r
             for r in (
                 await self.session.execute(
-                    select(EmployeeRecommendedTraining).where(
-                        EmployeeRecommendedTraining.employee_id == employee_id
-                    )
+                    select(EmployeeRecommendedTraining).where(EmployeeRecommendedTraining.employee_id == employee_id)
                 )
             )
             .scalars()
@@ -242,7 +187,6 @@ class EmployeeRecommendedTrainingService(BaseService):
                 continue
             row.sort_order = position
             position += 1
-        # Anything the client did not mention keeps its relative order at the end.
         for row in sorted(rows.values(), key=lambda r: (r.sort_order, r.id)):
             row.sort_order = position
             position += 1

@@ -24,23 +24,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeEventChange(IntIdPkMixin, Base):
-    """
-    One direction-change row within a parent event. Each row records
-    what changed for a single direction type (job, status, main department,
-    or responsibility departments).
-
-    Scalar FKs (job, status, main department) are stored as nullable
-    prev/new pairs directly on this row.
-
-    The multi-valued responsibility-departments case is stored in the
-    child `EmployeeEventChangeDepartment` rows via the `dept_changes`
-    relationship (only RESPONSIBILITY_DEPTS_CHANGE rows carry them).
-
-    Only the columns relevant to the active `direction_type` will be
-    populated; the rest remain NULL. Application code switches on
-    `direction_type.code` to know which columns to read.
-    """
-
     __tablename__ = "employee_event_changes"
 
     event_id: Mapped[int] = mapped_column(
@@ -53,15 +36,9 @@ class EmployeeEventChange(IntIdPkMixin, Base):
         nullable=False,
     )
 
-    # JOB_CHANGE
-    prev_job_id: Mapped[int | None] = mapped_column(
-        ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True
-    )
-    new_job_id: Mapped[int | None] = mapped_column(
-        ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True
-    )
+    prev_job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True)
+    new_job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True)
 
-    # STATUS_CHANGE
     prev_status_id: Mapped[int | None] = mapped_column(
         ForeignKey("employee_statuses.id", ondelete="SET NULL"), nullable=True
     )
@@ -69,15 +46,12 @@ class EmployeeEventChange(IntIdPkMixin, Base):
         ForeignKey("employee_statuses.id", ondelete="SET NULL"), nullable=True
     )
 
-    # MAIN_DEPT_CHANGE  (top-level department, one scalar value)
     prev_department_id: Mapped[int | None] = mapped_column(
         ForeignKey("departments.id", ondelete="SET NULL"), nullable=True
     )
     new_department_id: Mapped[int | None] = mapped_column(
         ForeignKey("departments.id", ondelete="SET NULL"), nullable=True
     )
-
-    # ── Relationships ──────────────────────────────────────────────────────────
 
     event: Mapped[EmployeeEvent] = relationship(
         back_populates="changes",
@@ -88,28 +62,15 @@ class EmployeeEventChange(IntIdPkMixin, Base):
         lazy="selectin",
     )
 
-    prev_job: Mapped[Job | None] = relationship(
-        foreign_keys=[prev_job_id], lazy="selectin"
-    )
-    new_job: Mapped[Job | None] = relationship(
-        foreign_keys=[new_job_id], lazy="selectin"
-    )
+    prev_job: Mapped[Job | None] = relationship(foreign_keys=[prev_job_id], lazy="selectin")
+    new_job: Mapped[Job | None] = relationship(foreign_keys=[new_job_id], lazy="selectin")
 
-    prev_status: Mapped[EmployeeStatus | None] = relationship(
-        foreign_keys=[prev_status_id], lazy="selectin"
-    )
-    new_status: Mapped[EmployeeStatus | None] = relationship(
-        foreign_keys=[new_status_id], lazy="selectin"
-    )
+    prev_status: Mapped[EmployeeStatus | None] = relationship(foreign_keys=[prev_status_id], lazy="selectin")
+    new_status: Mapped[EmployeeStatus | None] = relationship(foreign_keys=[new_status_id], lazy="selectin")
 
-    prev_department: Mapped[Department | None] = relationship(
-        foreign_keys=[prev_department_id], lazy="selectin"
-    )
-    new_department: Mapped[Department | None] = relationship(
-        foreign_keys=[new_department_id], lazy="selectin"
-    )
+    prev_department: Mapped[Department | None] = relationship(foreign_keys=[prev_department_id], lazy="selectin")
+    new_department: Mapped[Department | None] = relationship(foreign_keys=[new_department_id], lazy="selectin")
 
-    # RESPONSIBILITY_DEPTS_CHANGE  (multi-valued — child rows)
     dept_changes: Mapped[list[EmployeeEventChangeDepartment]] = relationship(
         back_populates="event_change",
         lazy="selectin",
@@ -118,9 +79,5 @@ class EmployeeEventChange(IntIdPkMixin, Base):
 
     def __repr__(self) -> str:
         return (
-            f"<EmployeeEventChange("
-            f"id={self.id}, "
-            f"event_id={self.event_id}, "
-            f"direction_type_id={self.direction_type_id}"
-            f")>"
+            f"<EmployeeEventChange(id={self.id}, event_id={self.event_id}, direction_type_id={self.direction_type_id})>"
         )

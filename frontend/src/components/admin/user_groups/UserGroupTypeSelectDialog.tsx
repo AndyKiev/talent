@@ -1,8 +1,3 @@
-// src/components/admin/user_groups/UserGroupTypeSelectDialog.tsx
-//
-// Opened when the user clicks the Group Type chip in a row.
-// Shows all available UserGroupTypes as a radio-style list; confirms via PATCH.
-
 import {
     Dialog,
     DialogTitle,
@@ -17,15 +12,15 @@ import {
     Alert,
     Box,
     Divider,
-} from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import { useState, useEffect } from 'react';
-import { fetchUserGroupTypes } from '../user_group_types/userGroupTypeApi';
-import type { UserGroup } from './userGroupApi';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
-import cfl from '../../../utils/helpers.ts';
-import {USER_GROUP_TYPE_QK} from "../../../utils/queryKeys.ts";
+} from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { fetchUserGroupTypes } from "../user_group_types/userGroupTypeApi";
+import type { UserGroup } from "./userGroupApi";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
+import cfl from "../../../utils/helpers.ts";
+import { USER_GROUP_TYPE_QK } from "../../../utils/queryKeys.ts";
 
 interface Props {
     group: UserGroup | null;
@@ -37,7 +32,11 @@ interface Props {
 export function UserGroupTypeSelectDialog({ group, isPending, onConfirm, onCancel }: Props) {
     const getString = useString({ str });
 
-    const { data: types = [], isLoading, error } = useQuery({
+    const {
+        data: types = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: USER_GROUP_TYPE_QK,
         queryFn: fetchUserGroupTypes,
         staleTime: 5 * 60 * 1000,
@@ -46,13 +45,11 @@ export function UserGroupTypeSelectDialog({ group, isPending, onConfirm, onCance
 
     const [selectedTypeId, setSelectedTypeId] = useState<number | null>(null);
 
-    // Sync selection to the group's current type when dialog opens
     useEffect(() => {
         if (group) setSelectedTypeId(group.user_group_type_id);
     }, [group]);
 
-    const currentTypeName =
-        types.find((t) => t.id === group?.user_group_type_id)?.name ?? '…';
+    const currentTypeName = types.find((t) => t.id === group?.user_group_type_id)?.name ?? "...";
 
     const handleConfirm = () => {
         if (!group || selectedTypeId === null) return;
@@ -64,7 +61,7 @@ export function UserGroupTypeSelectDialog({ group, isPending, onConfirm, onCance
     return (
         <Dialog open={!!group} onClose={onCancel} maxWidth="xs" fullWidth>
             <DialogTitle>
-                {cfl(getString('changeGroupType')) || 'Change Group Type'}
+                {cfl(getString("changeGroupType")) || "Change Group Type"}
                 {group && (
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                         {group.name}
@@ -79,14 +76,14 @@ export function UserGroupTypeSelectDialog({ group, isPending, onConfirm, onCance
                     </Alert>
                 )}
 
-                <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
-                    {getString('currentType') || 'Current type:'} <strong>{currentTypeName}</strong>
+                <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: "block" }}>
+                    {getString("currentType") || "Current type:"} <strong>{currentTypeName}</strong>
                 </Typography>
 
                 <Divider sx={{ mb: 1 }} />
 
                 {isLoading ? (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                    <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
                         <CircularProgress size={24} />
                     </Box>
                 ) : (
@@ -102,7 +99,7 @@ export function UserGroupTypeSelectDialog({ group, isPending, onConfirm, onCance
                                 <ListItemText
                                     primary={t.name}
                                     secondary={t.description ?? undefined}
-                                    slotProps={{ secondary: { variant: 'caption' } }}
+                                    slotProps={{ secondary: { variant: "caption" } }}
                                 />
                             </ListItemButton>
                         ))}
@@ -112,7 +109,7 @@ export function UserGroupTypeSelectDialog({ group, isPending, onConfirm, onCance
 
             <DialogActions>
                 <Button variant="outlined" onClick={onCancel} disabled={isPending}>
-                    {getString('cancel') || 'Cancel'}
+                    {getString("cancel") || "Cancel"}
                 </Button>
                 <Button
                     variant="contained"
@@ -120,7 +117,7 @@ export function UserGroupTypeSelectDialog({ group, isPending, onConfirm, onCance
                     disabled={isPending || isLoading || !isDirty}
                     startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
                 >
-                    {getString('confirm') || 'Confirm'}
+                    {getString("confirm") || "Confirm"}
                 </Button>
             </DialogActions>
         </Dialog>

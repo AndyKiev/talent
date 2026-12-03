@@ -1,12 +1,11 @@
-// src/components/developer/process_roles/process_role/processRoleApi.ts
-import { BASE_URL } from '../../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../../types/mutationResponse';
+import { BASE_URL } from "../../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../../api/createCrudApi';
+import { createCrudApi } from "../../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/admin/process_roles`;
 
-export type LinkTarget = 'employee' | 'department';
+export type LinkTarget = "employee" | "department";
 
 export interface ProcessRole {
     id: number;
@@ -37,7 +36,12 @@ export interface ProcessRoleUpdate {
     link_target?: LinkTarget;
 }
 
-const crud = createCrudApi<ProcessRole, ProcessRoleCreate, ProcessRoleUpdate, { process_id?: number; is_active?: boolean }>(BASE);
+const crud = createCrudApi<
+    ProcessRole,
+    ProcessRoleCreate,
+    ProcessRoleUpdate,
+    { process_id?: number; is_active?: boolean }
+>(BASE);
 
 export const fetchProcessRoles = crud.fetchAll;
 

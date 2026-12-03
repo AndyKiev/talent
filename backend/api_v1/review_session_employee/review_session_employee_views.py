@@ -45,9 +45,7 @@ async def get_review_session_employees(
     status_filter: str | None = Query(None, alias="status"),
     sort: str | None = Query(None),
 ):
-    return await service.get_session_employees(
-        session_id=session_id, status=status_filter, sort=sort
-    )
+    return await service.get_session_employees(session_id=session_id, status=status_filter, sort=sort)
 
 
 @router.post(
@@ -62,9 +60,7 @@ async def add_session_employee(
         Depends(get_review_session_employee_service),
     ],
 ):
-    return await service.add_employee(
-        session_id=payload.session_id, employee_id=payload.employee_id
-    )
+    return await service.add_employee(session_id=payload.session_id, employee_id=payload.employee_id)
 
 
 @router.post("/reorder", response_model=MutationResponse[None])
@@ -122,9 +118,6 @@ async def get_tempo_png(
         Depends(get_review_session_employee_service),
     ],
 ):
-    """TEMPO album as a PNG — used by the in-dialog viewer because a browser
-    renders images inline, whereas an application/pdf iframe is downloaded in
-    many browsers. Visibility-gated inside the service (out-of-scope -> 404)."""
     png_bytes = await service.build_tempo_png(rse_id)
     return Response(content=png_bytes, media_type="image/png")
 
@@ -137,8 +130,6 @@ async def get_tempo_pdf(
         Depends(get_review_session_employee_service),
     ],
 ):
-    """TEMPO Managers evaluation album as a single landscape-A4 PDF (download).
-    Visibility-gated inside the service (out-of-scope record -> 404)."""
     pdf_bytes = await service.build_tempo_pdf(rse_id)
     return Response(
         content=pdf_bytes,
@@ -155,9 +146,6 @@ async def get_tempo_presentation(
     ],
     session_id: int = Query(...),
 ):
-    """Presentation: every employee the user can see in the session (in roster
-    order) as one HTML document with ◀ ▶ navigation. Fetched with the JWT and
-    opened as a blob; all slide navigation is client-side."""
     return HTMLResponse(content=await service.build_tempo_presentation(session_id))
 
 
@@ -169,18 +157,11 @@ async def get_tempo_pptx(
     ],
     session_id: int = Query(...),
 ):
-    """Session presentation as a downloadable PowerPoint: a session-statistics
-    title slide + 1-2 slides per visible employee (2 when a level is proposed).
-    Built server-side; the client spins until the bytes arrive, then downloads."""
     pptx_bytes = await service.build_tempo_pptx(session_id)
     return Response(
         content=pptx_bytes,
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        ),
-        headers={
-            "Content-Disposition": f'attachment; filename="tempo_session_{session_id}.pptx"'
-        },
+        media_type=("application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+        headers={"Content-Disposition": f'attachment; filename="tempo_session_{session_id}.pptx"'},
     )
 
 
@@ -192,8 +173,6 @@ async def get_tempo_html(
         Depends(get_review_session_employee_service),
     ],
 ):
-    """TEMPO album for one employee as a self-contained HTML page (interactive
-    single-page view with an in-page link to the level requirements)."""
     return HTMLResponse(content=await service.build_tempo_html(rse_id))
 
 
@@ -229,12 +208,6 @@ async def set_rse_dimensions(
         Depends(get_review_session_employee_service),
     ],
 ):
-    """Replace the review's strong / to-develop competence summary.
-
-    Its own endpoint rather than a field on PATCH /fields, because it is a set of
-    rows: the payload is the full desired state and the service swaps the rows in
-    one transaction. Scoping and editability are enforced in the service (there
-    is no `{employee_id}` here to hang a route guard on)."""
     return await service.set_rse_dimensions(rse_id, payload)
 
 
@@ -247,11 +220,6 @@ async def set_rse_results(
         Depends(get_review_session_employee_service),
     ],
 ):
-    """Replace the review's results / achievements list.
-
-    Its own endpoint for the same reason as the dimensions: it is a set of rows,
-    so the payload is the full desired state and the service swaps them in one
-    transaction. Scoping and editability are enforced in the service."""
     return await service.set_rse_results(rse_id, payload)
 
 
@@ -264,11 +232,6 @@ async def set_rse_feedbacks(
         Depends(get_review_session_employee_service),
     ],
 ):
-    """Replace the review's feedback (employee / manager voices).
-
-    Its own endpoint for the same reason as the results and dimensions: it is a
-    set of rows keyed by a lookup, not two text fields. Scoping and editability
-    are enforced in the service."""
     return await service.set_rse_feedbacks(rse_id, payload)
 
 

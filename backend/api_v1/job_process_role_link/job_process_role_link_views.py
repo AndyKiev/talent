@@ -22,7 +22,7 @@ from backend.utils.enums import EssenceName, OperationVerb
 
 router = APIRouter(
     prefix="/job_process_role_links",
-    tags=["Job ↔ Process Role Links"],
+    tags=["Job <-> Process Role Links"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
@@ -34,11 +34,8 @@ router = APIRouter(
 )
 async def get_links_for_job(
     job_id: int,
-    service: Annotated[
-        JobProcessRoleLinkService, Depends(get_job_process_role_link_service)
-    ],
+    service: Annotated[JobProcessRoleLinkService, Depends(get_job_process_role_link_service)],
 ):
-    """Return all process-role links for a given job."""
     return await service.get_links_for_job(job_id)
 
 
@@ -50,15 +47,8 @@ async def get_links_for_job(
 )
 async def add_link(
     payload: JobProcessRoleLinkCreate,
-    service: Annotated[
-        JobProcessRoleLinkService, Depends(get_job_process_role_link_service)
-    ],
+    service: Annotated[JobProcessRoleLinkService, Depends(get_job_process_role_link_service)],
 ):
-    """
-    Link a job to a process role.
-
-    Raises **JobAlreadyLinkedToProcessRole** if the link already exists.
-    """
     return await service.add_link(payload)
 
 
@@ -70,11 +60,8 @@ async def add_link(
 async def set_link_department_types(
     link_id: int,
     payload: SetLinkDepartmentTypes,
-    service: Annotated[
-        JobProcessRoleLinkService, Depends(get_job_process_role_link_service)
-    ],
+    service: Annotated[JobProcessRoleLinkService, Depends(get_job_process_role_link_service)],
 ):
-    """Replace the oversight-target department types of a job↔role link."""
     return await service.set_department_types(link_id, payload)
 
 
@@ -86,9 +73,6 @@ async def set_link_department_types(
 async def remove_link(
     job_id: int,
     process_role_id: int,
-    service: Annotated[
-        JobProcessRoleLinkService, Depends(get_job_process_role_link_service)
-    ],
+    service: Annotated[JobProcessRoleLinkService, Depends(get_job_process_role_link_service)],
 ):
-    """Remove a job ↔ process-role link."""
     await service.remove_link(job_id, process_role_id)

@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { PageBreadcrumbs } from '../../ui/PageBreadcrumbs';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from "react";
+import { PageBreadcrumbs } from "../../ui/PageBreadcrumbs";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Alert,
     Box,
@@ -16,25 +16,24 @@ import {
     Switch,
     TextField,
     Typography,
-} from '@mui/material';
-import PlaceIcon from '@mui/icons-material/Place';
-import EventIcon from '@mui/icons-material/Event';
-import dayjs from 'dayjs';
-import useString from '../../../hooks/useString';
-import cfl from '../../../utils/helpers.ts';
-import type { GetStringFn } from '../../../types/getStringFn';
-import { RECRUITMENT_INTERVIEWS_QK } from '../../../utils/queryKeys';
+} from "@mui/material";
+import PlaceIcon from "@mui/icons-material/Place";
+import EventIcon from "@mui/icons-material/Event";
+import dayjs from "dayjs";
+import useString from "../../../hooks/useString";
+import cfl from "../../../utils/helpers.ts";
+import type { GetStringFn } from "../../../types/getStringFn";
+import { RECRUITMENT_INTERVIEWS_QK } from "../../../utils/queryKeys";
 import {
     fetchInterviews,
     createInterviewFeedback,
     type RecruitmentInterview,
     type Recommendation,
-} from './recruitmentInterviewApi';
-import { RECOMMENDATION_COLOR as REC_COLOR, recommendationLabel } from './recommendation';
+} from "./recruitmentInterviewApi";
+import { RECOMMENDATION_COLOR as REC_COLOR, recommendationLabel } from "./recommendation";
 
-const fmtDateTime = (v: string): string => dayjs(v).format('DD.MM.YYYY HH:mm');
+const fmtDateTime = (v: string): string => dayjs(v).format("DD.MM.YYYY HH:mm");
 
-// ── Per-interview feedback composer ───────────────────────────────────────────
 function FeedbackForm({
     interviewId,
     getString,
@@ -47,16 +46,16 @@ function FeedbackForm({
     onError: (message: string) => void;
 }) {
     const qc = useQueryClient();
-    const [body, setBody] = useState('');
-    const [rec, setRec] = useState<Recommendation | ''>('');
+    const [body, setBody] = useState("");
+    const [rec, setRec] = useState<Recommendation | "">("");
 
     const mutation = useMutation({
         mutationFn: createInterviewFeedback,
         onSuccess: async (res) => {
-            await qc.invalidateQueries({ queryKey: ['interviews'] });
-            await qc.invalidateQueries({ queryKey: ['recruitment_interview_feedbacks'] });
-            setBody('');
-            setRec('');
+            await qc.invalidateQueries({ queryKey: ["interviews"] });
+            await qc.invalidateQueries({ queryKey: ["recruitment_interview_feedbacks"] });
+            setBody("");
+            setRec("");
             onDone(res.detail);
         },
         onError: (e: Error) => onError(e.message),
@@ -67,7 +66,7 @@ function FeedbackForm({
             <TextField
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder={getString('feedbackPlaceholder') || 'Your feedback on the candidate…'}
+                placeholder={getString("feedbackPlaceholder") || "Your feedback on the candidate..."}
                 fullWidth
                 multiline
                 rows={2}
@@ -78,15 +77,15 @@ function FeedbackForm({
                     select
                     variant="outlined"
                     size="small"
-                    label={getString('recommendation') || 'Recommendation'}
+                    label={getString("recommendation") || "Recommendation"}
                     value={rec}
-                    onChange={(e) => setRec(e.target.value as Recommendation | '')}
+                    onChange={(e) => setRec(e.target.value as Recommendation | "")}
                     sx={{ minWidth: 200 }}
                 >
                     <MenuItem value="">
-                        <em>{getString('noRecommendation') || 'No recommendation'}</em>
+                        <em>{getString("noRecommendation") || "No recommendation"}</em>
                     </MenuItem>
-                    {(['hire', 'maybe', 'no_hire'] as Recommendation[]).map((r) => (
+                    {(["hire", "maybe", "no_hire"] as Recommendation[]).map((r) => (
                         <MenuItem key={r} value={r}>
                             {recommendationLabel(r, getString)}
                         </MenuItem>
@@ -102,18 +101,17 @@ function FeedbackForm({
                         mutation.mutate({
                             interview_id: interviewId,
                             body: body.trim(),
-                            recommendation: rec === '' ? null : rec,
+                            recommendation: rec === "" ? null : rec,
                         })
                     }
                 >
-                    {getString('post') || 'Post'}
+                    {getString("post") || "Post"}
                 </Button>
             </Stack>
         </Stack>
     );
 }
 
-// ── One interview card ────────────────────────────────────────────────────────
 function RecruitmentInterviewCard({
     interview,
     getString,
@@ -126,13 +124,13 @@ function RecruitmentInterviewCard({
     onError: (message: string) => void;
 }) {
     return (
-        <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', p: 2 }}>
+        <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider", p: 2 }}>
             <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
                 <Typography variant="subtitle1" fontWeight={600} sx={{ flex: 1 }}>
                     {interview.candidate
                         ? `${interview.candidate.first_name} ${interview.candidate.last_name}`
                         : `#${interview.application_id}`}
-                    {interview.job ? ` — ${interview.job.name}` : ''}
+                    {interview.job ? ` - ${interview.job.name}` : ""}
                 </Typography>
                 <Stack direction="row" spacing={0.5} alignItems="center">
                     <EventIcon fontSize="small" color="disabled" />
@@ -163,10 +161,10 @@ function RecruitmentInterviewCard({
                                 />
                             )}
                             <Typography variant="caption" color="text.secondary">
-                                {f.creator?.name ?? f.created_by} · {fmtDateTime(f.created_at)}
+                                {f.creator?.name ?? f.created_by} - {fmtDateTime(f.created_at)}
                             </Typography>
                         </Stack>
-                        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+                        <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
                             {f.body}
                         </Typography>
                     </Box>
@@ -174,7 +172,7 @@ function RecruitmentInterviewCard({
             </Stack>
 
             <Divider sx={{ my: 1.5 }} />
-            <Typography variant="subtitle2">{getString('addFeedback') || 'Add feedback'}</Typography>
+            <Typography variant="subtitle2">{getString("addFeedback") || "Add feedback"}</Typography>
             <FeedbackForm interviewId={interview.id} getString={getString} onDone={onDone} onError={onError} />
         </Paper>
     );
@@ -182,54 +180,62 @@ function RecruitmentInterviewCard({
 
 export function RecruitmentInterviewsPage() {
     const getString = useString();
-    // Default OFF so HR/admin immediately see interviews they scheduled;
-    // interviewers can flip it to filter to their own.
     const [mineOnly, setMineOnly] = useState(false);
-    const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
+    const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
 
-    const { data: interviews = [], isLoading, error } = useQuery({
-        queryKey: RECRUITMENT_INTERVIEWS_QK('list', mineOnly ? 'mine' : 'all'),
+    const {
+        data: interviews = [],
+        isLoading,
+        error,
+    } = useQuery({
+        queryKey: RECRUITMENT_INTERVIEWS_QK("list", mineOnly ? "mine" : "all"),
         queryFn: () => fetchInterviews({ mine: mineOnly }),
         staleTime: 30 * 1000,
     });
 
-    const ok = (message: string) => setSnackbar({ open: true, message, severity: 'success' });
-    const fail = (message: string) => setSnackbar({ open: true, message, severity: 'error' });
+    const ok = (message: string) => setSnackbar({ open: true, message, severity: "success" });
+    const fail = (message: string) => setSnackbar({ open: true, message, severity: "error" });
 
     return (
         <Box>
             <PageBreadcrumbs
                 items={[
-                    { to: '/', label: cfl(getString('home') || 'Home') },
-                    { label: cfl(getString('interviews') || 'Interviews') },
+                    { to: "/", label: cfl(getString("home") || "Home") },
+                    { label: cfl(getString("interviews") || "Interviews") },
                 ]}
             />
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
                 <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>
-                    {getString('interviews') || 'Interviews'}
+                    {getString("interviews") || "Interviews"}
                 </Typography>
                 <FormControlLabel
                     control={<Switch size="small" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />}
-                    label={<Typography variant="body2">{getString('myInterviewsOnly') || 'Mine only'}</Typography>}
+                    label={<Typography variant="body2">{getString("myInterviewsOnly") || "Mine only"}</Typography>}
                 />
             </Box>
 
             {isLoading && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
                     <CircularProgress />
                 </Box>
             )}
             {!isLoading && error && <Alert severity="error">{(error as Error).message}</Alert>}
             {!isLoading && !error && interviews.length === 0 && (
                 <Typography variant="body2" color="text.secondary">
-                    {getString('noInterviewsYet') || 'No interviews yet.'}
+                    {getString("noInterviewsYet") || "No interviews yet."}
                 </Typography>
             )}
 
             <Stack spacing={2}>
                 {interviews.map((iv) => (
-                    <RecruitmentInterviewCard key={iv.id} interview={iv} getString={getString} onDone={ok} onError={fail} />
+                    <RecruitmentInterviewCard
+                        key={iv.id}
+                        interview={iv}
+                        getString={getString}
+                        onDone={ok}
+                        onError={fail}
+                    />
                 ))}
             </Stack>
 
@@ -237,9 +243,13 @@ export function RecruitmentInterviewsPage() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
-                <Alert severity={snackbar.severity} onClose={() => setSnackbar((p) => ({ ...p, open: false }))} sx={{ width: '100%' }}>
+                <Alert
+                    severity={snackbar.severity}
+                    onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
+                    sx={{ width: "100%" }}
+                >
                     {snackbar.message}
                 </Alert>
             </Snackbar>

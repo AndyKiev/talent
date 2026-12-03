@@ -29,9 +29,7 @@ async def get_talent_status_period_link_service(
 async def talent_status_period_link_by_composite_key(
     talent_status_id: int,
     talent_period_id: int,
-    service: TalentStatusPeriodLinkService = Depends(
-        get_talent_status_period_link_service
-    ),
+    service: TalentStatusPeriodLinkService = Depends(get_talent_status_period_link_service),
 ) -> TalentStatusPeriodLinkSchema:
     record = await service.get_by_composite_key(
         talent_status_id=talent_status_id,
@@ -42,9 +40,7 @@ async def talent_status_period_link_by_composite_key(
 
 async def talent_status_period_link_by_id(
     talent_status_period_link_id: int,
-    service: TalentStatusPeriodLinkService = Depends(
-        get_talent_status_period_link_service
-    ),
+    service: TalentStatusPeriodLinkService = Depends(get_talent_status_period_link_service),
 ) -> TalentStatusPeriodLinkSchema:
     record = await service.get_by_id(talent_status_period_link_id)
     return TalentStatusPeriodLinkSchema.model_validate(record)

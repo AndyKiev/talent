@@ -30,26 +30,15 @@ from backend.api_v1.review_session_employee.review_session_employee_model import
 class ProcessRoleActiveContextRepository(BaseRepository):
     model = ProcessRoleActiveContext
 
-    async def get_for_employee(
-        self, employee_id: int
-    ) -> ProcessRoleActiveContext | None:
+    async def get_for_employee(self, employee_id: int) -> ProcessRoleActiveContext | None:
         stmt = select(self.model).where(self.model.employee_id == employee_id)
         return await self.session.scalar(stmt)
 
-    async def get_held_roles(
-        self, employee_id: int, process_key: str
-    ) -> Sequence[ProcessRole]:
-        """Distinct process_roles the employee holds within the given process."""
-        # raiseload(holders): ProcessRole.holders is lazy="selectin", so loading
-        # the role entity would otherwise hydrate every holder -> their Employee ->
-        # Employee's whole selectin graph (hundreds of queries) just so the caller
-        # can read id/key/name/link_target. Nobody here touches .holders.
+    async def get_held_roles(self, employee_id: int, process_key: str) -> Sequence[ProcessRole]:
         stmt = (
             select(ProcessRole)
             .options(raiseload(ProcessRole.holders))
-            .join(
-                ProcessRoleHolder, ProcessRoleHolder.process_role_id == ProcessRole.id
-            )
+            .join(ProcessRoleHolder, ProcessRoleHolder.process_role_id == ProcessRole.id)
             .join(Process, ProcessRole.process_id == Process.id)
             .where(
                 ProcessRoleHolder.holder_employee_id == employee_id,
@@ -60,21 +49,13 @@ class ProcessRoleActiveContextRepository(BaseRepository):
         result = await self.session.scalars(stmt)
         return result.all()
 
-    async def get_assigned_departments(
-        self, employee_id: int, process_key: str
-    ) -> Sequence[tuple[int, Department]]:
-        """(process_role_id, Department) the employee supervises within the process
-        (i.e. department links for any dept-target role they hold), ordered by the
-        department category's sort_order then name — the display order of the
-        supervisor's department select. (sort_order is selected too: Postgres
-        requires DISTINCT order-by expressions in the select list.)"""
+    async def get_assigned_departments(self, employee_id: int, process_key: str) -> Sequence[tuple[int, Department]]:
         stmt = (
             select(ProcessRole.id, Department, DepartmentCategory.sort_order)
             .select_from(ProcessRoleHolderDepartmentLink)
             .join(
                 ProcessRoleHolder,
-                ProcessRoleHolderDepartmentLink.process_role_holder_id
-                == ProcessRoleHolder.id,
+                ProcessRoleHolderDepartmentLink.process_role_holder_id == ProcessRoleHolder.id,
             )
             .join(ProcessRole, ProcessRoleHolder.process_role_id == ProcessRole.id)
             .join(Process, ProcessRole.process_id == Process.id)
@@ -110,20 +91,15 @@ class ProcessRoleActiveContextRepository(BaseRepository):
     async def get_oversight_role_ids_with_session_members(
         self, employee_id: int, session_id: int, process_key: str
     ) -> Sequence[int]:
-        """Employee-target (oversight) role ids the employee holds within the
-        process that have at least one linked employee participating in the
-        session."""
         stmt = (
             select(ProcessRoleHolder.process_role_id)
             .join(
                 ProcessRoleHolderEmployeeLink,
-                ProcessRoleHolderEmployeeLink.process_role_holder_id
-                == ProcessRoleHolder.id,
+                ProcessRoleHolderEmployeeLink.process_role_holder_id == ProcessRoleHolder.id,
             )
             .join(
                 ReviewSessionEmployee,
-                ReviewSessionEmployee.employee_id
-                == ProcessRoleHolderEmployeeLink.employee_id,
+                ReviewSessionEmployee.employee_id == ProcessRoleHolderEmployeeLink.employee_id,
             )
             .join(ProcessRole, ProcessRoleHolder.process_role_id == ProcessRole.id)
             .join(Process, ProcessRole.process_id == Process.id)

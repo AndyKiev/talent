@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,9 +47,7 @@ class EmployeeEventTypeService(BaseService):
         sort: str | None = None,
     ) -> list[EmployeeEventTypeSchema]:
         if name:
-            record = await self.get_by_name(
-                name, not_found_exc=EmployeeEventTypeNotFoundByName
-            )
+            record = await self.get_by_name(name, not_found_exc=EmployeeEventTypeNotFoundByName)
             return [EmployeeEventTypeSchema.model_validate(record)]
         records = await self.get_all(sort_json=sort)
         return [EmployeeEventTypeSchema.model_validate(r) for r in records]
@@ -58,9 +55,7 @@ class EmployeeEventTypeService(BaseService):
     async def create_employee_event_type(
         self, type_in: EmployeeEventTypeCreate
     ) -> MutationResponse[EmployeeEventTypeSchema]:
-        await self.exists_by_name(
-            type_in.name, already_exists_exc=EmployeeEventTypeNameTaken
-        )
+        await self.exists_by_name(type_in.name, already_exists_exc=EmployeeEventTypeNameTaken)
         await self.exists_by_field_excluding(
             field_name="code",
             value=type_in.code,
@@ -70,14 +65,10 @@ class EmployeeEventTypeService(BaseService):
         try:
             record = await self.create(type_in)
             schema = EmployeeEventTypeSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                EmployeeEventTypeCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(EmployeeEventTypeCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                EmployeeEventTypeNameTaken(type_in.name)
-            )
+            raise await self._resolve_domain_error(EmployeeEventTypeNameTaken(type_in.name))
 
     async def update_employee_event_type(
         self, type_id: int, type_update: EmployeeEventTypeUpdate
@@ -99,14 +90,10 @@ class EmployeeEventTypeService(BaseService):
             orm_record = await self.get_by_id(type_id)
             updated = await self.update(orm_record, type_update, partial=True)
             schema = EmployeeEventTypeSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                EmployeeEventTypeUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(EmployeeEventTypeUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                EmployeeEventTypeNameTaken(type_update.name)
-            )
+            raise await self._resolve_domain_error(EmployeeEventTypeNameTaken(type_update.name))
 
     async def delete_employee_event_type(self, type_id: int) -> None:
         record = await self.get_by_id(type_id)

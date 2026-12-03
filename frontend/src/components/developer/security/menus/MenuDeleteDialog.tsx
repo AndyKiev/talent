@@ -1,8 +1,7 @@
-// src/components/developer/security/menus/MenuDeleteDialog.tsx
-import type { MenuAdmin } from './menuAdminApi';
-import useString from '../../../../hooks/useString';
-import cfl from '../../../../utils/helpers';
-import ConfirmDeleteDialog from '../../../ui/ConfirmDeleteDialog';
+import type { MenuAdmin } from "./menuAdminApi";
+import useString from "../../../../hooks/useString";
+import cfl from "../../../../utils/helpers";
+import ConfirmDeleteDialog from "../../../ui/ConfirmDeleteDialog";
 
 interface Props {
     row: MenuAdmin | null;
@@ -16,10 +15,10 @@ export function MenuDeleteDialog({ row, isPending, onConfirm, onCancel }: Props)
     return (
         <ConfirmDeleteDialog
             open={!!row}
-            title={cfl(getString('deleteMenu')) || 'Delete Menu'}
+            title={cfl(getString("deleteMenu")) || "Delete Menu"}
             message={
-                getString('menuDeleteConfirm', { key: row?.key ?? '' }) ||
-                `Delete menu "${row?.key ?? ''}"? This cannot be undone.`
+                getString("menuDeleteConfirm", { key: row?.key ?? "" }) ||
+                `Delete menu "${row?.key ?? ""}"? This cannot be undone.`
             }
             isDeleting={isPending}
             onConfirm={onConfirm}

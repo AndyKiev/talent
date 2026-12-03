@@ -40,7 +40,6 @@ router = APIRouter(
 async def get_db_tables(
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ) -> TableDataFile:
-    """Return all tracked database tables with their stats and metadata."""
     return await service.get_all()
 
 
@@ -52,12 +51,6 @@ async def get_db_tables(
 async def refresh_db_tables(
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ) -> TableDataFile:
-    """Re-scan the live database and update the stored table info.
-
-    - Shifts current counts → previous.
-    - Adds newly discovered tables (without description).
-    - Removes tables that no longer exist in the database.
-    """
     return await service.refresh()
 
 
@@ -69,11 +62,6 @@ async def refresh_db_tables(
 async def backup_db_tables(
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ) -> BackupResult:
-    """Dump every table to local backup files (translations + main) + manifest.
-
-    Overwrites the existing local snapshot. The file always wins on a later
-    manual restore. ``alembic_version`` and ``employee_photos`` are excluded.
-    """
     return await service.backup()
 
 
@@ -87,7 +75,6 @@ async def update_db_table(
     update_in: DbTableInfoUpdate,
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ) -> MutationResponse[DbTableInfo]:
-    """Update description or sort_order for a single table record."""
     record = await service.update(table_name, update_in)
     return MutationResponse(
         detail=f"Table '{table_name}' updated",
@@ -104,7 +91,6 @@ async def reorder_db_tables(
     body: ReorderRequest,
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ) -> MutationResponse[TableDataFile]:
-    """Persist a new table order (receives ordered list of table names)."""
     await service.reorder(body.ordered_table_names)
     data = await service.get_all()
     return MutationResponse(
@@ -123,7 +109,6 @@ async def get_table_rows(
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
     limit: int = 30,
 ) -> TableRowsResponse:
-    """Return a sample of live rows from a single table (SELECT * LIMIT x)."""
     return await service.fetch_rows(table_name, limit)
 
 
@@ -135,7 +120,6 @@ async def get_table_rows(
 async def get_column_prefs(
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ) -> list[ColumnPref]:
-    """Return the current column display preferences."""
     return service.get_column_prefs()
 
 
@@ -148,7 +132,6 @@ async def save_column_prefs(
     body: ColumnPrefsUpdate,
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ) -> list[ColumnPref]:
-    """Replace all column display preferences."""
     return service.save_column_prefs(body.prefs)
 
 
@@ -159,7 +142,6 @@ async def save_column_prefs(
 async def auto_describe(
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ):
-    """Auto-generate table descriptions, localized to the requester's language."""
     count = await service.auto_describe()
     return {"described": count}
 
@@ -173,7 +155,6 @@ async def update_table_row(
     body: RowUpdateRequest,
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ):
-    """Update a single row identified by its primary key columns."""
     await service.update_row(table_name, body.pk, body.data)
     return {"ok": True}
 
@@ -187,6 +168,5 @@ async def delete_table_row(
     body: RowDeleteRequest,
     service: Annotated[DbTableInfoService, Depends(get_db_table_info_service)],
 ):
-    """Delete a single row identified by its primary key columns."""
     await service.delete_row(table_name, body.pk)
     return {"ok": True}

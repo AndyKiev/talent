@@ -37,14 +37,11 @@ class TalentAuditInterviewJob(IntIdPkMixin, Base):
     talent_status_period_link_id: Mapped[int] = mapped_column(
         ForeignKey("talent_status_period_link.id", ondelete="RESTRICT"), nullable=False
     )
-    created_by: Mapped[int] = mapped_column(
-        ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
+    created_by: Mapped[int] = mapped_column(ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
-    # Relationships
     interview: Mapped["TalentAuditInterview"] = relationship(
         back_populates="interview_jobs",
         lazy="selectin",

@@ -22,8 +22,7 @@ class TalentAuditJobDeleteError(DeleteError):
     def __init__(self, record_id: int) -> None:
         self.template_vars = {"recordId": record_id}
         self.fallback = (
-            f"Talent audit job with ID {record_id} cannot be deleted "
-            f"because it is referenced by other records"
+            f"Talent audit job with ID {record_id} cannot be deleted because it is referenced by other records"
         )
         DomainError.__init__(self, self.fallback)
 
@@ -33,10 +32,7 @@ class TalentAuditJobPeriodNotAscending(DomainError):
 
     def __init__(self, new_qty: int, max_existing: int) -> None:
         self.template_vars = {"newQty": new_qty, "maxExisting": max_existing}
-        self.fallback = (
-            f"Period {new_qty} months must be greater than existing max "
-            f"{max_existing} months"
-        )
+        self.fallback = f"Period {new_qty} months must be greater than existing max {max_existing} months"
         super().__init__(self.fallback)
 
 
@@ -45,9 +41,7 @@ class TalentAuditJobDuplicatePeriod(DomainError):
 
     def __init__(self, qty_months: int) -> None:
         self.template_vars = {"qtyMonths": qty_months}
-        self.fallback = (
-            f"A job with period {qty_months} months already exists for this audit"
-        )
+        self.fallback = f"A job with period {qty_months} months already exists for this audit"
         super().__init__(self.fallback)
 
 

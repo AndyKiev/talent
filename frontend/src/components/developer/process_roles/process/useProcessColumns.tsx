@@ -1,14 +1,13 @@
-// src/components/developer/process_roles/process/useProcessColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 
-import type { Process } from './processApi.ts';
-import cfl from '../../../../utils/capitalizeFirstLetter.ts';
-import type { GetStringFn } from '../../../../types/getStringFn.ts';
-import { TextEditCell } from '../../../admin/TextEditCell.tsx';
-import { ReadonlyCell } from '../../../admin/ReadonlyCell.tsx';
-import { formatToUkrDate } from '../../../../utils/dateFormatter.ts';
-import { makeToggleCol, deleteActionCol } from '../../../../utils/columnBuilders';
+import type { Process } from "./processApi.ts";
+import cfl from "../../../../utils/capitalizeFirstLetter.ts";
+import type { GetStringFn } from "../../../../types/getStringFn.ts";
+import { TextEditCell } from "../../../admin/TextEditCell.tsx";
+import { ReadonlyCell } from "../../../admin/ReadonlyCell.tsx";
+import { formatToUkrDate } from "../../../../utils/dateFormatter.ts";
+import { makeToggleCol, deleteActionCol } from "../../../../utils/columnBuilders";
 
 export interface EditingState {
     rowId: number | null;
@@ -40,15 +39,9 @@ export function useProcessColumns({
     onDeleteClick,
     deleteIsPending,
 }: Params): GridColDef[] {
-
     const toggleCol = makeToggleCol<Process>({ getString, toggleIsPending });
 
-    function textEditCol(
-        field: keyof Process,
-        headerKey: string,
-        width: number,
-        flex?: number,
-    ): GridColDef {
+    function textEditCol(field: keyof Process, headerKey: string, width: number, flex?: number): GridColDef {
         return {
             field: field as string,
             headerName: cfl(getString(headerKey)) || headerKey,
@@ -59,17 +52,17 @@ export function useProcessColumns({
                 const isEditing = editingState.rowId === row.id && editingState.field === field;
                 return isEditing ? (
                     <TextEditCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onSave={(val) => onRequestSave(row, field as string, val)}
                         onCancel={onCancelEdit}
                         isPending={updateIsPending}
                     />
                 ) : (
                     <ReadonlyCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onEdit={(e) => onEditFieldClick(row, field as string, e)}
                         editTitle={getString(`edit_${field}`) || `Edit ${field}`}
-                        placeholder="—"
+                        placeholder="-"
                     />
                 );
             },
@@ -77,15 +70,14 @@ export function useProcessColumns({
     }
 
     return [
-        textEditCol('name', 'name', 220, 1),
-        textEditCol('key', 'key', 180, 0.7),
-        toggleCol('is_active', 'isActive', onToggleActive),
+        textEditCol("name", "name", 220, 1),
+        textEditCol("key", "key", 180, 0.7),
+        toggleCol("is_active", "isActive", onToggleActive),
         {
-            field: 'created_at',
-            headerName: getString('createdAt'),
+            field: "created_at",
+            headerName: getString("createdAt"),
             width: 160,
-            renderCell: (params: GridRenderCellParams<Process>) =>
-                formatToUkrDate(params.row.created_at),
+            renderCell: (params: GridRenderCellParams<Process>) => formatToUkrDate(params.row.created_at),
         },
         deleteActionCol<Process>({ getString, onDeleteClick, deleteIsPending }),
     ];

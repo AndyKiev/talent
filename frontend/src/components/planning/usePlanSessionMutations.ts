@@ -1,5 +1,4 @@
-// src/components/planning/usePlanSessionMutations.ts
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     createPlanSession,
     updatePlanSession,
@@ -8,10 +7,10 @@ import {
     revertPlanSession,
     resyncPlanSession,
     deletePlanSession,
-} from './planningApi';
-import { PLAN_SESSION_QK } from '../../utils/queryKeys.ts';
-import type { SnackbarType } from '../../types/types.ts';
-import { useCrudMutations } from '../../hooks/useCrudMutations';
+} from "./planningApi";
+import { PLAN_SESSION_QK } from "../../utils/queryKeys.ts";
+import type { SnackbarType } from "../../types/types.ts";
+import { useCrudMutations } from "../../hooks/useCrudMutations";
 
 interface Props {
     setSnackbar: (s: SnackbarType) => void;
@@ -58,11 +57,11 @@ export function usePlanSessionMutations({
         mutationFn: openPlanSession,
         onSuccess: async (res) => {
             await invalidate();
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onStatusSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
             onStatusError?.();
         },
     });
@@ -71,11 +70,11 @@ export function usePlanSessionMutations({
         mutationFn: closePlanSession,
         onSuccess: async (res) => {
             await invalidate();
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onStatusSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
             onStatusError?.();
         },
     });
@@ -84,11 +83,11 @@ export function usePlanSessionMutations({
         mutationFn: revertPlanSession,
         onSuccess: async (res) => {
             await invalidate();
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onStatusSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
             onStatusError?.();
         },
     });
@@ -98,11 +97,11 @@ export function usePlanSessionMutations({
             resyncPlanSession(id, addCategoryIds),
         onSuccess: async (res) => {
             await invalidate();
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
             onResyncSuccess?.();
         },
         onError: (err: Error) => {
-            setSnackbar({ open: true, message: err.message, severity: 'error' });
+            setSnackbar({ open: true, message: err.message, severity: "error" });
             onResyncError?.();
         },
     });

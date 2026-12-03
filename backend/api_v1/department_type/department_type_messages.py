@@ -44,10 +44,7 @@ class DepartmentTypeDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Department type '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Department type '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

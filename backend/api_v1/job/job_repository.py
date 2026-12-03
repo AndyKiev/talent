@@ -1,4 +1,3 @@
-
 from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
@@ -24,45 +23,26 @@ class JobRepository(BaseRepository):
     model = Job
 
     async def get_all_with_dept_type_links(self) -> list[Job]:
-        """
-        Like get_all, but eager-loads the department-type links (and each
-        link's department_type) so Job.department_type_links is populated.
-        The base relationship is lazy='noload', hence the explicit load here.
-        """
         stmt = (
             select(Job)
-            .options(
-                selectinload(Job._department_types).selectinload(
-                    DepartmentTypeJobLink.department_type
-                )
-            )
+            .options(selectinload(Job._department_types).selectinload(DepartmentTypeJobLink.department_type))
             .order_by(Job.id)
         )
         result = await self.session.scalars(stmt)
         return result.all()
 
-    async def _get_job_and_group(
-        self, job_id: int, group_id: int
-    ) -> tuple[Job, UserGroup]:
-        """Get job and group by IDs, raise appropriate errors if not found"""
+    async def _get_job_and_group(self, job_id: int, group_id: int) -> tuple[Job, UserGroup]:
         job = await self.get_by_id(job_id)
         if not job:
             raise JobNotFound(job_id)
 
-        group = (
-            await self.session.execute(
-                select(UserGroup).where(UserGroup.id == group_id)
-            )
-        ).scalar_one_or_none()
+        group = (await self.session.execute(select(UserGroup).where(UserGroup.id == group_id))).scalar_one_or_none()
         if not group:
             raise GroupNotFound(group_id)
 
         return job, group
 
-    async def _get_association(
-        self, job_id: int, group_id: int
-    ) -> JobUserGroupLink | None:
-        """Get association between job and group if exists"""
+    async def _get_association(self, job_id: int, group_id: int) -> JobUserGroupLink | None:
         return (
             await self.session.execute(
                 select(JobUserGroupLink).where(
@@ -93,31 +73,17 @@ class JobRepository(BaseRepository):
         return await self.get_by_id(job_id)
 
     async def set_groups(self, job_id: int, user_group_ids: list[int]) -> Job:
-        """Replace all group table_relationship_links for a job"""
         if not await self.get_by_id(job_id):
             raise JobNotFound(job_id)
         existing_groups = (
-            (
-                await self.session.execute(
-                    select(UserGroup).where(UserGroup.id.in_(user_group_ids))
-                )
-            )
-            .scalars()
-            .all()
+            (await self.session.execute(select(UserGroup).where(UserGroup.id.in_(user_group_ids)))).scalars().all()
         )
 
         if len(existing_groups) != len(user_group_ids):
             missing = set(user_group_ids) - {g.id for g in existing_groups}
             raise GroupsNotFound(missing)
 
-        await self.session.execute(
-            delete(JobUserGroupLink).where(JobUserGroupLink.job_id == job_id)
-        )
-        self.session.add_all(
-            [
-                JobUserGroupLink(job_id=job_id, user_group_id=gid)
-                for gid in user_group_ids
-            ]
-        )
+        await self.session.execute(delete(JobUserGroupLink).where(JobUserGroupLink.job_id == job_id))
+        self.session.add_all([JobUserGroupLink(job_id=job_id, user_group_id=gid) for gid in user_group_ids])
         await self.session.commit()
         return await self.get_by_id(job_id)

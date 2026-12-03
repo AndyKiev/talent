@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,29 +37,21 @@ class JobCategoryService(BaseService):
             raise await self._resolve_domain_error(JobCategoryNotFound(id))
         return result
 
-    async def get_job_categories(
-        self, sort: str | None = None
-    ) -> list[JobCategorySchema]:
-        # Default list order is the (hidden) sort_order, id tiebreak — drives the
-        # in-grid arrow reorder (fe-sorting1).
+    async def get_job_categories(self, sort: str | None = None) -> list[JobCategorySchema]:
         if sort:
             records = await self.get_all(sort_json=sort)
         else:
             records = await self.get_all(sort=["sort_order", "id"])
         return [JobCategorySchema.model_validate(r) for r in records]
 
-    async def create_job_category(
-        self, category_in: JobCategoryCreate
-    ) -> MutationResponse[JobCategorySchema]:
+    async def create_job_category(self, category_in: JobCategoryCreate) -> MutationResponse[JobCategorySchema]:
         existing = await self.repository.get_by_field("key", category_in.key)
         if existing:
             raise await self._resolve_domain_error(JobCategoryKeyTaken(category_in.key))
         try:
             record = await self.create(category_in)
             schema = JobCategorySchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                JobCategoryCreateSuccess(schema.key)
-            )
+            detail = await self._resolve_domain_success(JobCategoryCreateSuccess(schema.key))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(JobCategoryKeyTaken(category_in.key))
@@ -71,21 +62,15 @@ class JobCategoryService(BaseService):
         if category_update.key:
             existing = await self.repository.get_by_field("key", category_update.key)
             if existing and existing.id != category_id:
-                raise await self._resolve_domain_error(
-                    JobCategoryKeyTaken(category_update.key)
-                )
+                raise await self._resolve_domain_error(JobCategoryKeyTaken(category_update.key))
         try:
             orm_record = await self.get_by_id(category_id)
             updated = await self.update(orm_record, category_update, partial=True)
             schema = JobCategorySchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                JobCategoryUpdateSuccess(schema.key)
-            )
+            detail = await self._resolve_domain_success(JobCategoryUpdateSuccess(schema.key))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                JobCategoryKeyTaken(category_update.key)
-            )
+            raise await self._resolve_domain_error(JobCategoryKeyTaken(category_update.key))
 
     async def delete_job_category(self, category_id: int) -> None:
         record = await self.get_by_id(category_id)

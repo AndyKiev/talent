@@ -1,18 +1,3 @@
-"""
-Insert developer DB-tables page description translations directly into the DB
-(msg_key + msg tables). No HTTP, no permissions needed.
-
-    python backend/seeds/seed_db_table_desc_translations.py
-
-One dbTableDesc<PascalTableName> key per table. English values come straight
-from the service's in-code fallback dict (TABLE_DESCRIPTIONS_EN in
-backend/api_v1/db_table_info/db_table_info_service.py) so the two never drift;
-Ukrainian values live here. auto_describe resolves these keys to the
-requesting user's language.
-
-Insert-only — never overwrites existing keys. lang_id 2 = English, 3 = Ukrainian.
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -31,11 +16,10 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# table_name -> Ukrainian description (English comes from TABLE_DESCRIPTIONS_EN)
 TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
     "access_test_contexts": "Контексти тестування доступу (режим розробника)",
-    "app_setting_user_group_links": "Зв'язки налаштування–група користувачів",
-    "app_settings": "Налаштування застосунку (ключ–значення)",
+    "app_setting_user_group_links": "Зв'язки налаштування-група користувачів",
+    "app_settings": "Налаштування застосунку (ключ-значення)",
     "recruitment_application_status_changes": "Історія статусів заявок кандидатів",
     "recruitment_applications": "Заявки кандидатів (картки канбану)",
     "recruitment_candidate_notes": "Нотатки про кандидатів",
@@ -46,8 +30,8 @@ TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
     "change_session": "Сесії аудиту змін",
     "department_categories": "Категорії департаментів",
     "department_job_targets": "Цільові показники посад департаменту",
-    "department_region_links": "Зв'язки департамент–регіон",
-    "department_type_job_links": "Зв'язки тип департаменту–посада",
+    "department_region_links": "Зв'язки департамент-регіон",
+    "department_type_job_links": "Зв'язки тип департаменту-посада",
     "department_type_parental_links": "Батьківські зв'язки типів департаментів",
     "department_types": "Типи департаментів",
     "departments": "Департаменти / підрозділи",
@@ -60,7 +44,7 @@ TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
     "employee_event_changes": "Зміни в кадрових подіях",
     "employee_event_direction_types": "Типи напрямів кадрових подій",
     "employee_event_statuses": "Статуси кадрових подій",
-    "employee_event_type_directions": "Зв'язки тип–напрям кадрових подій",
+    "employee_event_type_directions": "Зв'язки тип-напрям кадрових подій",
     "employee_event_types": "Типи кадрових подій",
     "employee_events": "Кадрові події працівників",
     "employee_language_profiles": "Мовні профілі (рівень персони)",
@@ -72,38 +56,36 @@ TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
     "employee_statuses": "Статуси працівників",
     "employee_training_statuses": "Статуси навчань працівників",
     "employee_trainings": "Призначені навчання працівників",
-    "employee_user_group_links": "Зв'язки працівник–група користувачів",
+    "employee_user_group_links": "Зв'язки працівник-група користувачів",
     "employees": "Працівники",
     "essence_set_members": "Члени наборів сутностей",
     "essence_sets": "Набори сутностей",
     "essences": "Сутності системи (для ACL)",
     "hrm_scopes": "Області HRM-доступу",
     "recruitment_interview_feedbacks": "Відгуки про співбесіди",
-    "recruitment_interview_interviewers": "Зв'язки співбесіда–інтерв'юер",
+    "recruitment_interview_interviewers": "Зв'язки співбесіда-інтерв'юер",
     "interviews": "Співбесіди з кандидатами",
     "job_categories": "Категорії посад",
     "job_group_types": "Типи груп посад",
     "job_groups": "Групи посад",
-    "job_job_category_links": "Зв'язки посада–категорія посад",
-    "job_job_group_links": "Зв'язки посада–група посад",
-    "job_process_role_link_department_types": (
-        "Типи департаментів зв'язків посада–роль процесу"
-    ),
-    "job_process_role_links": "Зв'язки посада–роль процесу",
+    "job_job_category_links": "Зв'язки посада-категорія посад",
+    "job_job_group_links": "Зв'язки посада-група посад",
+    "job_process_role_link_department_types": ("Типи департаментів зв'язків посада-роль процесу"),
+    "job_process_role_links": "Зв'язки посада-роль процесу",
     "job_requirement_groups": "Групи вимог до посад",
     "job_requirement_items": "Пункти вимог до посад",
-    "job_user_group_links": "Зв'язки посада–група користувачів",
+    "job_user_group_links": "Зв'язки посада-група користувачів",
     "jobs": "Посади",
     "langs": "Мови інтерфейсу",
     "language_levels": "Рівні володіння мовою",
     "marital_statuses": "Сімейні стани",
-    "menu_user_group_links": "Зв'язки меню–група користувачів",
+    "menu_user_group_links": "Зв'язки меню-група користувачів",
     "menus": "Пункти головного меню",
     "msg_keys": "Ключі повідомлень",
     "msgs": "Повідомлення перекладів",
-    "operation_essence_links": "Зв'язки операція–сутність",
-    "operation_essence_set_links": "Зв'язки операція–набір сутностей",
-    "operation_user_group_links": "Зв'язки операція–група користувачів",
+    "operation_essence_links": "Зв'язки операція-сутність",
+    "operation_essence_set_links": "Зв'язки операція-набір сутностей",
+    "operation_user_group_links": "Зв'язки операція-група користувачів",
     "operations": "Операції (дії в системі)",
     "persons": "Персони (спільна особа працівника і кандидата)",
     "recruitment_application_statuses": "Статуси рекрутингового конвеєра (колонки канбану)",
@@ -114,8 +96,8 @@ TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
     "plan_session_statuses": "Статуси сесій планування",
     "plan_sessions": "Сесії планування наступності",
     "process_role_active_contexts": "Активні контексти ролей процесів",
-    "process_role_holder_department_links": "Зв'язки власник ролі–департамент",
-    "process_role_holder_employee_links": "Зв'язки власник ролі–працівник",
+    "process_role_holder_department_links": "Зв'язки власник ролі-департамент",
+    "process_role_holder_employee_links": "Зв'язки власник ролі-працівник",
     "process_role_holders": "Власники ролей процесів",
     "process_roles": "Ролі в бізнес-процесах",
     "processes": "Бізнес-процеси",
@@ -128,15 +110,13 @@ TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
     "review_level_requirements": "Вимоги до рівнів компетенцій",
     "review_levels": "Рівні компетенцій (грейди)",
     "review_session_criterions": "Критерії, прив'язані до сесії оцінювання",
-    "review_session_departments": "Зв'язки сесія оцінювання–департамент",
+    "review_session_departments": "Зв'язки сесія оцінювання-департамент",
     "review_session_employee_comments": "Коментарі до оцінок працівників",
     "review_session_employee_criterion_scores": "Бали працівників за критеріями",
     "review_session_employee_evaluations": "Оцінки працівників у сесії",
-    "review_session_employee_level_answers": (
-        "Відповіді (факти) за рівнями компетенцій"
-    ),
+    "review_session_employee_level_answers": ("Відповіді (факти) за рівнями компетенцій"),
     "review_session_employee_levels": "Запропоновані рівні працівників у сесії",
-    "review_session_employees": "Працівники — учасники сесії оцінювання",
+    "review_session_employees": "Працівники - учасники сесії оцінювання",
     "review_session_level_requirements": "Вимоги рівнів, заморожені в сесії",
     "review_session_levels": "Рівні оцінювання, заморожені в сесії",
     "review_session_settings": "Налаштування сесії оцінювання",
@@ -152,12 +132,12 @@ TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
     "talent_audit_job_statuses": "Статуси цільових посад аудиту",
     "talent_audit_statuses": "Статуси аудиту талантів",
     "talent_periods": "Періоди оцінювання талантів",
-    "talent_status_period_link": "Зв'язки статус–період талантів",
+    "talent_status_period_link": "Зв'язки статус-період талантів",
     "talent_statuses": "Статуси талантів",
     "training_categories": "Категорії навчань",
     "training_link_types": "Типи зв'язків навчань",
-    "training_type_job_category_links": "Зв'язки тип навчання–категорія посад",
-    "training_type_job_links": "Зв'язки тип навчання–посада",
+    "training_type_job_category_links": "Зв'язки тип навчання-категорія посад",
+    "training_type_job_links": "Зв'язки тип навчання-посада",
     "training_types": "Типи навчань",
     "user_group_operation_essence_links": "Права груп на сутності",
     "user_group_operation_essence_set_links": "Права груп на набори сутностей",
@@ -168,9 +148,6 @@ TABLE_DESCRIPTIONS_UKR: dict[str, str] = {
 
 
 def _build_translations() -> list[tuple[str, str, str]]:
-    """(msg_key_name, eng, ukr) per table; warn when a ukr value is missing
-    (the key + eng row are still seeded — translate_keys falls back to the
-    English in-code value for the missing language)."""
     rows: list[tuple[str, str, str]] = []
     for table_name, eng_val in TABLE_DESCRIPTIONS_EN.items():
         ukr_val = TABLE_DESCRIPTIONS_UKR.get(table_name, "")
@@ -220,7 +197,7 @@ async def seed_translations():
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted")
         if new_keys == 0 and new_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

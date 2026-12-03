@@ -1,4 +1,3 @@
-# backend/api_v1/employee_user_group_link/employee_user_group_link_schema.py
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
@@ -23,8 +22,6 @@ class EmployeeUserGroupLink(EmployeeUserGroupLinkBase):
 
 
 class GroupOfType(BaseModel):
-    """A single group attached to an employee, with its type for column grouping."""
-
     model_config = ConfigDict(from_attributes=True)
     link_id: int
     group_id: int
@@ -34,11 +31,6 @@ class GroupOfType(BaseModel):
 
 
 class EmployeeWithGroups(BaseModel):
-    """
-    Employee row tailored for the Users management grid.
-    Carries email presence + groups already attached, for link/unlink UI.
-    """
-
     model_config = ConfigDict(from_attributes=True)
     id: int
     code: str

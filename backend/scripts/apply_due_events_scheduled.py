@@ -1,14 +1,3 @@
-# backend/scripts/apply_due_events_scheduled.py
-"""Scheduled job: apply all due employee AND person events, as the ROBOT admin.
-
-Run (from repo root, e.g. via Windows Task Scheduler / cron):
-    python -m backend.scripts.apply_due_events_scheduled
-
-The acting user is the robot system account (see backend/utils/system_actor.py),
-so employee_events.created_by / change_sessions.triggered_by_user_id written by
-this run point at the robot admin — never at a human.
-"""
-
 import asyncio
 import datetime
 import sys
@@ -46,27 +35,17 @@ async def apply_due_events_scheduled() -> None:
         )
         stats = await event_service.apply_due_events(datetime.date.today())
 
-        # Person events ride the same sweep: both are "ready rows whose date has
-        # arrived", both must land before anyone reads today's data, and one
-        # scheduled entry is one thing to forget to set up instead of two.
         person_event_service = PersonEventService(
             repository=PersonEventRepository(session=session),
             user=actor,
             session=session,
         )
-        person_stats = await person_event_service.apply_due_person_events(
-            datetime.date.today()
-        )
+        person_stats = await person_event_service.apply_due_person_events(datetime.date.today())
 
-    print(
-        f"Applied {stats['applied']}/{stats['checked']} due event(s) "
-        f"(failed {stats['failed']})."
-    )
+    print(f"Applied {stats['applied']}/{stats['checked']} due event(s) (failed {stats['failed']}).")
     if stats["failures"]:
         for f in stats["failures"]:
-            print(
-                f"  ! event {f['event_id']} (employee {f['employee_id']}): {f['error']}"
-            )
+            print(f"  ! event {f['event_id']} (employee {f['employee_id']}): {f['error']}")
     print(
         f"Applied {person_stats['applied']}/{person_stats['checked']} due person "
         f"event(s) (failed {person_stats['failed']})."

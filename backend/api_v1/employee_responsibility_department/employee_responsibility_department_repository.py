@@ -8,20 +8,10 @@ from sqlalchemy import delete, select
 
 
 class EmployeeResponsibilityDepartmentRepository(BaseRepository):
-
     model = EmployeeResponsibilityDepartment
 
-    # ── Lookup helpers ─────────────────────────────────────────────────────────
-
-    async def get_by_employee(
-        self, employee_id: int
-    ) -> Sequence[EmployeeResponsibilityDepartment]:
-        """Return all responsibility assignments for a given employee."""
-        stmt = (
-            select(self.model)
-            .where(self.model.employee_id == employee_id)
-            .order_by(self.model.id)
-        )
+    async def get_by_employee(self, employee_id: int) -> Sequence[EmployeeResponsibilityDepartment]:
+        stmt = select(self.model).where(self.model.employee_id == employee_id).order_by(self.model.id)
         result = await self.session.scalars(stmt)
         return result.all()
 
@@ -30,7 +20,6 @@ class EmployeeResponsibilityDepartmentRepository(BaseRepository):
         employee_id: int,
         department_type_id: int,
     ) -> EmployeeResponsibilityDepartment | None:
-        """Lookup by the unique (employee, department_type) pair."""
         stmt = select(self.model).where(
             self.model.employee_id == employee_id,
             self.model.department_type_id == department_type_id,
@@ -39,8 +28,4 @@ class EmployeeResponsibilityDepartmentRepository(BaseRepository):
         return result.one_or_none()
 
     async def delete_all_by_employee(self, employee_id: int) -> None:
-        """Remove every responsibility link of an employee (REPLACE semantics
-        on event apply / transfer). Does NOT commit — the caller commits."""
-        await self.session.execute(
-            delete(self.model).where(self.model.employee_id == employee_id)
-        )
+        await self.session.execute(delete(self.model).where(self.model.employee_id == employee_id))

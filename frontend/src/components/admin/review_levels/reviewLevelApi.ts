@@ -1,7 +1,7 @@
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/review_levels`;
 
@@ -27,8 +27,6 @@ export interface ReviewLevelCreate {
     description_key?: string | null;
     sort_order: number;
     is_active: boolean;
-    // Optional inline EN/UK text — when set, the backend upserts the translation
-    // for name_key / description_key before creating the row.
     name_eng?: string;
     name_ukr?: string;
     description_eng?: string;

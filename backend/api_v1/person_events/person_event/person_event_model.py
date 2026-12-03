@@ -23,43 +23,18 @@ if TYPE_CHECKING:
 
 
 class PersonEvent(IntIdPkMixin, TimestampMixin, Base):
-    """
-    Something that happened to a person, recorded with the date it took effect.
-
-    `effective_date` is "since when", and it is normally in the PAST: a surname
-    change is registered after the fact, once the new document shows up. The
-    scheduler applies any `ready` event whose date has arrived, so a future date
-    also works without a second code path.
-
-    The values themselves live in `changes` (one row per changed field), so a
-    later type that touches two fields — or none, like a death — needs no new
-    column here.
-    """
-
     __tablename__ = "person_events"
 
-    person_id: Mapped[int] = mapped_column(
-        ForeignKey("persons.id", ondelete="CASCADE"), nullable=False
-    )
-    event_type_id: Mapped[int] = mapped_column(
-        ForeignKey("person_event_types.id"), nullable=False
-    )
-    status_id: Mapped[int] = mapped_column(
-        ForeignKey("person_event_statuses.id"), nullable=False
-    )
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id", ondelete="CASCADE"), nullable=False)
+    event_type_id: Mapped[int] = mapped_column(ForeignKey("person_event_types.id"), nullable=False)
+    status_id: Mapped[int] = mapped_column(ForeignKey("person_event_statuses.id"), nullable=False)
     effective_date: Mapped[date] = mapped_column(Date, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_by: Mapped[int | None] = mapped_column(
-        ForeignKey("employees.id"), nullable=True
-    )
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id"), nullable=True)
 
     person: Mapped[Person] = relationship(lazy="noload")
-    event_type: Mapped[PersonEventType] = relationship(
-        back_populates="events", lazy="selectin"
-    )
-    status: Mapped[PersonEventStatus] = relationship(
-        back_populates="events", lazy="selectin"
-    )
+    event_type: Mapped[PersonEventType] = relationship(back_populates="events", lazy="selectin")
+    status: Mapped[PersonEventStatus] = relationship(back_populates="events", lazy="selectin")
     changes: Mapped[list[PersonEventChange]] = relationship(
         back_populates="event",
         lazy="selectin",

@@ -14,12 +14,6 @@ if TYPE_CHECKING:
 
 
 class PlanSessionCategory(IntIdPkMixin, TimestampMixin, Base):
-    """Frozen copy of the department categories used by one plan session.
-
-    Snapshotted from plan_category_defaults at session creation so the session
-    config is reproducible year-to-year regardless of later default changes.
-    """
-
     __tablename__ = "plan_session_categories"
     __table_args__ = (
         UniqueConstraint(

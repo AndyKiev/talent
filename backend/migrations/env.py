@@ -2,7 +2,6 @@ import sys
 from logging.config import fileConfig
 from pathlib import Path
 
-# must be before any backend.* imports
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from alembic import context
 from backend.api_v1.base.base_model import Base
@@ -14,7 +13,6 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Use asyncpg URL for async, psycopg2 URL for sync (Windows migration workaround)
 _async_url = settings.db.active_url
 _sync_url = _async_url.replace("postgresql+asyncpg://", "postgresql+psycopg2://")
 

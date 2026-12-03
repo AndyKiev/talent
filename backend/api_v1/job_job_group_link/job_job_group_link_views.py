@@ -22,7 +22,7 @@ from backend.utils.enums import EssenceName, OperationVerb
 
 router = APIRouter(
     prefix="/job_job_group_links",
-    tags=["Job ↔ Job Group Links"],
+    tags=["Job <-> Job Group Links"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
@@ -36,7 +36,6 @@ async def get_links_for_job(
     job_id: int,
     service: Annotated[JobJobGroupLinkService, Depends(get_job_job_group_link_service)],
 ):
-    """Return all job-group links for a given job."""
     return await service.get_links_for_job(job_id)
 
 
@@ -50,7 +49,6 @@ async def get_link(
     job_group_id: int,
     service: Annotated[JobJobGroupLinkService, Depends(get_job_job_group_link_service)],
 ):
-    """Return a specific job ↔ job-group link."""
     return await service.get_link(job_id, job_group_id)
 
 
@@ -64,13 +62,6 @@ async def add_link(
     payload: JobJobGroupLinkCreate,
     service: Annotated[JobJobGroupLinkService, Depends(get_job_job_group_link_service)],
 ):
-    """
-    Link a job to a job group.
-
-    Raises **JobAlreadyInJobGroup** if the link already exists.
-    Raises **JobGroupTypeSingletonViolation** if the group's type has
-    `allow_multiple=False` and the job already belongs to another group of that type.
-    """
     return await service.add_link(payload)
 
 
@@ -84,7 +75,6 @@ async def remove_link(
     job_group_id: int,
     service: Annotated[JobJobGroupLinkService, Depends(get_job_job_group_link_service)],
 ):
-    """Remove a job ↔ job-group link."""
     await service.remove_link(job_id, job_group_id)
 
 
@@ -98,11 +88,4 @@ async def set_links(
     payload: JobJobGroupLinkBulkSet,
     service: Annotated[JobJobGroupLinkService, Depends(get_job_job_group_link_service)],
 ):
-    """
-    Replace all job-group links for a job atomically.
-
-    Validates singleton constraints across the entire incoming set before
-    committing — if any type with `allow_multiple=False` appears more than
-    once in `job_group_ids`, the whole request is rejected.
-    """
     return await service.set_links(job_id, payload)

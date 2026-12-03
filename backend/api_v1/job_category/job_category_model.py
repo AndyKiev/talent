@@ -16,17 +16,6 @@ if TYPE_CHECKING:
 
 
 class JobCategory(IntIdPkMixin, TimestampMixin, Base):
-    """
-    A job category (e.g. ``manager`` / ``employee``). Identity is the snake_case
-    ``key``; the human label is resolved on the frontend via
-    ``getString(snakeToCamel(key))`` — there is no stored ``name``. ``description``
-    is optional free text. ``sort_order`` drives the in-grid arrow reorder.
-
-    Linked to jobs 1:1 through ``job_job_category_links`` (a job has at most one
-    category). Never a column on ``jobs`` — see the /optional-essence-property
-    pattern.
-    """
-
     __tablename__ = "job_categories"
 
     key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
@@ -38,7 +27,6 @@ class JobCategory(IntIdPkMixin, TimestampMixin, Base):
         lazy="selectin",
     )
 
-    # Training types that require this job category (many-to-many, "by_job_category")
     training_type_links: Mapped[list["TrainingTypeJobCategoryLink"]] = relationship(
         back_populates="job_category",
         lazy="selectin",

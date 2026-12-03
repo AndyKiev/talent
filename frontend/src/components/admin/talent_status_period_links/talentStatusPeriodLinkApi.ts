@@ -1,14 +1,11 @@
-// src/components/admin/talent_status_period_links/talentStatusPeriodLinkApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-import type { TalentPeriod } from '../talent_periods/talentPeriodApi';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
+import type { TalentPeriod } from "../talent_periods/talentPeriodApi";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/talent_status_period_links`;
-
-// ── Embedded sub-types ────────────────────────────────────────────────────────
 
 export interface TalentStatusEmbedded {
     id: number;
@@ -18,8 +15,6 @@ export interface TalentStatusEmbedded {
     is_active: boolean;
     created_at: string;
 }
-
-// ── Main resource type ────────────────────────────────────────────────────────
 
 export interface TalentStatusPeriodLink {
     id: number;
@@ -32,10 +27,6 @@ export interface TalentStatusPeriodLink {
     talent_status: TalentStatusEmbedded | null;
 }
 
-/**
- * Returned by GET /active-pairs — identical to TalentStatusPeriodLink but
- * includes the backend-computed label, e.g. "PO - 24" or "PA - 36".
- */
 export interface TalentStatusPeriodLinkWithLabel extends TalentStatusPeriodLink {
     label: string;
 }
@@ -50,27 +41,13 @@ export interface TalentStatusPeriodLinkUpdate {
     is_active?: boolean;
 }
 
-// ── API functions ─────────────────────────────────────────────────────────────
-
 const crud = createCrudApi<TalentStatusPeriodLink, TalentStatusPeriodLinkCreate, TalentStatusPeriodLinkUpdate>(BASE);
 
 export const fetchTalentStatusPeriodLinks = crud.fetchList;
 
-/**
- * GET /talent_status_period_links/active-pairs
- *
- * is_active=true  → only rows where link + status + period are ALL active
- * is_active=false → all rows, no filtering at any level
- * omitted         → same as false
- */
-export const fetchActivePairs = async (
-    is_active?: boolean,
-): Promise<TalentStatusPeriodLinkWithLabel[]> => {
+export const fetchActivePairs = async (is_active?: boolean): Promise<TalentStatusPeriodLinkWithLabel[]> => {
     const params = is_active !== undefined ? { is_active } : {};
-    const res = await axiosInstance.get<TalentStatusPeriodLinkWithLabel[]>(
-        `${BASE}/active_pairs`,
-        { params },
-    );
+    const res = await axiosInstance.get<TalentStatusPeriodLinkWithLabel[]>(`${BASE}/active_pairs`, { params });
     return res.data ?? [];
 };
 

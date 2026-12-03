@@ -108,10 +108,6 @@ async def resync_plan_session(
     service: Annotated[PlanSessionService, Depends(get_plan_session_service)],
     body: PlanSessionResyncRequest | None = None,
 ):
-    """Reconcile an open session's scopes with current config: add new matches,
-    reactivate previously-deactivated matches, soft-deactivate non-matching ones.
-    Optionally add new department categories first (body.add_category_ids).
-    Existing plan values are preserved."""
     add_ids = body.add_category_ids if body else None
     return await service.resync_plan_session(plan_session_id, add_category_ids=add_ids)
 

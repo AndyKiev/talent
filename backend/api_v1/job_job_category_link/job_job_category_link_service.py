@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,13 +47,9 @@ class JobJobCategoryLinkService(BaseService):
         return job
 
     async def _get_category_or_raise(self, job_category_id: int) -> JobCategory:
-        category = await self.session.scalar(
-            select(JobCategory).where(JobCategory.id == job_category_id)
-        )
+        category = await self.session.scalar(select(JobCategory).where(JobCategory.id == job_category_id))
         if not category:
-            raise await self._resolve_domain_error(
-                JobCategoryNotFoundForLink(job_category_id)
-            )
+            raise await self._resolve_domain_error(JobCategoryNotFoundForLink(job_category_id))
         return category
 
     async def get_for_job(self, job_id: int) -> JobJobCategoryLinkSchema | None:
@@ -68,15 +63,10 @@ class JobJobCategoryLinkService(BaseService):
         category = await self._get_category_or_raise(job_category_id)
         link = await self.repository.set_for_job(job_id, job_category_id)
         schema = self._to_schema(link)
-        detail = await self._resolve_domain_success(
-            JobCategoryLinkSetSuccess(category=category.key, job=job.name)
-        )
+        detail = await self._resolve_domain_success(JobCategoryLinkSetSuccess(category=category.key, job=job.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def clear_all(self) -> JobJobCategoryClearAllResult:
-        """Deliberate bulk removal of every job ↔ category link."""
         count = await self.repository.clear_all()
-        detail = await self._resolve_domain_success(
-            JobCategoryLinkClearAllSuccess(count)
-        )
+        detail = await self._resolve_domain_success(JobCategoryLinkClearAllSuccess(count))
         return JobJobCategoryClearAllResult(detail=detail, deleted_count=count)

@@ -18,11 +18,6 @@ if TYPE_CHECKING:
 
 
 class RecruitmentApplicationStatusChange(IntIdPkMixin, Base):
-    """Append-only log: one row per pipeline-stage move of an application.
-
-    Drives the candidate timeline (status steps + when + by whom).
-    """
-
     __tablename__ = "recruitment_application_status_changes"
 
     application_id: Mapped[int] = mapped_column(
@@ -35,19 +30,11 @@ class RecruitmentApplicationStatusChange(IntIdPkMixin, Base):
         ForeignKey("recruitment_application_statuses.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    created_by: Mapped[int] = mapped_column(
-        Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_by: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
-    application: Mapped["RecruitmentApplication"] = relationship(
-        back_populates="status_history"
-    )
+    application: Mapped["RecruitmentApplication"] = relationship(back_populates="status_history")
     status: Mapped["RecruitmentApplicationStatus"] = relationship(lazy="selectin")
-    # NOLOAD: a full Employee eager-load drags its whole selectin graph. The
-    # service fills the creator mini (id/name/code) via a column query.
     creator: Mapped["Employee"] = relationship(foreign_keys=[created_by], lazy="noload")
 
     def __repr__(self) -> str:

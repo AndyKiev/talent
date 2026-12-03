@@ -24,15 +24,6 @@ if TYPE_CHECKING:
 
 
 class DepartmentJobTarget(IntIdPkMixin, Base):
-    """
-    Effective-dated target headcount for one job in one department INSTANCE.
-
-    The job is referenced through the department-type job link
-    (department_type_job_links.id): deleting the link (or the department)
-    cascades away its targets. The plan value "as of date D" is the qty of
-    the row with the greatest effective_date <= D.
-    """
-
     __tablename__ = "department_job_targets"
     __table_args__ = (
         UniqueConstraint(
@@ -56,8 +47,6 @@ class DepartmentJobTarget(IntIdPkMixin, Base):
     )
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     effective_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
-    # Who set the current qty and when — refreshed on every edit, so it always
-    # answers "who set this value" rather than "who inserted the row".
     created_by: Mapped[int | None] = mapped_column(
         ForeignKey("employees.id", ondelete="SET NULL"),
         nullable=True,

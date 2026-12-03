@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,9 +34,6 @@ from backend.api_v1.talent_status_period_link.talent_status_period_link_model im
     TalentStatusPeriodLink,
 )
 
-# ── Reconcile status keys ────────────────────────────────────────────────────
-# "Open" audit jobs eligible for auto-transition when an employee's job change
-# is applied. Match on status.key (stable), never name (Ukrainian, mutable).
 OPEN_STATUS_KEYS = frozenset({"created", "closed"})
 APPLIED_STATUS_KEY = "applied"
 SKIPPED_STATUS_KEY = "skipped"
@@ -51,9 +47,7 @@ def _enrich(orm_record) -> dict:
         data["status_name"] = orm_record.status.name
     link = getattr(orm_record, "talent_status_period_link", None)
     if link and link.talent_status and link.talent_period:
-        data["hrm_status_period_label"] = (
-            f"{link.talent_status.key} - {link.talent_period.name}"
-        )
+        data["hrm_status_period_label"] = f"{link.talent_status.key} - {link.talent_period.name}"
     return data
 
 
@@ -74,52 +68,27 @@ class TalentAuditJobService(BaseService):
     ):
         super().__init__(repository, user=user, session=session)
 
-    # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
-
     async def _get_qty_months_for_link(self, link_id: int) -> int:
-        """Resolve qty_months from talent_status_period_link → talent_period."""
-        stmt = select(TalentStatusPeriodLink).where(
-            TalentStatusPeriodLink.id == link_id
-        )
+        stmt = select(TalentStatusPeriodLink).where(TalentStatusPeriodLink.id == link_id)
         result = await self.session.execute(stmt)
         link = result.scalar_one_or_none()
         if not link or not link.talent_period:
             return 0
         return link.talent_period.qty_months
 
-    async def _get_existing_audit_jobs(
-        self, talent_audit_id: int
-    ) -> list[TalentAuditJob]:
-        """Get all existing audit jobs for this audit via repository (selectin loaded)."""
-        records = await self.repository.get_all(
-            filters={"talent_audit_id": talent_audit_id}
-        )
+    async def _get_existing_audit_jobs(self, talent_audit_id: int) -> list[TalentAuditJob]:
+        records = await self.repository.get_all(filters={"talent_audit_id": talent_audit_id})
         return list(records)
 
-    async def _validate_new_audit_job(
-        self, talent_audit_id: int, target_job_id: int, new_link_id: int
-    ) -> None:
-        """
-        Validate:
-        1. target_job_id is not already used in this audit
-        2. New job's qty_months is strictly greater than all existing
-        3. No duplicate qty_months
-        """
+    async def _validate_new_audit_job(self, talent_audit_id: int, target_job_id: int, new_link_id: int) -> None:
         existing_jobs = await self._get_existing_audit_jobs(talent_audit_id)
 
-        # Check duplicate target job
         existing_job_ids = {j.target_job_id for j in existing_jobs}
         if target_job_id in existing_job_ids:
-            raise await self._resolve_domain_error(
-                TalentAuditJobDuplicateJob(target_job_id)
-            )
+            raise await self._resolve_domain_error(TalentAuditJobDuplicateJob(target_job_id))
 
-        # Resolve new qty_months
         new_qty = await self._get_qty_months_for_link(new_link_id)
 
-        # Collect existing qty_months
         existing_months = []
         for j in existing_jobs:
             link = j.talent_status_period_link
@@ -127,21 +96,11 @@ class TalentAuditJobService(BaseService):
                 existing_months.append(link.talent_period.qty_months)
         existing_months.sort()
 
-        # Check duplicate qty_months
         if new_qty in existing_months:
-            raise await self._resolve_domain_error(
-                TalentAuditJobDuplicatePeriod(new_qty)
-            )
+            raise await self._resolve_domain_error(TalentAuditJobDuplicatePeriod(new_qty))
 
-        # Check ascending: new must be > max existing
         if existing_months and new_qty <= max(existing_months):
-            raise await self._resolve_domain_error(
-                TalentAuditJobPeriodNotAscending(new_qty, max(existing_months))
-            )
-
-    # ------------------------------------------------------------------
-    # Read
-    # ------------------------------------------------------------------
+            raise await self._resolve_domain_error(TalentAuditJobPeriodNotAscending(new_qty, max(existing_months)))
 
     async def get_by_id(self, job_id: int):
         record = await self.repository.get_by_id(job_id)
@@ -149,28 +108,15 @@ class TalentAuditJobService(BaseService):
             raise await self._resolve_domain_error(TalentAuditJobNotFound(job_id))
         return record
 
-    async def get_by_talent_audit_id(
-        self, talent_audit_id: int
-    ) -> list[TalentAuditJobSchema]:
-        records = await self.repository.get_all(
-            filters={"talent_audit_id": talent_audit_id}
-        )
+    async def get_by_talent_audit_id(self, talent_audit_id: int) -> list[TalentAuditJobSchema]:
+        records = await self.repository.get_all(filters={"talent_audit_id": talent_audit_id})
         return [_to_schema(r) for r in records]
 
-    async def get_talent_audit_jobs(
-        self, sort: str | None = None
-    ) -> list[TalentAuditJobSchema]:
+    async def get_talent_audit_jobs(self, sort: str | None = None) -> list[TalentAuditJobSchema]:
         records = await self.get_all(sort_json=sort)
         return [_to_schema(r) for r in records]
 
-    # ------------------------------------------------------------------
-    # Write
-    # ------------------------------------------------------------------
-
-    async def create_talent_audit_job(
-        self, job_in: TalentAuditJobCreate
-    ) -> MutationResponse[TalentAuditJobSchema]:
-        # Validate: no duplicate job, period ascending, no duplicate period
+    async def create_talent_audit_job(self, job_in: TalentAuditJobCreate) -> MutationResponse[TalentAuditJobSchema]:
         await self._validate_new_audit_job(
             job_in.talent_audit_id,
             job_in.target_job_id,
@@ -185,14 +131,10 @@ class TalentAuditJobService(BaseService):
             )
             record = await self.repository.create(instance)
             schema = _to_schema(record)
-            detail = await self._resolve_domain_success(
-                TalentAuditJobCreateSuccess(schema.id)
-            )
+            detail = await self._resolve_domain_success(TalentAuditJobCreateSuccess(schema.id))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                TalentAuditJobNotFound(job_in.talent_audit_id)
-            )
+            raise await self._resolve_domain_error(TalentAuditJobNotFound(job_in.talent_audit_id))
 
     async def update_talent_audit_job(
         self, job_id: int, job_update: TalentAuditJobUpdate
@@ -204,18 +146,11 @@ class TalentAuditJobService(BaseService):
             instance_update=update_data,
         )
         schema = _to_schema(updated)
-        detail = await self._resolve_domain_success(
-            TalentAuditJobUpdateSuccess(schema.id)
-        )
+        detail = await self._resolve_domain_success(TalentAuditJobUpdateSuccess(schema.id))
         return MutationResponse(detail=detail, data=schema)
-
-    # ------------------------------------------------------------------
-    # Reconcile (called when an employee's job change is applied)
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _qty_months_of(job: TalentAuditJob) -> int:
-        """qty_months for an audit job via its selectin-loaded link → period."""
         link = job.talent_status_period_link
         if link and link.talent_period:
             return link.talent_period.qty_months
@@ -226,32 +161,6 @@ class TalentAuditJobService(BaseService):
         employee_id: int,
         applied_job_id: int,
     ) -> dict:
-        """
-        Reconcile this employee's talent-audit jobs after an employee event that
-        moves them INTO `applied_job_id` is applied.
-
-        Rule (open jobs = status.key in {created, closed}, periods strictly
-        ascending so qty_months are unique within an audit):
-          • the open job whose target_job_id == applied_job_id  → `applied`
-          • open jobs with SMALLER qty_months than the matched one → `skipped`
-          • open jobs with LARGER qty_months                      → untouched
-          • no audit / no open jobs / no match                    → no-op
-
-        Mutates the matched/skipped ORM rows IN PLACE without committing — the
-        caller's apply commit flushes them in the same transaction, so the whole
-        event-apply (employee projection + event status + these statuses) lands
-        atomically and is rolled back together on any error.
-
-        Returns a small stats dict for logging/response:
-          {"matched_audit_job_id": int|None, "applied": int,
-           "skipped": int, "skipped_audit_job_ids": [int, ...],
-           "changes": [  # per-job old/new, for audit logging by the caller
-             {"talent_audit_job_id": int,
-              "old_status_id": int, "new_status_id": int,
-              "old_status_key": str|None, "new_status_key": str},
-             ...
-           ]}
-        """
         stats = {
             "matched_audit_job_id": None,
             "applied": 0,
@@ -265,17 +174,11 @@ class TalentAuditJobService(BaseService):
         if audit is None:
             return stats
 
-        open_jobs = [
-            j
-            for j in (audit.jobs or [])
-            if j.status and j.status.key in OPEN_STATUS_KEYS
-        ]
+        open_jobs = [j for j in (audit.jobs or []) if j.status and j.status.key in OPEN_STATUS_KEYS]
         if not open_jobs:
             return stats
 
-        matched = next(
-            (j for j in open_jobs if j.target_job_id == applied_job_id), None
-        )
+        matched = next((j for j in open_jobs if j.target_job_id == applied_job_id), None)
         if matched is None:
             return stats
 
@@ -285,15 +188,10 @@ class TalentAuditJobService(BaseService):
         applied_status_id = await status_repo.get_id_by_field("key", APPLIED_STATUS_KEY)
         skipped_status_id = await status_repo.get_id_by_field("key", SKIPPED_STATUS_KEY)
         if applied_status_id is None:
-            raise ValueError(
-                f"talent_audit_job_status with key '{APPLIED_STATUS_KEY}' not found"
-            )
+            raise ValueError(f"talent_audit_job_status with key '{APPLIED_STATUS_KEY}' not found")
         if skipped_status_id is None:
-            raise ValueError(
-                f"talent_audit_job_status with key '{SKIPPED_STATUS_KEY}' not found"
-            )
+            raise ValueError(f"talent_audit_job_status with key '{SKIPPED_STATUS_KEY}' not found")
 
-        # matched → applied
         matched_old_status_id = matched.status_id
         matched_old_status_key = matched.status.key if matched.status else None
         matched.status_id = applied_status_id
@@ -309,7 +207,6 @@ class TalentAuditJobService(BaseService):
             }
         )
 
-        # open jobs below the matched period → skipped (later ones untouched)
         for j in open_jobs:
             if j.id == matched.id:
                 continue

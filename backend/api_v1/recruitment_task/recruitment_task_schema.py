@@ -79,6 +79,4 @@ class RecruitmentTaskSchema(RecruitmentTaskBase):
     requirement_group: RecruitmentTaskGroupMini | None = None
     creator: RecruitmentTaskCreatorMini | None = None
     department: RecruitmentTaskDepartmentMini | None = None
-    # Derived (not an ORM column): the exact department's top-level org unit
-    # (store / directorate / board), resolved in the service.
     top_org_unit: TopOrgUnit | None = None

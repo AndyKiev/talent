@@ -27,7 +27,4 @@ async def get_employee_fact_types(
         Depends(get_employee_fact_type_service),
     ],
 ):
-    """The two kinds of numbered list, in display order. Read-only and open to
-    any authenticated user: the quick-registration dialog needs these ids for
-    its selector, and the evaluation page renders both list headings from them."""
     return await service.get_all(sort={"sort_order": "asc"})

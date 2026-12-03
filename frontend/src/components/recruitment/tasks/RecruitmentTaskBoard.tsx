@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Alert,
     Box,
@@ -15,32 +15,35 @@ import {
     Snackbar,
     Stack,
     Typography,
-} from '@mui/material';
-import useString from '../../../hooks/useString';
-import type { GetStringFn } from '../../../types/getStringFn';
-import { useEffectiveBooleanSetting } from '../../../hooks/useAppSetting';
+} from "@mui/material";
+import useString from "../../../hooks/useString";
+import type { GetStringFn } from "../../../types/getStringFn";
+import { useEffectiveBooleanSetting } from "../../../hooks/useAppSetting";
 import {
     RECRUITMENT_APPLICATIONS_BY_TASK_QK,
     RECRUITMENT_CANDIDATES_QK,
     RECRUITMENT_APPLICATION_STATUSES_QK,
-} from '../../../utils/queryKeys';
-import { fetchPipelineStatuses } from '../candidates/recruitmentCandidateApi';
+} from "../../../utils/queryKeys";
+import { fetchPipelineStatuses } from "../candidates/recruitmentCandidateApi";
 import {
     fetchApplicationsByTask,
     changeApplicationStatus,
     type RecruitmentApplication,
     type RecruitmentApplicationStatusKey,
-} from '../candidates/recruitmentApplicationApi';
-import { PIPELINE_ORDER, PIPELINE_STATUS_COLOR, canMove, pipelineLabel } from '../candidates/recruitmentApplicationStatus';
-import { RecruitmentInterviewScheduleDialog } from '../interviews/RecruitmentInterviewScheduleDialog';
-import { RegisterEmployeeDialog } from '../RegisterEmployeeDialog';
+} from "../candidates/recruitmentApplicationApi";
+import {
+    PIPELINE_ORDER,
+    PIPELINE_STATUS_COLOR,
+    canMove,
+    pipelineLabel,
+} from "../candidates/recruitmentApplicationStatus";
+import { RecruitmentInterviewScheduleDialog } from "../interviews/RecruitmentInterviewScheduleDialog";
+import { RegisterEmployeeDialog } from "../RegisterEmployeeDialog";
 
 interface Props {
     taskId: number;
     getString: GetStringFn;
-    /** Vacancy openings — offer + hired combined may not exceed this. */
     openings?: number;
-    /** Task department — prefills the hired→register-employee dialog. */
     departmentId?: number | null;
 }
 
@@ -49,27 +52,25 @@ type PendingMove = { app: RecruitmentApplication; to: RecruitmentApplicationStat
 
 export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId }: Props) {
     const qc = useQueryClient();
-    const { enabled: confirmOnDrag } = useEffectiveBooleanSetting('pipeline_drag_confirm');
+    const { enabled: confirmOnDrag } = useEffectiveBooleanSetting("pipeline_drag_confirm");
 
     const [drag, setDrag] = useState<DragState>(null);
     const [dragOverCol, setDragOverCol] = useState<RecruitmentApplicationStatusKey | null>(null);
     const [pendingMove, setPendingMove] = useState<PendingMove>(null);
-    // Dropping a card onto `interview` opens the scheduling dialog instead of a
-    // direct move — creating the interview advances the card server-side.
     const [scheduleFor, setScheduleFor] = useState<RecruitmentApplication | null>(null);
-    // Hired card → register the candidate as an employee.
     const [registerFor, setRegisterFor] = useState<RecruitmentApplication | null>(null);
-    const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
+    const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
 
-    const { data: applications = [], isLoading, error } = useQuery({
+    const {
+        data: applications = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: RECRUITMENT_APPLICATIONS_BY_TASK_QK(taskId),
         queryFn: () => fetchApplicationsByTask(taskId),
         staleTime: 15 * 1000,
     });
 
-    // Columns come from the DB stage set (sort_order), so the board adapts if
-    // the seeded statuses ever change; falls back to the static order while
-    // the lookup loads.
     const { data: statusRows = [] } = useQuery({
         queryKey: RECRUITMENT_APPLICATION_STATUSES_QK,
         queryFn: fetchPipelineStatuses,
@@ -99,18 +100,11 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
 
     const statusMutation = useMutation({
         mutationFn: changeApplicationStatus,
-        // Optimistically move the card so the board feels instant; the real
-        // request runs in the background (and completes even if the user
-        // navigates away — the cache already reflects the move).
         onMutate: async ({ id, statusKey }) => {
             await qc.cancelQueries({ queryKey: boardQK });
             const prev = qc.getQueryData<RecruitmentApplication[]>(boardQK);
-            // Take the optimistic sort_order from the DB stage set (the same
-            // source the columns are ordered by); the static PIPELINE_ORDER is
-            // only the fallback while the lookup loads.
             const optimisticOrder =
-                statusRows.find((s) => s.name === statusKey)?.sort_order ??
-                PIPELINE_ORDER.indexOf(statusKey);
+                statusRows.find((s) => s.name === statusKey)?.sort_order ?? PIPELINE_ORDER.indexOf(statusKey);
             qc.setQueryData<RecruitmentApplication[]>(boardQK, (old) =>
                 (old ?? []).map((a) =>
                     a.id === id && a.status
@@ -122,18 +116,16 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
         },
         onError: (e: Error, _vars, ctx) => {
             if (ctx?.prev) qc.setQueryData(boardQK, ctx.prev);
-            setSnackbar({ open: true, message: e.message, severity: 'error' });
+            setSnackbar({ open: true, message: e.message, severity: "error" });
         },
-        onSuccess: (res) => setSnackbar({ open: true, message: res.detail, severity: 'success' }),
+        onSuccess: (res) => setSnackbar({ open: true, message: res.detail, severity: "success" }),
         onSettled: () => {
             qc.invalidateQueries({ queryKey: boardQK });
             qc.invalidateQueries({ queryKey: RECRUITMENT_CANDIDATES_QK });
         },
     });
 
-    const filledCount = applications.filter(
-        (a) => a.status?.name === 'offer' || a.status?.name === 'hired',
-    ).length;
+    const filledCount = applications.filter((a) => a.status?.name === "offer" || a.status?.name === "hired").length;
 
     const doMove = (app: RecruitmentApplication, to: RecruitmentApplicationStatusKey) =>
         statusMutation.mutate({ id: app.id, statusKey: to });
@@ -146,14 +138,12 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
         if (d.from === to) return;
         const app = applications.find((a) => a.id === d.appId);
         if (!app) return;
-        // Backward/unusual moves are permitted for admin/HRS (server-enforced)
-        // — ALWAYS behind a consequences warning, whatever the confirm setting.
         const backward = !canMove(d.from, to);
         if (backward) {
             setPendingMove({ app, to, backward: true });
             return;
         }
-        if (to === 'interview') {
+        if (to === "interview") {
             setScheduleFor(app);
             return;
         }
@@ -163,7 +153,7 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
 
     if (isLoading) {
         return (
-            <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
                 <CircularProgress size={22} />
             </Box>
         );
@@ -177,13 +167,13 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                     <Chip
                         size="small"
                         variant="outlined"
-                        color={filledCount >= openings ? 'success' : 'default'}
-                        label={`${getString('filled') || 'Filled'}: ${filledCount} / ${openings}`}
+                        color={filledCount >= openings ? "success" : "default"}
+                        label={`${getString("filled") || "Filled"}: ${filledCount} / ${openings}`}
                     />
                 )}
                 {statusMutation.isPending && <CircularProgress size={16} />}
             </Stack>
-            <Box sx={{ display: 'flex', gap: 1.5, overflowX: 'auto', pb: 1 }}>
+            <Box sx={{ display: "flex", gap: 1.5, overflowX: "auto", pb: 1 }}>
                 {columnKeys.map((key) => {
                     const cards = byStage.get(key) ?? [];
                     return (
@@ -193,7 +183,7 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                             onDragOver={(e) => {
                                 if (drag && drag.from !== key) {
                                     e.preventDefault();
-                                    e.dataTransfer.dropEffect = 'move';
+                                    e.dataTransfer.dropEffect = "move";
                                     if (dragOverCol !== key) setDragOverCol(key);
                                 }
                             }}
@@ -204,14 +194,14 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                             }}
                             sx={{
                                 minWidth: 220,
-                                flex: '1 0 220px',
-                                border: '1px solid',
-                                borderColor: dragOverCol === key ? 'primary.main' : 'divider',
-                                bgcolor: dragOverCol === key ? 'action.hover' : undefined,
+                                flex: "1 0 220px",
+                                border: "1px solid",
+                                borderColor: dragOverCol === key ? "primary.main" : "divider",
+                                bgcolor: dragOverCol === key ? "action.hover" : undefined,
                                 borderRadius: 2,
                                 p: 1,
-                                display: 'flex',
-                                flexDirection: 'column',
+                                display: "flex",
+                                flexDirection: "column",
                             }}
                         >
                             <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
@@ -229,8 +219,8 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                                         variant="outlined"
                                         draggable
                                         onDragStart={(e) => {
-                                            e.dataTransfer.effectAllowed = 'move';
-                                            e.dataTransfer.setData('text/plain', String(app.id));
+                                            e.dataTransfer.effectAllowed = "move";
+                                            e.dataTransfer.setData("text/plain", String(app.id));
                                             setDrag({ appId: app.id, from: key });
                                         }}
                                         onDragEnd={() => {
@@ -240,11 +230,11 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                                         sx={{
                                             p: 1.25,
                                             minHeight: 84,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            justifyContent: 'center',
-                                            cursor: 'grab',
-                                            borderLeft: '3px solid',
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            justifyContent: "center",
+                                            cursor: "grab",
+                                            borderLeft: "3px solid",
                                             borderLeftColor: `${PIPELINE_STATUS_COLOR[key]}.main`,
                                         }}
                                     >
@@ -254,19 +244,24 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                                                 : `#${app.candidate_id}`}
                                         </Typography>
                                         {app.candidate?.email && (
-                                            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                                            <Typography
+                                                variant="caption"
+                                                color="text.secondary"
+                                                noWrap
+                                                sx={{ display: "block" }}
+                                            >
                                                 {app.candidate.email}
                                             </Typography>
                                         )}
-                                        {key === 'hired' && (
+                                        {key === "hired" && (
                                             <Button
                                                 size="small"
                                                 variant="outlined"
                                                 color="success"
-                                                sx={{ mt: 0.5, alignSelf: 'flex-start' }}
+                                                sx={{ mt: 0.5, alignSelf: "flex-start" }}
                                                 onClick={() => setRegisterFor(app)}
                                             >
-                                                {getString('registerEmployee') || 'Register employee'}
+                                                {getString("registerEmployee") || "Register employee"}
                                             </Button>
                                         )}
                                     </Paper>
@@ -278,39 +273,39 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
             </Box>
 
             <Dialog open={pendingMove !== null} onClose={() => setPendingMove(null)} maxWidth="xs" fullWidth>
-                <DialogTitle>{getString('confirm') || 'Confirm'}</DialogTitle>
+                <DialogTitle>{getString("confirm") || "Confirm"}</DialogTitle>
                 <DialogContent>
                     {pendingMove?.backward && (
                         <Alert severity="warning" sx={{ mb: 2 }}>
-                            {getString('pipelineBackwardWarn') ||
-                                'You are moving the candidate BACKWARD along the pipeline. The step is recorded in the status history; interviews, offers and capacity counters stay as they are. Only admin / HRS may do this.'}
+                            {getString("pipelineBackwardWarn") ||
+                                "You are moving the candidate BACKWARD along the pipeline. The step is recorded in the status history; interviews, offers and capacity counters stay as they are. Only admin / HRS may do this."}
                         </Alert>
                     )}
                     <DialogContentText>
-                        {getString('pipelineMoveConfirm', {
+                        {getString("pipelineMoveConfirm", {
                             candidate: pendingMove?.app.candidate
                                 ? `${pendingMove.app.candidate.first_name} ${pendingMove.app.candidate.last_name}`
-                                : '',
-                            stage: pendingMove ? pipelineLabel(pendingMove.to, getString) : '',
+                                : "",
+                            stage: pendingMove ? pipelineLabel(pendingMove.to, getString) : "",
                         }) ||
                             `Move ${
                                 pendingMove?.app.candidate
                                     ? `${pendingMove.app.candidate.first_name} ${pendingMove.app.candidate.last_name}`
-                                    : ''
-                            } to ${pendingMove ? pipelineLabel(pendingMove.to, getString) : ''}?`}
+                                    : ""
+                            } to ${pendingMove ? pipelineLabel(pendingMove.to, getString) : ""}?`}
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setPendingMove(null)}>{getString('cancel') || 'Cancel'}</Button>
+                    <Button onClick={() => setPendingMove(null)}>{getString("cancel") || "Cancel"}</Button>
                     <Button
                         variant="contained"
-                        color={pendingMove?.backward ? 'warning' : 'primary'}
+                        color={pendingMove?.backward ? "warning" : "primary"}
                         onClick={() => {
                             if (pendingMove) doMove(pendingMove.app, pendingMove.to);
                             setPendingMove(null);
                         }}
                     >
-                        {getString('confirm') || 'Confirm'}
+                        {getString("confirm") || "Confirm"}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -321,9 +316,9 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                 onClose={() => setScheduleFor(null)}
                 onScheduled={(detail) => {
                     setScheduleFor(null);
-                    setSnackbar({ open: true, message: detail, severity: 'success' });
+                    setSnackbar({ open: true, message: detail, severity: "success" });
                 }}
-                onError={(message) => setSnackbar({ open: true, message, severity: 'error' })}
+                onError={(message) => setSnackbar({ open: true, message, severity: "error" })}
             />
 
             <RegisterEmployeeDialog
@@ -333,18 +328,22 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
                 onClose={() => setRegisterFor(null)}
                 onRegistered={(message) => {
                     setRegisterFor(null);
-                    setSnackbar({ open: true, message, severity: 'success' });
+                    setSnackbar({ open: true, message, severity: "success" });
                 }}
-                onError={(message) => setSnackbar({ open: true, message, severity: 'error' })}
+                onError={(message) => setSnackbar({ open: true, message, severity: "error" })}
             />
 
             <Snackbar
                 open={snackbar.open}
                 autoHideDuration={5000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
-                <Alert severity={snackbar.severity} onClose={() => setSnackbar((p) => ({ ...p, open: false }))} sx={{ width: '100%' }}>
+                <Alert
+                    severity={snackbar.severity}
+                    onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
+                    sx={{ width: "100%" }}
+                >
                     {snackbar.message}
                 </Alert>
             </Snackbar>
@@ -352,7 +351,6 @@ export function RecruitmentTaskBoard({ taskId, getString, openings, departmentId
     );
 }
 
-// Convenience wrapper for use where a local getString isn't already threaded.
 export function RecruitmentTaskBoardSection({ taskId }: { taskId: number }) {
     const getString = useString();
     return <RecruitmentTaskBoard taskId={taskId} getString={getString} />;

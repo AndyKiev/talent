@@ -45,10 +45,7 @@ class TrainingTypeJobLinkSetSuccess(DomainSuccess):
 
     def __init__(self, training_type_name: str, count: int) -> None:
         self.template_vars = {"trainingTypeName": training_type_name, "count": count}
-        self.fallback = (
-            f"Training type '{training_type_name}' jobs updated: "
-            f"{count} job(s) assigned"
-        )
+        self.fallback = f"Training type '{training_type_name}' jobs updated: {count} job(s) assigned"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -57,8 +54,5 @@ class TrainingTypeJobLinkSetForJobSuccess(DomainSuccess):
 
     def __init__(self, job_name: str, count: int) -> None:
         self.template_vars = {"jobName": job_name, "count": count}
-        self.fallback = (
-            f"Job '{job_name}' recommended trainings updated: "
-            f"{count} training(s) assigned"
-        )
+        self.fallback = f"Job '{job_name}' recommended trainings updated: {count} training(s) assigned"
         DomainSuccess.__init__(self, self.fallback)

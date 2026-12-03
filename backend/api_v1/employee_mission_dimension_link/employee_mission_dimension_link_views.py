@@ -17,14 +17,9 @@ from backend.api_v1.employee_mission_dimension_link.employee_mission_dimension_l
 
 router = APIRouter(
     prefix="/employee_mission_dimension_links",
-    tags=["Employee Mission ↔ Competence Links"],
+    tags=["Employee Mission <-> Competence Links"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
-
-# Keyed by mission_id, so the same reasoning as the KPI router applies: no route
-# Guard is possible (no {employee_id} in the path), and the service resolves the
-# owning employee before gating — assert_can_read for the GET, assert_can_manage
-# for the writes.
 
 
 @router.get(
@@ -38,7 +33,6 @@ async def get_link_for_mission(
         Depends(get_employee_mission_dimension_link_service),
     ],
 ):
-    """The mission's competence link (or null when it has none)."""
     return await service.get_for_mission(mission_id)
 
 
@@ -54,7 +48,6 @@ async def set_dimension_for_mission(
         Depends(get_employee_mission_dimension_link_service),
     ],
 ):
-    """Set (upsert) the single competence of a mission — replaces any existing."""
     return await service.set_for_mission(mission_id, payload.dimension_id)
 
 
@@ -66,5 +59,4 @@ async def clear_dimension_for_mission(
         Depends(get_employee_mission_dimension_link_service),
     ],
 ):
-    """Remove the competence from a mission (the mission itself stays)."""
     return {"detail": await service.clear_for_mission(mission_id)}

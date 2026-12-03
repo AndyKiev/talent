@@ -43,12 +43,9 @@ async def get_links(
     is_active: bool | None = None,
     sort: str | None = Query(None, description='JSON: {"field": "asc|desc"}'),
 ):
-    return await service.get_links(
-        child_id=child_id, parent_id=parent_id, is_active=is_active, sort=sort
-    )
+    return await service.get_links(child_id=child_id, parent_id=parent_id, is_active=is_active, sort=sort)
 
 
-# NOTE: declared before "/{link_id}" so the literal segment isn't parsed as an id.
 @router.get(
     "/child_map",
     response_model=dict[int, list[int]],

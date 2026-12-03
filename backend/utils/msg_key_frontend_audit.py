@@ -1,28 +1,4 @@
 #!/usr/bin/env python3
-"""
-Frontend Message Key Audit Utility
-Location: talent/backend/utils/msg_key_frontend_audit.py
-
-Scans all TypeScript / TSX files under frontend/src/ for:
-  - getString('someKey')           → plain key, no variables
-  - getString('someKey', { ... })  → key with variable names extracted from the object literal
-  - getErrorMessage('someKey', ...)  → also captured
-
-Then queries the database msg_keys table and reports keys that appear in the
-frontend code but are missing from the database.
-
-When missing keys are found the script always writes
-msg_key_frontend_translation_prompt.md  next to this script — a ready-to-paste
-prompt for an LLM to generate the full ukr/eng translation JSON.
-The prompt also instructs the LLM to produce a **downloadable JSON** artifact.
-
-Usage (run from project root, backend/ or backend/utils/):
-    python utils/msg_key_frontend_audit.py
-    python utils/msg_key_frontend_audit.py --no-db
-    python utils/msg_key_frontend_audit.py --json-stub
-    python utils/msg_key_frontend_audit.py --frontend-root /home/andry/Projects/talent/frontend
-    python utils/msg_key_frontend_audit.py --backend-root  /home/andry/Projects/talent/backend
-"""
 
 import argparse
 import asyncio
@@ -34,57 +10,29 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
-# ---------------------------------------------------------------------------
-# Data types
-# ---------------------------------------------------------------------------
-
 
 class FoundKey(NamedTuple):
-    key: str  # e.g. "talentStatusNotFound"
-    variables: list  # e.g. ["statusId"]  — empty if getString called without vars
+    key: str
+    variables: list
     file: Path
     line: int
 
 
-# ---------------------------------------------------------------------------
-# Regex patterns
-# ---------------------------------------------------------------------------
+_RE_GET_STRING_NO_VARS = re.compile(r"""get(?:String|ErrorMessage)\s*\(\s*['"`]([A-Za-z][A-Za-z0-9_]*)['"`]\s*\)""")
 
-# Matches:  getString('key')  getString("key")  getString(`key`)
-# Captures: key
-_RE_GET_STRING_NO_VARS = re.compile(
-    r"""get(?:String|ErrorMessage)\s*\(\s*['"`]([A-Za-z][A-Za-z0-9_]*)['"`]\s*\)"""
-)
-
-# Matches:  getString('key', { foo, bar: x, baz: y })
-# Captures: key  +  the object literal body (everything between { })
 _RE_GET_STRING_WITH_VARS = re.compile(
     r"""get(?:String|ErrorMessage)\s*\(\s*['"`]([A-Za-z][A-Za-z0-9_]*)['"`]\s*,\s*\{([^}]*)\}"""
 )
 
-# From an object literal body, extract the keys (shorthand { foo } or { foo: ... })
-# Matches identifiers at the start of a key-value pair or shorthand property.
 _RE_OBJ_KEY = re.compile(r"""(?:^|,)\s*([A-Za-z_][A-Za-z0-9_]*)""")
 
-# Also capture ${varName} placeholders used directly in template literals passed
-# as the key, e.g.  getString(`prefix_${something}`)  — we skip these (dynamic key).
 _RE_DYNAMIC_KEY = re.compile(r"""\$\{""")
 
 
-# ---------------------------------------------------------------------------
-# File scanner
-# ---------------------------------------------------------------------------
-
-
 def _extract_keys_from_source(source: str, path: Path) -> list[FoundKey]:
-    """
-    Returns one FoundKey per getString / getErrorMessage call found in source.
-    Dynamic keys (containing ${…}) are skipped with a warning.
-    """
     found: list[FoundKey] = []
-    seen: set[tuple[str, frozenset]] = set()  # dedup within file
+    seen: set[tuple[str, frozenset]] = set()
 
-    # Track line numbers via cumulative offsets
     line_starts = [0]
     for m in re.finditer(r"\n", source):
         line_starts.append(m.end())
@@ -97,9 +45,8 @@ def _extract_keys_from_source(source: str, path: Path) -> list[FoundKey]:
                 lo = mid
             else:
                 hi = mid - 1
-        return lo + 1  # 1-based
+        return lo + 1
 
-    # ── calls WITH explicit variable object ──────────────────────────────────
     for m in _RE_GET_STRING_WITH_VARS.finditer(source):
         key = m.group(1)
         if _RE_DYNAMIC_KEY.search(key):
@@ -118,7 +65,6 @@ def _extract_keys_from_source(source: str, path: Path) -> list[FoundKey]:
                 )
             )
 
-    # ── calls WITHOUT variable object ────────────────────────────────────────
     for m in _RE_GET_STRING_NO_VARS.finditer(source):
         key = m.group(1)
         if _RE_DYNAMIC_KEY.search(key):
@@ -126,15 +72,12 @@ def _extract_keys_from_source(source: str, path: Path) -> list[FoundKey]:
         sig = (key, frozenset())
         if sig not in seen:
             seen.add(sig)
-            found.append(
-                FoundKey(key=key, variables=[], file=path, line=_line_of(m.start()))
-            )
+            found.append(FoundKey(key=key, variables=[], file=path, line=_line_of(m.start())))
 
     return found
 
 
 def scan_frontend_keys(frontend_src: Path) -> list[FoundKey]:
-    """Walk frontend/src and collect every getString / getErrorMessage call."""
     targets = sorted(frontend_src.rglob("*.ts")) + sorted(frontend_src.rglob("*.tsx"))
     if not targets:
         print(
@@ -152,11 +95,6 @@ def scan_frontend_keys(frontend_src: Path) -> list[FoundKey]:
     return all_keys
 
 
-# ---------------------------------------------------------------------------
-# Database query  (same helper as the backend script)
-# ---------------------------------------------------------------------------
-
-
 async def fetch_db_keys(backend_root: Path) -> set[str]:
     from sqlalchemy import text
 
@@ -168,29 +106,17 @@ async def fetch_db_keys(backend_root: Path) -> set[str]:
     return {row[0] for row in rows}
 
 
-# ---------------------------------------------------------------------------
-# JSON stub builder
-# ---------------------------------------------------------------------------
-
-
 def build_json_stub(missing: list[FoundKey]) -> dict:
     stub = {}
     for fk in missing:
-        placeholder = (
-            " ".join("${" + v + "}" for v in fk.variables) if fk.variables else ""
-        )
+        placeholder = " ".join("${" + v + "}" for v in fk.variables) if fk.variables else ""
         stub[fk.key] = {"ukr": placeholder, "eng": placeholder}
     return stub
 
 
-# ---------------------------------------------------------------------------
-# Translation prompt builder
-# ---------------------------------------------------------------------------
-
-
 def build_translation_prompt(missing: list[FoundKey]) -> str:
     lines = []
-    lines.append("# Translation Prompt — Missing Frontend Message Keys")
+    lines.append("# Translation Prompt - Missing Frontend Message Keys")
     lines.append("")
     lines.append("Generated: {}".format(datetime.now().strftime("%Y-%m-%d %H:%M")))
     lines.append(f"Missing keys: {len(missing)}")
@@ -207,13 +133,10 @@ def build_translation_prompt(missing: list[FoundKey]) -> str:
     lines.append("")
     lines.append("### Rules")
     lines.append("")
-    lines.append(
-        "- Interpolation variables are written as `${varName}` — keep them verbatim "
-        "in both translations."
-    )
+    lines.append("- Interpolation variables are written as `${varName}` - keep them verbatim in both translations.")
     lines.append(
         "- If there is no obvious English wording for a key, derive it from the "
-        "camelCase key name itself (e.g. `talentStatusNotFound` → "
+        "camelCase key name itself (e.g. `talentStatusNotFound` -> "
         '"Talent status not found").'
     )
     lines.append(
@@ -222,7 +145,7 @@ def build_translation_prompt(missing: list[FoundKey]) -> str:
     )
     lines.append("- Keys with no variables get plain strings with no placeholders.")
     lines.append(
-        "- **Important:** Return ONLY a single valid JSON object — "
+        "- **Important:** Return ONLY a single valid JSON object - "
         "no markdown fences, no commentary, no trailing commas."
     )
     lines.append(
@@ -238,11 +161,7 @@ def build_translation_prompt(missing: list[FoundKey]) -> str:
     for fk in missing:
         lines.append(f"### `{fk.key}`")
         if fk.variables:
-            lines.append(
-                "- **Variables:** {}".format(
-                    ", ".join("`${" + v + "}`" for v in fk.variables)
-                )
-            )
+            lines.append("- **Variables:** {}".format(", ".join("`${" + v + "}`" for v in fk.variables)))
         else:
             lines.append("- **Variables:** none")
         lines.append("")
@@ -259,11 +178,8 @@ def build_translation_prompt(missing: list[FoundKey]) -> str:
         if fk.variables:
             eng_val = " ".join("${" + v + "}" for v in fk.variables)
         else:
-            # Derive a readable English string from the camelCase key
             eng_val = re.sub(r"([A-Z])", r" \1", fk.key).strip().capitalize()
-        example_lines.append(
-            f'  "{fk.key}": {{\n    "ukr": "<Ukrainian translation>",\n    "eng": "{eng_val}"\n  }}'
-        )
+        example_lines.append(f'  "{fk.key}": {{\n    "ukr": "<Ukrainian translation>",\n    "eng": "{eng_val}"\n  }}')
     lines.append(",\n".join(example_lines))
     lines.append("}")
     lines.append("```")
@@ -276,11 +192,6 @@ def write_prompt_file(missing: list[FoundKey], script_dir: Path) -> Path:
     prompt_path = script_dir / "msg_key_frontend_translation_prompt.md"
     prompt_path.write_text(build_translation_prompt(missing), encoding="utf-8")
     return prompt_path
-
-
-# ---------------------------------------------------------------------------
-# Report
-# ---------------------------------------------------------------------------
 
 
 def _relative(path: Path, base: Path) -> str:
@@ -297,9 +208,7 @@ def report(
     emit_json_stub: bool,
     script_dir: Path,
 ) -> int:
-    """Print findings, write prompt file. Returns number of missing keys."""
 
-    # Deduplicate: for each key keep the entry with the most variables found
     by_key: dict[str, FoundKey] = {}
     for fk in code_keys:
         existing = by_key.get(fk.key)
@@ -312,7 +221,6 @@ def report(
     print("  Frontend Message Key Audit")
     print("=" * 68)
 
-    # ── keys found in code ───────────────────────────────────────────────────
     total_calls = len(code_keys)
     total_files = len({fk.file for fk in code_keys})
     print(f"\n[CODE]  {total_calls} call(s) across {total_files} file(s):\n")
@@ -324,12 +232,9 @@ def report(
     for path, entries in sorted(by_file.items(), key=lambda kv: str(kv[0])):
         print(f"  {_relative(path, frontend_root)}")
         for e in entries:
-            vars_str = (
-                ", ".join("${" + v + "}" for v in e.variables) if e.variables else "-"
-            )
+            vars_str = ", ".join("${" + v + "}" for v in e.variables) if e.variables else "-"
             print(f"    L{e.line:<5}  {e.key:<45}  [{vars_str}]")
 
-    # ── DB comparison ────────────────────────────────────────────────────────
     if db_keys is None:
         print("\n[DB]   Skipped (--no-db).\n")
         missing_found = sorted(by_key.values(), key=lambda x: x.key)
@@ -341,41 +246,29 @@ def report(
         print("\n  All frontend message keys are present in the database.\n")
         return 0
 
-    # ── list missing keys ────────────────────────────────────────────────────
     if db_keys is not None:
-        print(
-            f"\n  {len(missing_found)} key(s) in FRONTEND CODE but MISSING from database:\n"
-        )
+        print(f"\n  {len(missing_found)} key(s) in FRONTEND CODE but MISSING from database:\n")
         for fk in missing_found:
             vars_str = (
-                "  vars: " + ", ".join("${" + v + "}" for v in fk.variables)
-                if fk.variables
-                else "  (no variables)"
+                "  vars: " + ", ".join("${" + v + "}" for v in fk.variables) if fk.variables else "  (no variables)"
             )
             print(f'    "{fk.key}"{vars_str}')
             print(f"         {_relative(fk.file, frontend_root)}:{fk.line}")
 
-    # ── JSON stub (optional) ─────────────────────────────────────────────────
     if emit_json_stub and missing_found:
         stub = build_json_stub(missing_found)
         print("\n" + "-" * 68)
-        print("  JSON stub (placeholders only — fill in real translations):")
+        print("  JSON stub (placeholders only - fill in real translations):")
         print("-" * 68 + "\n")
         print(json.dumps(stub, ensure_ascii=False, indent=2))
         print()
 
-    # ── always write prompt file ─────────────────────────────────────────────
     if missing_found:
         prompt_path = write_prompt_file(missing_found, script_dir)
         print("\n  Translation prompt written to:")
         print(f"  {prompt_path}\n")
 
     return len(missing_found)
-
-
-# ---------------------------------------------------------------------------
-# Root resolution helpers
-# ---------------------------------------------------------------------------
 
 
 def _resolve_frontend_root(arg: str | None) -> Path:
@@ -385,18 +278,14 @@ def _resolve_frontend_root(arg: str | None) -> Path:
             raise SystemExit(f"[ERROR] --frontend-root does not exist: {p}")
         return p
 
-    script_dir = Path(__file__).resolve().parent  # backend/utils/
+    script_dir = Path(__file__).resolve().parent
     cwd = Path.cwd()
 
-    # Build candidate list: walk up from both the script location and cwd,
-    # looking for a sibling/ancestor directory called "frontend" that has src/.
     candidates = []
-    # From script: utils/ -> backend/ -> project root -> ...
     p = script_dir
     for _ in range(4):
         candidates.append(p / "frontend")
         p = p.parent
-    # From cwd
     p = cwd
     for _ in range(3):
         candidates.append(p / "frontend")
@@ -413,7 +302,6 @@ def _resolve_frontend_root(arg: str | None) -> Path:
 
 
 def _resolve_backend_root(arg: str | None) -> Path | None:
-    """Returns None only when --no-db is active."""
     if arg:
         p = Path(arg).resolve()
         if not p.is_dir():
@@ -424,22 +312,16 @@ def _resolve_backend_root(arg: str | None) -> Path | None:
     if (cwd / "api_v1").is_dir():
         return cwd
 
-    script_dir = Path(__file__).resolve().parent  # backend/utils/
-    candidate = script_dir.parent  # backend/
+    script_dir = Path(__file__).resolve().parent
+    candidate = script_dir.parent
     if (candidate / "api_v1").is_dir():
         return candidate
 
-    # Try sibling directory
     for candidate in [cwd / "backend", cwd.parent / "backend"]:
         if (candidate / "api_v1").is_dir():
             return candidate.resolve()
 
-    return None  # caller will decide whether this is fatal
-
-
-# ---------------------------------------------------------------------------
-# Async main
-# ---------------------------------------------------------------------------
+    return None
 
 
 async def _async_main(
@@ -461,8 +343,7 @@ async def _async_main(
     if not skip_db:
         if backend_root is None:
             print(
-                "[WARN] Cannot auto-detect backend root. "
-                "Pass --backend-root or use --no-db.",
+                "[WARN] Cannot auto-detect backend root. Pass --backend-root or use --no-db.",
                 file=sys.stderr,
             )
         else:
@@ -480,11 +361,6 @@ async def _async_main(
                 return 2
 
     return report(code_keys, db_keys, frontend_root, emit_json_stub, script_dir)
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 
 def main():

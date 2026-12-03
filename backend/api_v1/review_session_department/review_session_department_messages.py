@@ -17,9 +17,7 @@ class ReviewSessionDepartmentAlreadyExists(DomainError):
     department_id: int
 
     def __post_init__(self):
-        self.message = (
-            f"Department {self.department_id} is already linked to session {self.session_id}"
-        )
+        self.message = f"Department {self.department_id} is already linked to session {self.session_id}"
 
 
 @dataclass
@@ -28,9 +26,7 @@ class ReviewSessionDepartmentCreateSuccess:
     department_id: int
 
     def __str__(self):
-        return (
-            f"Department {self.department_id} linked to session {self.session_id}"
-        )
+        return f"Department {self.department_id} linked to session {self.session_id}"
 
 
 @dataclass

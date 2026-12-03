@@ -18,7 +18,7 @@ class DepartmentRegionLinkNotFound(NotFoundError):
 
     def __init__(self, link_id: int) -> None:
         self.template_vars = {"linkId": link_id}
-        self.fallback = f"Department–region link with ID {link_id} not found"
+        self.fallback = f"Department-region link with ID {link_id} not found"
         super().__init__("DepartmentRegionLink", "id", link_id)
 
 
@@ -45,10 +45,7 @@ class DepartmentRegionCategoryNotAllowed(RelationshipError):
 
     def __init__(self, category_name: str, allowed: str) -> None:
         self.template_vars = {"category": category_name, "allowed": allowed}
-        self.fallback = (
-            f"Department of category '{category_name}' cannot have a region. "
-            f"Allowed categories: {allowed}"
-        )
+        self.fallback = f"Department of category '{category_name}' cannot have a region. Allowed categories: {allowed}"
         DomainError.__init__(self, self.fallback)
 
 
@@ -57,10 +54,7 @@ class DepartmentRegionLinkDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Department–region link '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Department-region link '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 
@@ -69,7 +63,7 @@ class DepartmentRegionLinkDeleteSuccess(DeleteSuccess):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = f"Department–region link '{name}' successfully deleted"
+        self.fallback = f"Department-region link '{name}' successfully deleted"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -78,7 +72,7 @@ class DepartmentRegionLinkCreateSuccess(CreateSuccess):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = f"Department–region link '{name}' successfully created"
+        self.fallback = f"Department-region link '{name}' successfully created"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -87,5 +81,5 @@ class DepartmentRegionLinkUpdateSuccess(UpdateSuccess):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = f"Department–region link '{name}' successfully updated"
+        self.fallback = f"Department-region link '{name}' successfully updated"
         DomainSuccess.__init__(self, self.fallback)

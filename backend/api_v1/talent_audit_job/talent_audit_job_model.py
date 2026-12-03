@@ -25,26 +25,19 @@ if TYPE_CHECKING:
 class TalentAuditJob(IntIdPkMixin, Base):
     __tablename__ = "talent_audit_job"
 
-    talent_audit_id: Mapped[int] = mapped_column(
-        ForeignKey("talent_audit.id", ondelete="RESTRICT"), nullable=False
-    )
-    target_job_id: Mapped[int] = mapped_column(
-        ForeignKey("jobs.id", ondelete="RESTRICT"), nullable=False
-    )
+    talent_audit_id: Mapped[int] = mapped_column(ForeignKey("talent_audit.id", ondelete="RESTRICT"), nullable=False)
+    target_job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="RESTRICT"), nullable=False)
     status_id: Mapped[int] = mapped_column(
         ForeignKey("talent_audit_job_statuses.id", ondelete="RESTRICT"), nullable=False
     )
     talent_status_period_link_id: Mapped[int] = mapped_column(
         ForeignKey("talent_status_period_link.id", ondelete="RESTRICT"), nullable=False
     )
-    created_by: Mapped[int] = mapped_column(
-        ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
+    created_by: Mapped[int] = mapped_column(ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
-    # Relationships
     talent_audit: Mapped["TalentAudit"] = relationship(
         back_populates="jobs",
         lazy="selectin",

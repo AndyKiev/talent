@@ -28,8 +28,6 @@ LINKS_PATH = "/admin/department_type_parental_links"
 
 
 def test_parental_link_cycle_guard(api: httpx.Client):
-    """A -> B -> C chain: linking A under C (or a type under itself, or
-    re-pointing a link into its own subtree) is rejected with 400."""
     type_ids: list[int] = []
     link_ids: list[int] = []
 
@@ -52,14 +50,10 @@ def test_parental_link_cycle_guard(api: httpx.Client):
         assert res_cb.status_code == 201
         c_under_b = res_cb.json()["data"]["id"]
 
-        assert link(a, c).status_code == 400  # closes the loop
-        assert link(a, a).status_code == 400  # self parent
+        assert link(a, c).status_code == 400
+        assert link(a, a).status_code == 400
 
-        # Re-point C's link to C itself -> rejected; to A -> allowed.
-        assert (
-            api.patch(f"{LINKS_PATH}/{c_under_b}", json={"parent_id": c}).status_code
-            == 400
-        )
+        assert api.patch(f"{LINKS_PATH}/{c_under_b}", json={"parent_id": c}).status_code == 400
         moved = api.patch(f"{LINKS_PATH}/{c_under_b}", json={"parent_id": a})
         assert moved.status_code == 200, moved.text
     finally:

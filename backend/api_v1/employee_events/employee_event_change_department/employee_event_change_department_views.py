@@ -47,8 +47,6 @@ async def get_employee_event_change_departments(
     response_model=EmployeeEventChangeDepartmentSchema,
 )
 async def get_employee_event_change_department(
-    record: EmployeeEventChangeDepartmentSchema = Depends(
-        employee_event_change_department_by_id
-    ),
+    record: EmployeeEventChangeDepartmentSchema = Depends(employee_event_change_department_by_id),
 ):
     return record

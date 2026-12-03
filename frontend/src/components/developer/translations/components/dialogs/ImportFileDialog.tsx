@@ -1,5 +1,4 @@
-// components/Customized/Admin/Locale/dialogs/ImportFileDialog.tsx
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -15,15 +14,14 @@ import {
     List,
     ListItem,
     ListItemText,
-} from '@mui/material';
-import { Upload as UploadIcon, ExpandMore, ExpandLess, AttachFile } from '@mui/icons-material';
-import useString from '../../../../../hooks/useString';
-import type { ImportResult } from './ImportJsonTextDialogNew.tsx';
+} from "@mui/material";
+import { Upload as UploadIcon, ExpandMore, ExpandLess, AttachFile } from "@mui/icons-material";
+import useString from "../../../../../hooks/useString";
+import type { ImportResult } from "./ImportJsonTextDialogNew.tsx";
 
-/** Which file format the bulk-import dialog handles. */
 export enum ImportMode {
-    Json = 'json',
-    Excel = 'excel',
+    Json = "json",
+    Excel = "excel",
 }
 
 interface ImportFileDialogProps {
@@ -48,9 +46,9 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [errorsExpanded, setErrorsExpanded] = useState(false);
 
-    const accept = mode === ImportMode.Json ? '.json' : '.xlsx';
-    const titleKey = mode === ImportMode.Json ? 'importJsonFile' : 'importExcelFile';
-    const descKey = mode === ImportMode.Json ? 'importJsonFileDescription' : 'importExcelFileDescription';
+    const accept = mode === ImportMode.Json ? ".json" : ".xlsx";
+    const titleKey = mode === ImportMode.Json ? "importJsonFile" : "importExcelFile";
+    const descKey = mode === ImportMode.Json ? "importJsonFileDescription" : "importExcelFileDescription";
 
     const hasErrors = result && result.error_count > 0;
 
@@ -65,7 +63,7 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
     const handleClose = () => {
         setSelectedFile(null);
         setErrorsExpanded(false);
-        if (inputRef.current) inputRef.current.value = '';
+        if (inputRef.current) inputRef.current.value = "";
         onClose();
     };
 
@@ -84,7 +82,7 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
                             ref={inputRef}
                             type="file"
                             accept={accept}
-                            style={{ display: 'none' }}
+                            style={{ display: "none" }}
                             onChange={handleFileChange}
                         />
                         <Button
@@ -93,11 +91,11 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
                             onClick={() => inputRef.current?.click()}
                             disabled={isPending}
                         >
-                            {getString('chooseFile')}
+                            {getString("chooseFile")}
                         </Button>
 
                         {selectedFile && (
-                            <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
+                            <Typography variant="body2" sx={{ mt: 1, color: "text.secondary" }}>
                                 {selectedFile.name}
                             </Typography>
                         )}
@@ -107,16 +105,16 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
                         <Alert severity="info" variant="outlined">
                             <Stack direction="row" spacing={2} alignItems="center">
                                 <CircularProgress size={20} />
-                                <Typography>{getString('importingTranslations')}</Typography>
+                                <Typography>{getString("importingTranslations")}</Typography>
                             </Stack>
                         </Alert>
                     )}
 
                     {result && (
-                        <Alert severity={hasErrors ? 'warning' : 'success'} variant="outlined">
+                        <Alert severity={hasErrors ? "warning" : "success"} variant="outlined">
                             <Stack spacing={0.5}>
                                 <Typography variant="body2">
-                                    {getString('importResult', {
+                                    {getString("importResult", {
                                         success: result.success_count,
                                         total: result.total_processed,
                                     })}
@@ -125,13 +123,17 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
                                 {hasErrors && (
                                     <>
                                         <Box
-                                            sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer', mt: 0.5 }}
+                                            sx={{ display: "flex", alignItems: "center", cursor: "pointer", mt: 0.5 }}
                                             onClick={() => setErrorsExpanded((v) => !v)}
                                         >
                                             <Typography variant="body2" color="warning.main">
-                                                {getString('importErrors', { count: result.error_count })}
+                                                {getString("importErrors", { count: result.error_count })}
                                             </Typography>
-                                            {errorsExpanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
+                                            {errorsExpanded ? (
+                                                <ExpandLess fontSize="small" />
+                                            ) : (
+                                                <ExpandMore fontSize="small" />
+                                            )}
                                         </Box>
 
                                         <Collapse in={errorsExpanded}>
@@ -141,9 +143,9 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
                                                         <ListItemText
                                                             primary={err}
                                                             primaryTypographyProps={{
-                                                                variant: 'caption',
-                                                                color: 'warning.main',
-                                                                fontFamily: 'monospace',
+                                                                variant: "caption",
+                                                                color: "warning.main",
+                                                                fontFamily: "monospace",
                                                             }}
                                                         />
                                                     </ListItem>
@@ -160,7 +162,7 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
 
             <DialogActions>
                 <Button onClick={handleClose} disabled={isPending}>
-                    {getString('close')}
+                    {getString("close")}
                 </Button>
                 <Button
                     onClick={handleConfirm}
@@ -168,7 +170,7 @@ export const ImportFileDialog: React.FC<ImportFileDialogProps> = ({
                     disabled={!selectedFile || isPending}
                     startIcon={isPending ? <CircularProgress size={16} /> : <UploadIcon />}
                 >
-                    {isPending ? getString('importing') : getString('upload')}
+                    {isPending ? getString("importing") : getString("upload")}
                 </Button>
             </DialogActions>
         </Dialog>

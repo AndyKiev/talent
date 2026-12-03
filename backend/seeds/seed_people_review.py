@@ -1,19 +1,3 @@
-"""
-Seeder: populate people-review evaluations, criterion scores, competence
-summary, proposed level, and feedback fields for every employee in the last
-review session (except UKR7101004).
-
-For each employee it:
-  1. Evaluations: score + mean_score + facts + improvement per dimension
-  2. Criterion scores: per-descriptor star ratings (what the frontend renders!)
-  3. Competence summary: strong/develop rows in review_session_employee_dimensions
-  4. Proposed level: pick a random level, create answers with facts per requirement
-  5. Employee & manager feedback, results, trainings, development plan
-
-Run:
-    cd backend && poetry run python seeds/seed_people_review.py
-"""
-
 import asyncio
 import random
 import re
@@ -57,14 +41,12 @@ from backend.api_v1.employee_recommended_training_status.employee_recommended_tr
 from backend.api_v1.job.job_model import Job
 from backend.api_v1.review_dimension.review_dimension_model import ReviewDimension
 
-# ── Proposed level & answers ────────────────────────────────────────────────
 from backend.api_v1.review_level.review_level_model import ReviewLevel
 from backend.api_v1.review_level_requirement.review_level_requirement_model import (
     ReviewLevelRequirement,
 )
 from backend.api_v1.review_session.review_session_model import ReviewSession
 
-# ── Criterion scores (star ratings per descriptor) ──────────────────────────
 from backend.api_v1.review_session_criterion.review_session_criterion_model import (
     ReviewSessionCriterion,
 )
@@ -112,12 +94,8 @@ from backend.api_v1.review_session_employee_result.review_session_employee_resul
 from backend.database.db_helper import db_helper
 from backend.utils.system_actor import SYSTEM_ACTOR_CODE
 
-# Numbering prefix inside the demo banks ("1. ", "2) ", "- ", "• ").
-_BANK_PREFIX = re.compile(r"^\s*(?:\d+[.)]|[-•*])\s*")
+_BANK_PREFIX = re.compile(r"^\s*(?:\d+[.)]|[--*])\s*")
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Ukrainian text banks
-# ═══════════════════════════════════════════════════════════════════════════════
 
 _FACT_BANK: dict[str, list[str]] = {
     "_default": [
@@ -291,7 +269,6 @@ _IMPROVEMENT_BANK: dict[str, list[str]] = {
     ],
 }
 
-# ── Feedback & free-text banks ──────────────────────────────────────────────
 
 _EMPLOYEE_FEEDBACK_BANK: list[str] = [
     "Вважаю, що звітний період був продуктивним. Вдалося реалізувати ключові проєкти та покращити взаємодію з командою. Планую продовжувати розвиватися в обраному напрямку.",
@@ -299,7 +276,7 @@ _EMPLOYEE_FEEDBACK_BANK: list[str] = [
     "Період був насиченим і цікавим. Вдалося освоїти нові інструменти та підходи. Відчуваю потребу в більш структурованому плані розвитку на наступний період.",
     "Робота приносить задоволення. Колектив підтримує, завдання різноманітні. Хотілося б більше можливостей для професійного зростання.",
     "Звітний період показав мої сильні сторони в управлінні проєктами. Є над чим працювати в комунікації з суміжними підрозділами.",
-    "Вважаю період успішним — виконав(ла) план, брав(ла) участь у кількох ініціативах. Особистий фокус на наступний період — розвиток лідерських якостей.",
+    "Вважаю період успішним - виконав(ла) план, брав(ла) участь у кількох ініціативах. Особистий фокус на наступний період - розвиток лідерських якостей.",
 ]
 
 _MANAGER_FEEDBACK_BANK: list[str] = [
@@ -307,17 +284,17 @@ _MANAGER_FEEDBACK_BANK: list[str] = [
     "Надійний член команди. Якість роботи на високому рівні. Для подальшого розвитку рекомендується активніше брати участь у крос-функціональних проєктах.",
     "Позитивна динаміка у виконанні поставлених цілей. Співробітник орієнтований на результат, вміє працювати в команді. Потребує розвитку навичок презентації.",
     "Сильний професіонал із глибокими знаннями у своїй галузі. Рекомендую більше уваги приділяти наставництву молодших колег та обміну досвідом.",
-    "Співробітник показує хороші результати, адаптивний до змін. Побажання — бути більш проактивним у пропозиціях щодо покращення процесів.",
+    "Співробітник показує хороші результати, адаптивний до змін. Побажання - бути більш проактивним у пропозиціях щодо покращення процесів.",
     "Відповідальний та дисциплінований працівник. Виконує завдання вчасно, користується повагою колег. Рекомендую працювати над швидкістю прийняття рішень.",
 ]
 
 _RESULTS_BANK: list[str] = [
-    "1. Виконано план продажів на 105% за звітний період.\n2. Впроваджено нову систему звітності для відділу.\n3. Проведено навчання для 5 нових співробітників.\n4. Оптимізовано процес обробки заявок — час скорочено на 20%.",
+    "1. Виконано план продажів на 105% за звітний період.\n2. Впроваджено нову систему звітності для відділу.\n3. Проведено навчання для 5 нових співробітників.\n4. Оптимізовано процес обробки заявок - час скорочено на 20%.",
     "1. Завершено проєкт з міграції даних у встановлені терміни.\n2. Розроблено та впроваджено 3 нові функціональні модулі.\n3. Підготовлено технічну документацію для суміжних команд.\n4. Успішно пройдено зовнішній аудит без зауважень.",
-    "1. Досягнуто цільових показників якості обслуговування клієнтів.\n2. Зменшено кількість скарг на 30% порівняно з попереднім періодом.\n3. Впроваджено стандарти обслуговування у 2 нових відділеннях.\n4. Організовано зворотний зв'язок від клієнтів — NPS зріс на 8 пунктів.",
-    "1. Виконано план виробництва відповідно до графіку.\n2. Впроваджено заходи з охорони праці — нуль нещасних випадків.\n3. Проведено інвентаризацію основних засобів.\n4. Підготовлено пропозиції щодо модернізації обладнання.",
+    "1. Досягнуто цільових показників якості обслуговування клієнтів.\n2. Зменшено кількість скарг на 30% порівняно з попереднім періодом.\n3. Впроваджено стандарти обслуговування у 2 нових відділеннях.\n4. Організовано зворотний зв'язок від клієнтів - NPS зріс на 8 пунктів.",
+    "1. Виконано план виробництва відповідно до графіку.\n2. Впроваджено заходи з охорони праці - нуль нещасних випадків.\n3. Проведено інвентаризацію основних засобів.\n4. Підготовлено пропозиції щодо модернізації обладнання.",
     "1. Забезпечено безперебійну роботу IT-інфраструктури (uptime 99.8%).\n2. Оновлено парк серверного обладнання.\n3. Впроваджено систему моніторингу та алертингу.\n4. Проведено навчання користувачів новим інструментам.",
-    "1. Підготовлено та погоджено річний бюджет відділу.\n2. Оптимізовано витрати — економія 12% від запланованого.\n3. Впроваджено електронний документообіг.\n4. Проведено тендери та укладено 7 нових контрактів із постачальниками.",
+    "1. Підготовлено та погоджено річний бюджет відділу.\n2. Оптимізовано витрати - економія 12% від запланованого.\n3. Впроваджено електронний документообіг.\n4. Проведено тендери та укладено 7 нових контрактів із постачальниками.",
 ]
 
 _TRAININGS_BANK: list[str] = [
@@ -329,7 +306,6 @@ _TRAININGS_BANK: list[str] = [
     "1. Навчання з фінансової звітності за МСФЗ.\n2. Курс англійської мови (Intermediate, триває).",
 ]
 
-# ── Level-requirement facts bank ────────────────────────────────────────────
 
 _LEVEL_FACTS: list[str] = [
     "Маю практичний досвід виконання подібних завдань протягом останніх 2 років.",
@@ -344,9 +320,6 @@ _LEVEL_FACTS: list[str] = [
     "Маю досвід самостійного вирішення задач у цій галузі.",
 ]
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Helpers
-# ═══════════════════════════════════════════════════════════════════════════════
 
 _TEXT_THEME_KEYS = [
     "professional_knowledge",
@@ -379,16 +352,12 @@ def _pick(items: list, count: int = 3) -> list:
     return random.sample(items, count)
 
 
-# Both builders return LINES, not a numbered string: the position is the row's
-# sort_order now, so no "1." / "2." is ever stored in the text.
 def _build_facts(dim: ReviewDimension, job: Job | None) -> list[str]:
     theme = _theme_for_dimension(dim)
     pool = _FACT_BANK.get(theme, _FACT_BANK["_default"])
     chosen = _pick(pool, random.randint(2, 4))
     if job and random.random() < 0.3:
-        chosen.append(
-            f"У ролі «{job.name}» продемонстрував(ла) високий рівень компетенції."
-        )
+        chosen.append(f"У ролі «{job.name}» продемонстрував(ла) високий рівень компетенції.")
     return chosen
 
 
@@ -406,15 +375,9 @@ async def _seed_evaluation_facts(
     fact_type_ids: dict[str, int],
     lines_by_key: dict[str, list[str]],
 ) -> None:
-    """Replace one competence's two numbered lists with `employee_facts` rows
-    linked to it. Idempotent per evaluation: a competence that already has facts
-    is left alone, so re-running the seed never duplicates lines."""
     already = await session.scalar(
         select(EmployeeFactEvaluationLink.id)
-        .where(
-            EmployeeFactEvaluationLink.review_session_employee_evaluation_id
-            == evaluation.id
-        )
+        .where(EmployeeFactEvaluationLink.review_session_employee_evaluation_id == evaluation.id)
         .limit(1)
     )
     if already:
@@ -450,13 +413,6 @@ async def _seed_dimensions(
     types_by_key: dict[str, ReviewSessionEmployeeDimensionType],
     fact_lines_by_eval: dict[int, list[str]],
 ) -> tuple[int, int]:
-    """Seed the two top-scored competences as strong and the two lowest as
-    to-develop, with their facts as comment rows.
-
-    Writes `review_session_employee_dimensions` + `review_session_employee_dimension_comments`
-    (it used to build a JSON string onto the RSE). Returns (strong, develop)
-    counts. Idempotent per RSE: an RSE that already has summary rows is skipped.
-    """
     if not evaluations:
         return (0, 0)
 
@@ -477,12 +433,8 @@ async def _seed_dimensions(
         DEVELOP: sorted_evals[-2:] if len(sorted_evals) >= 4 else sorted_evals[2:],
     }
 
-    def _comments(
-        e: ReviewSessionEmployeeEvaluation, dim: ReviewDimension
-    ) -> list[str]:
-        return [line for line in fact_lines_by_eval.get(e.id, []) if line.strip()] or [
-            dim.name
-        ]
+    def _comments(e: ReviewSessionEmployeeEvaluation, dim: ReviewDimension) -> list[str]:
+        return [line for line in fact_lines_by_eval.get(e.id, []) if line.strip()] or [dim.name]
 
     counts: dict[str, int] = {STRONG: 0, DEVELOP: 0}
     for type_key, evals in picks.items():
@@ -511,9 +463,6 @@ async def _seed_dimensions(
     return (counts[STRONG], counts[DEVELOP])
 
 
-# Generic KPI phrasings for seeded missions. Demo DATA (like the invented
-# Ukrainian names in /seed-employees), not UI text — it lands verbatim in
-# employee_mission_kpis.text and is never resolved through getString.
 _MISSION_KPI_BANK = [
     "Пройти щонайменше два навчальні курси за напрямом.",
     "Отримати позитивний відгук керівника за підсумками періоду.",
@@ -524,12 +473,6 @@ _MISSION_KPI_BANK = [
 
 
 def _bank_lines(raw: str) -> list[str]:
-    """Split one numbered bank string into its individual items.
-
-    The banks were written when these fields were a single text blob, so their
-    entries still carry "1. " / "2. " prefixes. The number is the row position
-    now, so it is stripped here rather than stored.
-    """
     out = []
     for line in (raw or "").split("\n"):
         cleaned = _BANK_PREFIX.sub("", line).strip()
@@ -539,11 +482,6 @@ def _bank_lines(raw: str) -> list[str]:
 
 
 async def _seed_recommended_trainings(session, employee_id: int) -> None:
-    """Seed the employee's recommended trainings once (idempotent per person).
-
-    Employee-scoped, so an employee reviewed in several sessions still ends up
-    with ONE list — which is the point of the move off the review record.
-    """
     existing = await session.scalar(
         select(func.count())
         .select_from(EmployeeRecommendedTraining)
@@ -552,9 +490,7 @@ async def _seed_recommended_trainings(session, employee_id: int) -> None:
     if existing:
         return
     status_id = await session.scalar(
-        select(EmployeeRecommendedTrainingStatus.id).where(
-            EmployeeRecommendedTrainingStatus.key == RECOMMENDED
-        )
+        select(EmployeeRecommendedTrainingStatus.id).where(EmployeeRecommendedTrainingStatus.key == RECOMMENDED)
     )
     if status_id is None:
         return
@@ -575,17 +511,8 @@ async def _seed_development_missions(
     employee_id: int,
     dimensions: list[ReviewDimension],
 ):
-    """Seed employee-scoped development missions (replaces the old JSON blob on
-    review_session_employees.development_plan).
-
-    Idempotent: an employee who already has missions is left alone. Each mission
-    gets at least one KPI, because the service layer enforces that invariant and
-    the demo data must not violate it.
-    """
     existing = await session.scalar(
-        select(func.count())
-        .select_from(EmployeeMission)
-        .where(EmployeeMission.employee_id == employee_id)
+        select(func.count()).select_from(EmployeeMission).where(EmployeeMission.employee_id == employee_id)
     )
     if existing:
         return
@@ -610,15 +537,8 @@ async def _seed_development_missions(
                 sort_order=10,
             )
         )
-        session.add(
-            EmployeeMissionDimensionLink(mission_id=mission.id, dimension_id=d.id)
-        )
-    print("   development missions — filled.")
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Section: Criterion Scores (star ratings per descriptor)
-# ═══════════════════════════════════════════════════════════════════════════════
+        session.add(EmployeeMissionDimensionLink(mission_id=mission.id, dimension_id=d.id))
+    print("   development missions - filled.")
 
 
 async def _seed_criterion_scores(
@@ -626,22 +546,14 @@ async def _seed_criterion_scores(
     evaluation: ReviewSessionEmployeeEvaluation,
     criteria_by_dim: dict[int, list[ReviewSessionCriterion]],
 ):
-    """Create per-descriptor star ratings so the frontend renders stars.
-
-    The frontend draws stars from criterion_scores, not from the evaluation's
-    score/mean_score fields. Without these records the stars are invisible even
-    though the data is correct in PDF/HTML output.
-    """
-    # Check if scores already exist for this evaluation
     result = await session.execute(
         select(ReviewSessionEmployeeCriterionScore).where(
-            ReviewSessionEmployeeCriterionScore.review_session_employee_evaluation_id
-            == evaluation.id
+            ReviewSessionEmployeeCriterionScore.review_session_employee_evaluation_id == evaluation.id
         )
     )
     existing = list(result.scalars().all())
     if existing:
-        return  # already seeded
+        return
 
     criteria = criteria_by_dim.get(evaluation.dimension_id, [])
     if not criteria:
@@ -649,7 +561,6 @@ async def _seed_criterion_scores(
 
     base = evaluation.score or 3
     for idx, criterion in enumerate(criteria):
-        # Vary around the base score ±1, clamped to 1..MAX_GRADE (4)
         star = max(1, min(4, base + random.randint(-1, 1)))
         cs = ReviewSessionEmployeeCriterionScore(
             review_session_employee_evaluation_id=evaluation.id,
@@ -659,11 +570,6 @@ async def _seed_criterion_scores(
         session.add(cs)
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Section: Proposed Level
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def _seed_proposed_level(
     session,
     rse: ReviewSessionEmployee,
@@ -671,23 +577,17 @@ async def _seed_proposed_level(
     level_requirements: dict[int, list[ReviewLevelRequirement]],
 ):
     result = await session.execute(
-        select(ReviewSessionEmployeeLevel).where(
-            ReviewSessionEmployeeLevel.review_session_employee_id == rse.id
-        )
+        select(ReviewSessionEmployeeLevel).where(ReviewSessionEmployeeLevel.review_session_employee_id == rse.id)
     )
     existing = result.scalar_one_or_none()
     if existing is not None:
-        print(
-            f"   [SKIP] proposed_level — already exists (level_id={existing.level_id}), skipping."
-        )
+        print(f"   [SKIP] proposed_level - already exists (level_id={existing.level_id}), skipping.")
         return
 
     level = random.choice(levels)
     reqs = level_requirements.get(level.id, [])
     if not reqs:
-        print(
-            f"   [WARN] level «{level.name_key}» has no requirements, skipping proposed level."
-        )
+        print(f"   [WARN] level «{level.name_key}» has no requirements, skipping proposed level.")
         return
 
     proposed = ReviewSessionEmployeeLevel(
@@ -699,10 +599,7 @@ async def _seed_proposed_level(
     await session.flush()
 
     for req in reqs:
-        facts = "\n".join(
-            f"{i}. {line}"
-            for i, line in enumerate(_pick(_LEVEL_FACTS, random.randint(1, 3)), 1)
-        )
+        facts = "\n".join(f"{i}. {line}" for i, line in enumerate(_pick(_LEVEL_FACTS, random.randint(1, 3)), 1))
         answer = ReviewSessionEmployeeLevelAnswer(
             review_session_employee_level_id=proposed.id,
             requirement_id=req.id,
@@ -713,29 +610,18 @@ async def _seed_proposed_level(
     print(f"   proposed_level: {level.name_key} ({len(reqs)} answers)")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Section: Feedback, Trainings, Results, Development Plan
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def _seed_feedback_fields(
     session,
     rse: ReviewSessionEmployee,
     dimensions: list[ReviewDimension],
 ):
-    # Feedback is ROWS now, one per voice, keyed by feedback type.
     existing_feedback = await session.scalar(
         select(func.count())
         .select_from(ReviewSessionEmployeeFeedback)
         .where(ReviewSessionEmployeeFeedback.review_session_employee_id == rse.id)
     )
     if not existing_feedback:
-        types = {
-            t.key: t.id
-            for t in (
-                await session.execute(select(ReviewSessionEmployeeFeedbackType))
-            ).scalars()
-        }
+        types = {t.key: t.id for t in (await session.execute(select(ReviewSessionEmployeeFeedbackType))).scalars()}
         for key, bank in (
             (FEEDBACK_EMPLOYEE, _EMPLOYEE_FEEDBACK_BANK),
             (FEEDBACK_MANAGER, _MANAGER_FEEDBACK_BANK),
@@ -750,9 +636,8 @@ async def _seed_feedback_fields(
                     text=random.choice(bank),
                 )
             )
-        print("   feedback — filled.")
+        print("   feedback - filled.")
 
-    # Results are ROWS now (review-scoped), one per line of the picked bank text.
     existing_results = await session.scalar(
         select(func.count())
         .select_from(ReviewSessionEmployeeResult)
@@ -760,47 +645,29 @@ async def _seed_feedback_fields(
     )
     if not existing_results:
         for idx, line in enumerate(_bank_lines(random.choice(_RESULTS_BANK))):
-            session.add(
-                ReviewSessionEmployeeResult(
-                    review_session_employee_id=rse.id, text=line, sort_order=idx
-                )
-            )
-        print("   results — filled.")
+            session.add(ReviewSessionEmployeeResult(review_session_employee_id=rse.id, text=line, sort_order=idx))
+        print("   results - filled.")
 
-    # Recommended trainings are EMPLOYEE-scoped, so they are seeded once per
-    # person rather than per review.
     await _seed_recommended_trainings(session, rse.employee_id)
 
     await _seed_development_missions(session, rse.employee_id, dimensions)
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Main
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def seed_people_review():
     async with db_helper.session_factory() as session:
-        # ── 1. Last review session ──────────────────────────────────────────
-        result = await session.execute(
-            select(ReviewSession).order_by(desc(ReviewSession.id)).limit(1)
-        )
+        result = await session.execute(select(ReviewSession).order_by(desc(ReviewSession.id)).limit(1))
         session_obj = result.scalar_one_or_none()
         if not session_obj:
-            print("[ERR] No review session found — seed aborted.")
+            print("[ERR] No review session found - seed aborted.")
             return
         print(f"Session: {session_obj.name} (id={session_obj.id})")
 
-        # ── 2. Excluded employee ────────────────────────────────────────────
-        result = await session.execute(
-            select(Employee).where(Employee.code == "UKR7101004")
-        )
+        result = await session.execute(select(Employee).where(Employee.code == "UKR7101004"))
         excluded_emp = result.scalar_one_or_none()
         excluded_id = excluded_emp.id if excluded_emp else None
         if excluded_emp:
             print(f"[SKIP] Excluding: {excluded_emp.name} ({excluded_emp.code})")
 
-        # ── 3. RSE list ─────────────────────────────────────────────────────
         result = await session.execute(
             select(ReviewSessionEmployee)
             .where(ReviewSessionEmployee.session_id == session_obj.id)
@@ -819,11 +686,8 @@ async def seed_people_review():
             print("[WARN] No employees to seed.")
             return
 
-        # ── 4. Dimensions ───────────────────────────────────────────────────
         result = await session.execute(
-            select(ReviewDimension)
-            .where(ReviewDimension.is_active == True)
-            .order_by(ReviewDimension.sort_order)
+            select(ReviewDimension).where(ReviewDimension.is_active == True).order_by(ReviewDimension.sort_order)
         )
         dimensions: list[ReviewDimension] = list(result.scalars().all())
         if not dimensions:
@@ -832,7 +696,6 @@ async def seed_people_review():
         print(f"{len(dimensions)} active dimensions loaded.")
         dimensions_by_id = {d.id: d for d in dimensions}
 
-        # Summary sides (strong / develop). Resolved BY KEY — ids move on reseed.
         result = await session.execute(select(ReviewSessionEmployeeDimensionType))
         summary_types_by_key = {t.key: t for t in result.scalars().all()}
         if not {STRONG, DEVELOP} <= set(summary_types_by_key):
@@ -842,7 +705,6 @@ async def seed_people_review():
             )
             return
 
-        # Fact kinds (fact / improvement). Resolved BY KEY — ids move on reseed.
         result = await session.execute(select(EmployeeFactType))
         fact_type_ids = {t.key: t.id for t in result.scalars().all()}
         if not {FACT, IMPROVEMENT} <= set(fact_type_ids):
@@ -851,16 +713,13 @@ async def seed_people_review():
                 "Run seeds/seed_employee_fact_types.py first."
             )
             return
-        # Seeded facts are authored by the robot admin: the columns are NOT NULL
-        # and demo data has no real author. Falls back to the lowest employee id.
         actor_id = await session.scalar(
             select(Employee.id).where(Employee.code == SYSTEM_ACTOR_CODE)
         ) or await session.scalar(select(Employee.id).order_by(Employee.id))
         if actor_id is None:
-            print("[ERR] No employees found — cannot attribute seeded facts.")
+            print("[ERR] No employees found - cannot attribute seeded facts.")
             return
 
-        # ── 5. Frozen criteria for this session (per dimension) ─────────────
         result = await session.execute(
             select(ReviewSessionCriterion)
             .where(ReviewSessionCriterion.session_id == session_obj.id)
@@ -874,11 +733,8 @@ async def seed_people_review():
             f"across {len(criteria_by_dim)} dimensions."
         )
 
-        # ── 6. Levels (for proposed level) ──────────────────────────────────
         result = await session.execute(
-            select(ReviewLevel)
-            .where(ReviewLevel.is_active == True)
-            .order_by(ReviewLevel.sort_order)
+            select(ReviewLevel).where(ReviewLevel.is_active == True).order_by(ReviewLevel.sort_order)
         )
         levels: list[ReviewLevel] = list(result.scalars().all())
         level_requirements: dict[int, list[ReviewLevelRequirement]] = {}
@@ -893,9 +749,8 @@ async def seed_people_review():
                 level_requirements.setdefault(req.level_id, []).append(req)
             print(f"{len(levels)} review levels loaded.")
         else:
-            print("[WARN] No active review levels — proposed level will be skipped.")
+            print("[WARN] No active review levels - proposed level will be skipped.")
 
-        # ── 7. Per-employee loop ────────────────────────────────────────────
         filled_evals = 0
         updated_evals = 0
         updated_rses = 0
@@ -906,35 +761,23 @@ async def seed_people_review():
             job = emp.job if emp else None
             emp_label = f"{emp.name} ({emp.code})" if emp else f"RSE#{rse.id}"
             job_label = f"«{job.name}»" if job else "без посади"
-            print(f"\n{'─'*60}")
-            print(f"{emp_label} — {job_label}")
-            print(f"{'─'*60}")
+            print(f"\n{'─' * 60}")
+            print(f"{emp_label} - {job_label}")
+            print(f"{'─' * 60}")
 
-            # ── 7a. Evaluations + criterion scores ──────────────────────
-            existing_evals: list[ReviewSessionEmployeeEvaluation] = (
-                rse.evaluations or []
-            )
+            existing_evals: list[ReviewSessionEmployeeEvaluation] = rse.evaluations or []
             existing_by_dim = {e.dimension_id: e for e in existing_evals}
             touched_evals: list[ReviewSessionEmployeeEvaluation] = []
-            # The competence summary reuses this employee's fact LINES as its
-            # comment rows. They used to be re-read off the evaluation's text
-            # column; they are rows now, so the seed carries them forward here
-            # instead of querying them back.
             fact_lines_by_eval: dict[int, list[str]] = {}
 
             for dim in dimensions:
                 existing = existing_by_dim.get(dim.id)
                 if existing is not None and existing.score is not None:
                     touched_evals.append(existing)
-                    # Still seed criterion scores if missing
                     await _seed_criterion_scores(session, existing, criteria_by_dim)
                     continue
 
-                score = random.randint(1, 4)  # MAX_GRADE=4
-                # NOTE: this writes mean_score = the WHOLE score, so the cached
-                # mean_score here is intentionally NOT the true criterion mean.
-                # Display (graph/album) must derive the value from criterion_scores,
-                # never this column. See the mean_score field comment on the model.
+                score = random.randint(1, 4)
                 mean_score = float(score)
                 fact_lines = {
                     FACT: _build_facts(dim, job),
@@ -974,7 +817,6 @@ async def seed_people_review():
 
             await session.flush()
 
-            # ── 7b. Competence summary ──────────────────────────────────
             if touched_evals:
                 strong_n, develop_n = await _seed_dimensions(
                     session,
@@ -986,30 +828,24 @@ async def seed_people_review():
                 )
                 if strong_n or develop_n:
                     updated_rses += 1
-                    print(
-                        f"   competence summary: {strong_n} strong, "
-                        f"{develop_n} develop"
-                    )
+                    print(f"   competence summary: {strong_n} strong, {develop_n} develop")
 
-            # ── 7c. Proposed level ──────────────────────────────────────
             if levels:
                 await _seed_proposed_level(session, rse, levels, level_requirements)
 
-            # ── 7d. Feedback, trainings, results, development plan ──────
             await _seed_feedback_fields(session, rse, dimensions)
 
         await session.commit()
 
-        # Count total criterion scores created
         result = await session.execute(select(ReviewSessionEmployeeCriterionScore))
         criterion_total = len(list(result.scalars().all()))
 
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print("[DONE] Done!")
         print(f"   Evaluations: {filled_evals} new + {updated_evals} updated")
         print(f"   RSE summaries: {updated_rses}")
         print(f"   Criterion scores in DB: {criterion_total}")
-        print(f"{'='*60}")
+        print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":

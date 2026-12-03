@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,17 +53,12 @@ class ProcessRoleService(BaseService):
         records = await self.get_all(params=filters or None, sort_json=sort)
         return [ProcessRoleSchema.model_validate(r) for r in records]
 
-    async def create_process_role(
-        self, role_in: ProcessRoleCreate
-    ) -> MutationResponse[ProcessRoleSchema]:
+    async def create_process_role(self, role_in: ProcessRoleCreate) -> MutationResponse[ProcessRoleSchema]:
         try:
             record = await self.create(role_in)
-            # re-fetch so the selectin `process` relationship (process_name) is loaded
             fresh = await self.repository.get_by_id(record.id)
             schema = ProcessRoleSchema.model_validate(fresh)
-            detail = await self._resolve_domain_success(
-                ProcessRoleCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(ProcessRoleCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(ProcessRoleNameTaken(role_in.name))
@@ -77,14 +71,10 @@ class ProcessRoleService(BaseService):
             await self.update(orm_record, role_update, partial=True)
             fresh = await self.repository.get_by_id(role_id)
             schema = ProcessRoleSchema.model_validate(fresh)
-            detail = await self._resolve_domain_success(
-                ProcessRoleUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(ProcessRoleUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                ProcessRoleNameTaken(role_update.name or "")
-            )
+            raise await self._resolve_domain_error(ProcessRoleNameTaken(role_update.name or ""))
 
     async def delete_process_role(self, role_id: int) -> None:
         record = await self.get_by_id(role_id)

@@ -74,9 +74,7 @@ async def create_user_group_type(
 async def update_user_group_type(
     type_update: UserGroupTypeUpdate,
     record: UserGroupTypeSchema = Depends(user_group_type_by_id),
-    service: Annotated[
-        UserGroupTypeService, Depends(get_user_group_type_service)
-    ] = None,
+    service: Annotated[UserGroupTypeService, Depends(get_user_group_type_service)] = None,
 ):
     return await service.update_user_group_type(record.id, type_update)
 

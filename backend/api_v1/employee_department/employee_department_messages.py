@@ -1,4 +1,3 @@
-
 from backend.api_v1.base.errors import (
     DeleteError,
     DomainError,
@@ -26,29 +25,19 @@ class EmployeeDepartmentDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Assignment '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Assignment '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 
 class EmployeeDepartmentMainAlreadyExistsError(DomainError):
-    """Raised when creating a main department while one already exists."""
-
     message_key = "employeeDepartmentMainAlreadyExists"
 
-    def __init__(
-        self, employee_id: int, existing_main_id: int | None = None
-    ) -> None:
+    def __init__(self, employee_id: int, existing_main_id: int | None = None) -> None:
         self.template_vars = {
             "employeeId": employee_id,
             "existingMainId": existing_main_id or 0,
         }
-        self.fallback = (
-            f"Employee {employee_id} already has a main department. "
-            f"Only one main department allowed."
-        )
+        self.fallback = f"Employee {employee_id} already has a main department. Only one main department allowed."
         super().__init__(self.fallback)
 
 

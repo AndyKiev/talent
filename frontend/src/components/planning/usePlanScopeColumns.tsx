@@ -1,12 +1,11 @@
-// src/components/planning/usePlanScopeColumns.tsx
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
-import { Box, Chip, IconButton, Tooltip } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
+import { Box, Chip, IconButton, Tooltip } from "@mui/material";
+import DeleteIcon from "@mui/icons-material/Delete";
 
-import type { PlanScope } from './planningApi.ts';
-import { PlanValueCell } from './PlanValueCell.tsx';
-import cfl from '../../utils/helpers.ts';
-import type { GetStringFn } from '../../types/getStringFn.ts';
+import type { PlanScope } from "./planningApi.ts";
+import { PlanValueCell } from "./PlanValueCell.tsx";
+import cfl from "../../utils/helpers.ts";
+import type { GetStringFn } from "../../types/getStringFn.ts";
 
 export interface ScopeEditingState {
     rowId: number | null;
@@ -37,8 +36,8 @@ export function usePlanScopeColumns({
 }: Params): GridColDef[] {
     return [
         {
-            field: 'department',
-            headerName: cfl(getString('department')) || 'Department',
+            field: "department",
+            headerName: cfl(getString("department")) || "Department",
             flex: 1,
             minWidth: 180,
             sortable: false,
@@ -46,8 +45,8 @@ export function usePlanScopeColumns({
                 params.row.department?.name ?? `#${params.row.department_id}`,
         },
         {
-            field: 'job_group',
-            headerName: cfl(getString('jobGroup')) || 'Job group',
+            field: "job_group",
+            headerName: cfl(getString("jobGroup")) || "Job group",
             flex: 1,
             minWidth: 160,
             sortable: false,
@@ -55,8 +54,8 @@ export function usePlanScopeColumns({
                 params.row.job_group?.name ?? `#${params.row.job_group_id}`,
         },
         {
-            field: 'talent_status',
-            headerName: cfl(getString('talentStatus')) || 'Talent status',
+            field: "talent_status",
+            headerName: cfl(getString("talentStatus")) || "Talent status",
             width: 140,
             sortable: false,
             renderCell: (params: GridRenderCellParams<PlanScope>) => {
@@ -64,7 +63,7 @@ export function usePlanScopeColumns({
                 if (!ts) {
                     return (
                         <Chip
-                            label={getString('allTalentStatuses') || 'All (combined)'}
+                            label={getString("allTalentStatuses") || "All (combined)"}
                             size="small"
                             variant="outlined"
                         />
@@ -74,51 +73,59 @@ export function usePlanScopeColumns({
             },
         },
         {
-            field: 'value',
-            headerName: cfl(getString('planValue')) || 'Plan value',
+            field: "value",
+            headerName: cfl(getString("planValue")) || "Plan value",
             width: 130,
             sortable: false,
             renderCell: (params: GridRenderCellParams<PlanScope>) => (
                 <PlanValueCell
                     row={params.row}
-                    // editable only when the session is open AND the row is active
                     editable={editable && params.row.is_active}
                     isEditing={editingState.rowId === params.row.id}
                     isPending={updateIsPending}
                     onActivate={onActivate}
                     onCommit={onCommit}
                     onCancel={onCancel}
-                    hint={getString('doubleClickToEdit') || 'Double-click to edit (0–100)'}
+                    hint={getString("doubleClickToEdit") || "Double-click to edit (0-100)"}
                 />
             ),
         },
         {
-            field: 'is_active',
-            headerName: cfl(getString('status')) || 'Status',
+            field: "is_active",
+            headerName: cfl(getString("status")) || "Status",
             width: 110,
             sortable: false,
             renderCell: (params: GridRenderCellParams<PlanScope>) =>
                 params.row.is_active ? (
-                    <Chip label={getString('active') || 'Active'} size="small" color="success" variant="outlined" />
+                    <Chip label={getString("active") || "Active"} size="small" color="success" variant="outlined" />
                 ) : (
-                    <Chip label={getString('inactive') || 'Inactive'} size="small" color="default" variant="outlined" />
+                    <Chip label={getString("inactive") || "Inactive"} size="small" color="default" variant="outlined" />
                 ),
         },
         {
-            field: '_actions',
-            headerName: '',
+            field: "_actions",
+            headerName: "",
             width: 56,
             sortable: false,
             filterable: false,
             disableColumnMenu: true,
             renderCell: (params: GridRenderCellParams<PlanScope>) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
-                    <Tooltip title={editable ? (getString('delete') || 'Delete') : (getString('sessionNotOpen') || 'Open the session to edit')}>
+                <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
+                    <Tooltip
+                        title={
+                            editable
+                                ? getString("delete") || "Delete"
+                                : getString("sessionNotOpen") || "Open the session to edit"
+                        }
+                    >
                         <span>
                             <IconButton
                                 size="small"
                                 color="error"
-                                onClick={(e) => { e.stopPropagation(); onDeleteClick(params.row); }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onDeleteClick(params.row);
+                                }}
                                 disabled={!editable || deleteIsPending}
                             >
                                 <DeleteIcon fontSize="small" />

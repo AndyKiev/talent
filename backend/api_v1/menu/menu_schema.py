@@ -4,8 +4,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class MenuSchema(BaseModel):
-    """Public/nav schema — minimal, returned by /menus and /menus/my."""
-
     model_config = ConfigDict(from_attributes=True)
     id: int
     key: str
@@ -18,12 +16,6 @@ class MenuSchema(BaseModel):
 
 
 class MenuAdminSchema(MenuSchema):
-    """Full schema for the developer menu editor — adds visibility config.
-
-    group_ids is populated from Menu.allowed_group_ids in the service (the
-    property name differs, so it is set explicitly, not via from_attributes).
-    """
-
     visible_to_all_groups: bool = False
     visible_to_regular: bool = False
     group_ids: list[int] = []
@@ -37,7 +29,6 @@ class MenuCreate(BaseModel):
     parent_id: int | None = None
     sort_order: int = 0
     is_active: bool = True
-    # Visibility (see Menu model): all_groups / regular flags + specific groups.
     visible_to_all_groups: bool = False
     visible_to_regular: bool = False
     group_ids: list[int] = []

@@ -29,12 +29,8 @@ router = APIRouter(
 
 @router.get("", response_model=list[StatusSchema])
 async def get_statuses(
-    service: Annotated[
-        EmployeeMissionStatusService, Depends(get_employee_mission_status_service)
-    ],
+    service: Annotated[EmployeeMissionStatusService, Depends(get_employee_mission_status_service)],
 ):
-    """Any authenticated user: the mission list renders these labels, and a
-    plain employee reading their own plan must be able to resolve them."""
     return await service.get_all(sort={"sort_order": "asc"})
 
 
@@ -46,9 +42,7 @@ async def get_statuses(
 )
 async def create_status(
     payload: EmployeeMissionStatusCreate,
-    service: Annotated[
-        EmployeeMissionStatusService, Depends(get_employee_mission_status_service)
-    ],
+    service: Annotated[EmployeeMissionStatusService, Depends(get_employee_mission_status_service)],
 ):
     return await service.create_status(payload)
 
@@ -61,9 +55,7 @@ async def create_status(
 async def update_status(
     status_id: int,
     payload: EmployeeMissionStatusUpdate,
-    service: Annotated[
-        EmployeeMissionStatusService, Depends(get_employee_mission_status_service)
-    ],
+    service: Annotated[EmployeeMissionStatusService, Depends(get_employee_mission_status_service)],
 ):
     return await service.update_status(status_id, payload)
 
@@ -74,11 +66,7 @@ async def update_status(
 )
 async def delete_status(
     status_id: int,
-    service: Annotated[
-        EmployeeMissionStatusService, Depends(get_employee_mission_status_service)
-    ],
+    service: Annotated[EmployeeMissionStatusService, Depends(get_employee_mission_status_service)],
 ):
-    """Deleting a status a mission still points at is refused by the FK
-    (RESTRICT) — the three seeded rows are effectively permanent."""
     record = await service.get_by_id(status_id)
     await service.delete_by_id(status_id, name=record.key)

@@ -1,4 +1,3 @@
-# backend/api_v1/planning/plan_matrix/plan_matrix_views.py
 from typing import Annotated
 
 from fastapi import APIRouter, Depends

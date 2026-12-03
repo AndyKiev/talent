@@ -1,28 +1,16 @@
-import { useState } from 'react';
-import {
-    Box,
-    Button,
-    Divider,
-    Drawer,
-    IconButton,
-    Stack,
-    TextField,
-    Tooltip,
-    Typography,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import DeleteIcon from '@mui/icons-material/Delete';
-import dayjs from 'dayjs';
-import type { Mission, MissionComment } from './missionApi';
-import { formatMissionDate } from './missionHelpers';
-import type { GetStringFn } from '../../types/getStringFn';
-import { useAuthStore } from '../../store/authStore';
+import { useState } from "react";
+import { Box, Button, Divider, Drawer, IconButton, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import dayjs from "dayjs";
+import type { Mission, MissionComment } from "./missionApi";
+import { formatMissionDate } from "./missionHelpers";
+import type { GetStringFn } from "../../types/getStringFn";
+import { useAuthStore } from "../../store/authStore";
 
 interface Props {
     open: boolean;
     mission: Mission | null;
-    /** The employee themselves (or admin/dev) — missions are read-only to them,
-     *  but commenting is their write surface. */
     canAuthor: boolean;
     getString: GetStringFn;
     onClose: () => void;
@@ -30,17 +18,8 @@ interface Props {
     onDelete: (commentId: number) => void;
 }
 
-/** Comments on one mission, newest first (the server orders them). */
-export function MissionCommentsDrawer({
-    open,
-    mission,
-    canAuthor,
-    getString,
-    onClose,
-    onAdd,
-    onDelete,
-}: Props) {
-    const [text, setText] = useState('');
+export function MissionCommentsDrawer({ open, mission, canAuthor, getString, onClose, onAdd, onDelete }: Props) {
+    const [text, setText] = useState("");
     const currentUserId = useAuthStore((s) => s.user?.id);
 
     const comments: MissionComment[] = mission?.comments ?? [];
@@ -49,15 +28,15 @@ export function MissionCommentsDrawer({
         const value = text.trim();
         if (!value) return;
         onAdd(value);
-        setText('');
+        setText("");
     };
 
     return (
         <Drawer anchor="right" open={open} onClose={onClose}>
-            <Box sx={{ width: { xs: '100vw', sm: 420 }, p: 2 }}>
+            <Box sx={{ width: { xs: "100vw", sm: 420 }, p: 2 }}>
                 <Stack direction="row" alignItems="center" justifyContent="space-between">
                     <Typography variant="subtitle1" fontWeight={600}>
-                        {getString('missionComments')}
+                        {getString("missionComments")}
                     </Typography>
                     <IconButton size="small" onClick={onClose}>
                         <CloseIcon fontSize="small" />
@@ -74,7 +53,7 @@ export function MissionCommentsDrawer({
 
                 {comments.length === 0 ? (
                     <Typography variant="body2" color="text.secondary">
-                        {getString('noMissionComments')}
+                        {getString("noMissionComments")}
                     </Typography>
                 ) : (
                     <Stack spacing={1.5}>
@@ -83,20 +62,18 @@ export function MissionCommentsDrawer({
                                 <Stack direction="row" alignItems="flex-start" spacing={1}>
                                     <Box sx={{ flex: 1 }}>
                                         <Typography variant="caption" color="text.secondary">
-                                            {c.author_name ?? ''} ·{' '}
-                                            {formatMissionDate(dayjs(c.created_at).format('YYYY-MM-DD'))}
+                                            {c.author_name ?? ""} -{" "}
+                                            {formatMissionDate(dayjs(c.created_at).format("YYYY-MM-DD"))}
                                         </Typography>
                                         <Typography
                                             variant="body2"
-                                            sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+                                            sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}
                                         >
                                             {c.text}
                                         </Typography>
                                     </Box>
-                                    {/* Deleting is the author's own right (admins pass the
-                                        same check server-side). */}
                                     {c.author_employee_id === currentUserId && (
-                                        <Tooltip title={getString('delete')}>
+                                        <Tooltip title={getString("delete")}>
                                             <IconButton size="small" onClick={() => onDelete(c.id)}>
                                                 <DeleteIcon fontSize="small" />
                                             </IconButton>
@@ -113,7 +90,7 @@ export function MissionCommentsDrawer({
                         <TextField
                             value={text}
                             onChange={(e) => setText(e.target.value)}
-                            placeholder={getString('missionCommentPlaceholder')}
+                            placeholder={getString("missionCommentPlaceholder")}
                             multiline
                             minRows={3}
                             fullWidth
@@ -123,9 +100,9 @@ export function MissionCommentsDrawer({
                             size="small"
                             onClick={submit}
                             disabled={!text.trim()}
-                            sx={{ textTransform: 'none', mt: 1 }}
+                            sx={{ textTransform: "none", mt: 1 }}
                         >
-                            {getString('addMissionComment')}
+                            {getString("addMissionComment")}
                         </Button>
                     </Box>
                 )}

@@ -17,7 +17,7 @@ class DepartmentTypeJobLinkNotFound(NotFoundError):
 
     def __init__(self, link_id: int) -> None:
         self.template_vars = {"linkId": link_id}
-        self.fallback = f"Department type–job link with ID {link_id} not found"
+        self.fallback = f"Department type-job link with ID {link_id} not found"
         super().__init__("DepartmentTypeJobLink", "id", link_id)
 
 
@@ -26,10 +26,7 @@ class DepartmentTypeJobLinkAlreadyExists(AlreadyExistsError):
 
     def __init__(self, department_type_id: int, job_id: int) -> None:
         self.template_vars = {"departmentTypeId": department_type_id, "jobId": job_id}
-        self.fallback = (
-            f"Link between department type ID {department_type_id} "
-            f"and job ID {job_id} already exists"
-        )
+        self.fallback = f"Link between department type ID {department_type_id} and job ID {job_id} already exists"
         DomainError.__init__(self, self.fallback)
 
 
@@ -39,8 +36,7 @@ class DepartmentTypeJobLinkDeleteError(DeleteError):
     def __init__(self, link_id: int) -> None:
         self.template_vars = {"linkId": link_id}
         self.fallback = (
-            f"Department type–job link ID {link_id} cannot be deleted "
-            f"because it is referenced by other records"
+            f"Department type-job link ID {link_id} cannot be deleted because it is referenced by other records"
         )
         DomainError.__init__(self, self.fallback)
 
@@ -51,8 +47,7 @@ class DepartmentTypeJobLinkNotFoundByCompositeKey(NotFoundError):
     def __init__(self, department_type_id: int, job_id: int) -> None:
         self.template_vars = {"departmentTypeId": department_type_id, "jobId": job_id}
         self.fallback = (
-            f"Department type–job link for "
-            f"department type ID {department_type_id} and job ID {job_id} not found"
+            f"Department type-job link for department type ID {department_type_id} and job ID {job_id} not found"
         )
         DomainError.__init__(self, self.fallback)
 
@@ -62,7 +57,7 @@ class DepartmentTypeJobLinkDeleteSuccess(DeleteSuccess):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = f"Department type–job link '{name}' successfully deleted"
+        self.fallback = f"Department type-job link '{name}' successfully deleted"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -71,7 +66,7 @@ class DepartmentTypeJobLinkCreateSuccess(CreateSuccess):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = f"Department type–job link '{name}' successfully created"
+        self.fallback = f"Department type-job link '{name}' successfully created"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -80,7 +75,7 @@ class DepartmentTypeJobLinkUpdateSuccess(UpdateSuccess):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = f"Department type–job link '{name}' successfully updated"
+        self.fallback = f"Department type-job link '{name}' successfully updated"
         DomainSuccess.__init__(self, self.fallback)
 
 

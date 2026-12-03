@@ -1,26 +1,15 @@
-import { useState } from 'react';
-import {
-    Box,
-    Button,
-    Chip,
-    IconButton,
-    LinearProgress,
-    Stack,
-    TextField,
-    Tooltip,
-    Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
-import EditIcon from '@mui/icons-material/Edit';
-import DoneIcon from '@mui/icons-material/Done';
-import PercentIcon from '@mui/icons-material/Percent';
-import type { MissionKpi } from './missionApi';
-import type { GetStringFn } from '../../types/getStringFn';
+import { useState } from "react";
+import { Box, Button, Chip, IconButton, LinearProgress, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
+import EditIcon from "@mui/icons-material/Edit";
+import DoneIcon from "@mui/icons-material/Done";
+import PercentIcon from "@mui/icons-material/Percent";
+import type { MissionKpi } from "./missionApi";
+import type { GetStringFn } from "../../types/getStringFn";
 
 interface Props {
     kpis: MissionKpi[];
-    /** Oversight manager (or admin): may add/edit/remove KPIs and set percent. */
     canManage: boolean;
     kpiMaxLength: number;
     getString: GetStringFn;
@@ -31,13 +20,6 @@ interface Props {
     onSetPercent: (kpi: MissionKpi) => void;
 }
 
-/**
- * The KPI rows under one mission, each with its fulfilment bar.
- *
- * The remove button is disabled on the last remaining KPI — the backend refuses
- * it anyway (a mission must keep at least one), so disabling it here turns a
- * would-be error into an obvious affordance.
- */
 export function MissionKpiList({
     kpis,
     canManage,
@@ -50,9 +32,9 @@ export function MissionKpiList({
     onSetPercent,
 }: Props) {
     const [editingId, setEditingId] = useState<number | null>(null);
-    const [draft, setDraft] = useState('');
+    const [draft, setDraft] = useState("");
     const [adding, setAdding] = useState(false);
-    const [newText, setNewText] = useState('');
+    const [newText, setNewText] = useState("");
 
     const startEdit = (kpi: MissionKpi) => {
         setEditingId(kpi.id);
@@ -66,14 +48,14 @@ export function MissionKpiList({
     const commitAdd = () => {
         const text = newText.trim();
         if (text) onAdd(text);
-        setNewText('');
+        setNewText("");
         setAdding(false);
     };
 
     return (
         <Box sx={{ opacity: dimmed ? 0.75 : 1 }}>
             <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                {getString('kpis')}
+                {getString("kpis")}
             </Typography>
 
             <Stack spacing={1} sx={{ mt: 0.5 }}>
@@ -90,7 +72,7 @@ export function MissionKpiList({
                                         fullWidth
                                         autoFocus
                                     />
-                                    <Tooltip title={getString('doneEditing')}>
+                                    <Tooltip title={getString("doneEditing")}>
                                         <IconButton size="small" onClick={() => commitEdit(kpi.id)}>
                                             <DoneIcon fontSize="small" />
                                         </IconButton>
@@ -98,28 +80,28 @@ export function MissionKpiList({
                                 </>
                             ) : (
                                 <>
-                                    <Typography variant="body2" sx={{ flex: 1, wordBreak: 'break-word' }}>
+                                    <Typography variant="body2" sx={{ flex: 1, wordBreak: "break-word" }}>
                                         {kpi.text}
                                     </Typography>
                                     <Chip
                                         size="small"
                                         label={`${kpi.percent}%`}
                                         variant="outlined"
-                                        color={kpi.percent >= 100 ? 'success' : 'default'}
+                                        color={kpi.percent >= 100 ? "success" : "default"}
                                     />
                                     {canManage && (
                                         <>
-                                            <Tooltip title={getString('setKpiPercent')}>
+                                            <Tooltip title={getString("setKpiPercent")}>
                                                 <IconButton size="small" onClick={() => onSetPercent(kpi)}>
                                                     <PercentIcon fontSize="small" />
                                                 </IconButton>
                                             </Tooltip>
-                                            <Tooltip title={getString('editKpi')}>
+                                            <Tooltip title={getString("editKpi")}>
                                                 <IconButton size="small" onClick={() => startEdit(kpi)}>
                                                     <EditIcon fontSize="small" />
                                                 </IconButton>
                                             </Tooltip>
-                                            <Tooltip title={getString('deleteKpi')}>
+                                            <Tooltip title={getString("deleteKpi")}>
                                                 <span>
                                                     <IconButton
                                                         size="small"
@@ -144,19 +126,19 @@ export function MissionKpiList({
                 ))}
             </Stack>
 
-            {canManage && (
-                adding ? (
+            {canManage &&
+                (adding ? (
                     <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                         <TextField
                             size="small"
                             value={newText}
                             onChange={(e) => setNewText(e.target.value)}
-                            placeholder={getString('missionKpiPlaceholder')}
+                            placeholder={getString("missionKpiPlaceholder")}
                             inputProps={{ maxLength: kpiMaxLength }}
                             fullWidth
                             autoFocus
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
+                                if (e.key === "Enter") {
                                     e.preventDefault();
                                     commitAdd();
                                 }
@@ -166,9 +148,9 @@ export function MissionKpiList({
                             size="small"
                             onClick={commitAdd}
                             disabled={!newText.trim()}
-                            sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
+                            sx={{ textTransform: "none", whiteSpace: "nowrap" }}
                         >
-                            {getString('save')}
+                            {getString("save")}
                         </Button>
                     </Stack>
                 ) : (
@@ -176,12 +158,11 @@ export function MissionKpiList({
                         size="small"
                         startIcon={<AddIcon />}
                         onClick={() => setAdding(true)}
-                        sx={{ textTransform: 'none', mt: 0.5 }}
+                        sx={{ textTransform: "none", mt: 0.5 }}
                     >
-                        {getString('addKpi')}
+                        {getString("addKpi")}
                     </Button>
-                )
-            )}
+                ))}
         </Box>
     );
 }

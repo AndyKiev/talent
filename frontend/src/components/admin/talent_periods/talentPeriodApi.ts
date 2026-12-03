@@ -1,8 +1,7 @@
-// src/components/admin/talent-periods/talentPeriodApi.ts
-import { BASE_URL } from "../../../utils/eNums.ts"
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/admin/talent_periods`;
 
@@ -11,7 +10,7 @@ export interface TalentPeriod {
     name: string;
     description: string | null;
     is_active: boolean;
-    qty_months: number;  // Added
+    qty_months: number; // Added
     created_at: string;
 }
 
@@ -19,14 +18,14 @@ export interface TalentPeriodCreate {
     name: string;
     description?: string | null;
     is_active: boolean;
-    qty_months: number;  // Added
+    qty_months: number; // Added
 }
 
 export interface TalentPeriodUpdate {
     name?: string;
     description?: string | null;
     is_active?: boolean;
-    qty_months?: number;  // Added
+    qty_months?: number; // Added
 }
 
 const crud = createCrudApi<TalentPeriod, TalentPeriodCreate, TalentPeriodUpdate>(BASE);

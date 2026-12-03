@@ -16,7 +16,6 @@ def test_crud_lifecycle(api: httpx.Client):
     run_crud_lifecycle(
         api,
         path=PATH,
-        # Review levels use name_key, not name.
         name_field="name_key",
         create_body={
             "name_key": unique_name("rlvl", 128),

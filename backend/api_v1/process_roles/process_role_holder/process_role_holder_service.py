@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,35 +51,22 @@ class ProcessRoleHolderService(BaseService):
         records = await self.get_all(params=filters or None, sort_json=sort)
         return [ProcessRoleHolderSchema.model_validate(r) for r in records]
 
-    async def create_holder(
-        self, holder_in: ProcessRoleHolderCreate
-    ) -> MutationResponse[ProcessRoleHolderSchema]:
+    async def create_holder(self, holder_in: ProcessRoleHolderCreate) -> MutationResponse[ProcessRoleHolderSchema]:
         data = holder_in.model_dump()
         data["assigned_by"] = self.user.id if self.user else None
         try:
             record = await self.create_from_dict(data)
-            # re-fetch so selectin relationships (holder/assigner/role names) are loaded
             fresh = await self.repository.get_by_id(record.id)
             schema = ProcessRoleHolderSchema.model_validate(fresh)
-            label = (
-                schema.holder_name
-                or schema.holder_code
-                or str(schema.holder_employee_id)
-            )
-            detail = await self._resolve_domain_success(
-                ProcessRoleHolderCreateSuccess(label)
-            )
+            label = schema.holder_name or schema.holder_code or str(schema.holder_employee_id)
+            detail = await self._resolve_domain_success(ProcessRoleHolderCreateSuccess(label))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                ProcessRoleHolderExists(str(holder_in.holder_employee_id))
-            )
+            raise await self._resolve_domain_error(ProcessRoleHolderExists(str(holder_in.holder_employee_id)))
 
     async def delete_holder(self, holder_id: int) -> None:
         record = await self.get_by_id(holder_id)
-        label = (
-            record.holder_name or record.holder_code or str(record.holder_employee_id)
-        )
+        label = record.holder_name or record.holder_code or str(record.holder_employee_id)
         await self.delete_by_id(
             holder_id,
             name=label,

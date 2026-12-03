@@ -12,10 +12,6 @@ class EmployeeFactNotFound(NotFoundError):
 
 
 class EmployeeFactEmployeeMismatch(DomainError):
-    """The target competence belongs to a different employee's review. Moving a
-    fact between people is never a legitimate operation — it would silently
-    re-attribute authored content."""
-
     message_key = "employeeFactEmployeeMismatch"
 
     def __init__(self) -> None:
@@ -25,9 +21,6 @@ class EmployeeFactEmployeeMismatch(DomainError):
 
 
 class EmployeeFactNotEditable(DomainError):
-    """Same rule the evaluation write path uses: a reviewed/closed record, or one
-    in a closed session, is frozen. To the user it is one editable surface."""
-
     message_key = "evaluationNotEditable"
 
     def __init__(self) -> None:

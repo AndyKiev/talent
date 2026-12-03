@@ -13,10 +13,6 @@ class PlanScopeRepository(BaseRepository):
     model = PlanScope
 
     async def get_by_session(self, plan_session_id: int) -> list[PlanScope]:
-        """Scopes of a session, ordered by department category, then region
-        sort_order (nulls last), then department name, then job group and
-        talent status. The user can re-sort in the grid; this is the default.
-        """
         stmt = (
             select(self.model)
             .join(Department, Department.id == self.model.department_id)
@@ -38,11 +34,6 @@ class PlanScopeRepository(BaseRepository):
         return list(result.all())
 
     async def get_region_map(self, department_ids: set[int]) -> dict[int, Region]:
-        """department_id -> Region (only for departments that have a link).
-
-        Region↔department is one-to-one, so each department maps to at most
-        one region.
-        """
         if not department_ids:
             return {}
         stmt = (

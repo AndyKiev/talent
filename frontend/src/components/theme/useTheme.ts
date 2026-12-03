@@ -3,15 +3,11 @@ import type { ThemeKey } from "./themes";
 import type { Theme as AppTheme } from "./themes";
 
 export interface ThemeContextValue {
-    /** raw design tokens — same shape as before */
     t: AppTheme;
-    /** currently picked theme key (light | dark | sand | ...) */
     themeKey: ThemeKey;
     setThemeKey: (key: ThemeKey) => void;
     availableThemes: ThemeKey[];
-    /** legacy API — still light | dark, derived from the picked theme */
     mode: "light" | "dark";
-    /** legacy toggle: flips between light and dark only */
     toggle: () => void;
 }
 

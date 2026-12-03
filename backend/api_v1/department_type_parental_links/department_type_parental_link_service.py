@@ -37,30 +37,20 @@ class DepartmentTypeParentalLinkService(BaseService):
     async def get_by_id(self, id: int) -> DepartmentTypeParentalLinkSchema:
         result = await self.repository.get_by_id(id)
         if not result:
-            raise await self._resolve_domain_error(
-                DepartmentTypeParentalLinkNotFound(id)
-            )
+            raise await self._resolve_domain_error(DepartmentTypeParentalLinkNotFound(id))
         return result
 
     async def get_child_map(self) -> dict[int, list[int]]:
-        """{parent_type_id: [child_type_id, ...]} from ACTIVE links — lets the
-        frontend department tree resolve allowed types for every node with ONE
-        request instead of one per parent type."""
         return await self.repository.get_active_child_map()
 
     async def _ensure_no_cycle(self, child_id: int, parent_id: int) -> None:
-        """Reject a link that would make the type graph cyclic: parent ==
-        child, or the child already reaches the parent downward. Walks ALL
-        links (inactive ones can be re-activated later)."""
         child_map = await self.repository.get_child_map()
         seen: set[int] = set()
         stack = [child_id]
         while stack:
             node = stack.pop()
             if node == parent_id:
-                raise await self._resolve_domain_error(
-                    DepartmentTypeParentalLinkCycleError(child_id, parent_id)
-                )
+                raise await self._resolve_domain_error(DepartmentTypeParentalLinkCycleError(child_id, parent_id))
             if node in seen:
                 continue
             seen.add(node)
@@ -88,38 +78,29 @@ class DepartmentTypeParentalLinkService(BaseService):
     ) -> MutationResponse[DepartmentTypeParentalLinkSchema]:
         await self._ensure_no_cycle(link_in.child_id, link_in.parent_id)
         try:
-            # Call base service create method
             record = await self.create(link_in)
             schema = DepartmentTypeParentalLinkSchema.model_validate(record)
             link_name = f"{schema.child_id}-{schema.parent_id}"
-            detail = await self._resolve_domain_success(
-                DepartmentTypeParentalLinkCreateSuccess(link_name)
-            )
+            detail = await self._resolve_domain_success(DepartmentTypeParentalLinkCreateSuccess(link_name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(
-                DepartmentTypeParentalLinkAlreadyExists(
-                    link_in.child_id, link_in.parent_id
-                )
+                DepartmentTypeParentalLinkAlreadyExists(link_in.child_id, link_in.parent_id)
             )
 
     async def update_link(
         self, link_id: int, link_update: DepartmentTypeParentalLinkUpdate
     ) -> MutationResponse[DepartmentTypeParentalLinkSchema]:
-        # Get existing record first (for name formatting and conflict check)
         record = await self.get_by_id(link_id)
         new_child = link_update.child_id or record.child_id
         new_parent = link_update.parent_id or record.parent_id
         if (new_child, new_parent) != (record.child_id, record.parent_id):
             await self._ensure_no_cycle(new_child, new_parent)
         try:
-            # Call base service update method
             updated = await self.update(record, link_update, partial=True)
             schema = DepartmentTypeParentalLinkSchema.model_validate(updated)
             link_name = f"{schema.child_id}-{schema.parent_id}"
-            detail = await self._resolve_domain_success(
-                DepartmentTypeParentalLinkUpdateSuccess(link_name)
-            )
+            detail = await self._resolve_domain_success(DepartmentTypeParentalLinkUpdateSuccess(link_name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(
@@ -131,12 +112,10 @@ class DepartmentTypeParentalLinkService(BaseService):
 
     async def delete_link(self, link_id: int) -> None:
         record = await self.get_by_id(link_id)
-        link_name = (
-            f"{record.child_id}-{record.parent_id}"  # Format name BEFORE deletion
-        )
+        link_name = f"{record.child_id}-{record.parent_id}"
         await self.delete_by_id(
             link_id,
-            name=link_name,  # Pass formatted name
+            name=link_name,
             delete_error_exc=DepartmentTypeParentalLinkDeleteError,
             delete_success_exc=DepartmentTypeParentalLinkDeleteSuccess,
         )

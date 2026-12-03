@@ -30,7 +30,6 @@ class DepartmentJobTargetRepository(BaseRepository):
     async def get_by_dept_link_date(
         self, department_id: int, link_id: int, effective_date: date
     ) -> DepartmentJobTarget | None:
-        """Fetch a row by its unique (department, link, effective_date) triple."""
         return (
             await self.session.execute(
                 select(DepartmentJobTarget).where(
@@ -41,17 +40,10 @@ class DepartmentJobTargetRepository(BaseRepository):
             )
         ).scalar_one_or_none()
 
-    async def get_targets(
-        self, department_id: int, link_id: int | None = None
-    ) -> list[DepartmentJobTarget]:
-        """Target history for a department (optionally one link), newest first."""
-        stmt = select(DepartmentJobTarget).where(
-            DepartmentJobTarget.department_id == department_id
-        )
+    async def get_targets(self, department_id: int, link_id: int | None = None) -> list[DepartmentJobTarget]:
+        stmt = select(DepartmentJobTarget).where(DepartmentJobTarget.department_id == department_id)
         if link_id is not None:
-            stmt = stmt.where(
-                DepartmentJobTarget.department_type_job_link_id == link_id
-            )
+            stmt = stmt.where(DepartmentJobTarget.department_type_job_link_id == link_id)
         stmt = stmt.order_by(
             DepartmentJobTarget.effective_date.desc(),
             DepartmentJobTarget.id.desc(),
@@ -68,11 +60,6 @@ class DepartmentJobTargetRepository(BaseRepository):
         ).scalar_one()
 
     async def get_plan_as_of(self, department_id: int, on_date: date) -> dict[int, int]:
-        """
-        Plan qty per link as of ``on_date``: for every link with at least one
-        row dated <= on_date, the qty of the LATEST such row. One DISTINCT ON
-        query (Postgres).
-        """
         stmt = (
             select(
                 DepartmentJobTarget.department_type_job_link_id,
@@ -92,11 +79,7 @@ class DepartmentJobTargetRepository(BaseRepository):
         rows = (await self.session.execute(stmt)).all()
         return {link_id: qty for link_id, qty in rows}
 
-    async def get_plan_as_of_multi(
-        self, department_ids: set[int], on_date: date
-    ) -> dict[tuple[int, int], int]:
-        """Plan qty per (department, link) as of ``on_date`` for a whole
-        subtree in one DISTINCT ON query (latest row per pair wins)."""
+    async def get_plan_as_of_multi(self, department_ids: set[int], on_date: date) -> dict[tuple[int, int], int]:
         if not department_ids:
             return {}
         stmt = (
@@ -124,16 +107,9 @@ class DepartmentJobTargetRepository(BaseRepository):
         return {(dept_id, link_id): qty for dept_id, link_id, qty in rows}
 
     async def get_candidate_employee_ids(self, department_ids: set[int]) -> set[int]:
-        """
-        Employees whose as-of state COULD place them in one of these departments:
-        currently linked to one, or having any event change into/out of one.
-        Keeps the fact replay bounded instead of replaying every employee.
-        """
         if not department_ids:
             return set()
-        current = select(EmployeeDepartment.employee_id).where(
-            EmployeeDepartment.department_id.in_(department_ids)
-        )
+        current = select(EmployeeDepartment.employee_id).where(EmployeeDepartment.department_id.in_(department_ids))
         via_events = (
             select(EmployeeEvent.employee_id)
             .join(
@@ -155,13 +131,6 @@ class DepartmentJobTargetRepository(BaseRepository):
         humans_only: bool,
         human_origin_id: int,
     ) -> list[tuple]:
-        """
-        Flattened (employee_id, effective_date, event_id, event_status_name,
-        direction_code, new_job_id, new_status_id, new_department_id) rows for
-        the replay: applied + ready events due by ``on_date``, in replay order.
-        The event status lets the caller flag placements that still rest on a
-        not-yet-applied (ready) event.
-        """
         if not employee_ids:
             return []
         stmt = (
@@ -185,8 +154,7 @@ class DepartmentJobTargetRepository(BaseRepository):
             )
             .join(
                 EmployeeEventDirectionType,
-                EmployeeEventDirectionType.id
-                == EmployeeEventChange.direction_type_id,
+                EmployeeEventDirectionType.id == EmployeeEventChange.direction_type_id,
             )
             .join(Employee, Employee.id == EmployeeEvent.employee_id)
             .where(

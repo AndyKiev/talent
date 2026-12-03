@@ -1,19 +1,3 @@
-"""
-Seeder: populate proposed levels with answer facts for every employee in the
-last review session (except UKR7101004).
-
-For each employee it:
-  1. Picks a random active ReviewLevel
-  2. Creates a ReviewSessionEmployeeLevel (status='proposed')
-  3. For each requirement of that level, creates a
-     ReviewSessionEmployeeLevelAnswer with numbered facts in Ukrainian
-
-Idempotent: skips employees that already have a proposed level.
-
-Run:
-    cd backend && poetry run python seeds/seed_proposed_levels.py
-"""
-
 import asyncio
 import random
 import sys
@@ -43,7 +27,6 @@ from backend.api_v1.review_session_employee_level_answer.review_session_employee
 )
 from backend.database.db_helper import db_helper
 
-# ── Level-requirement facts bank (Ukrainian) ────────────────────────────────
 
 _LEVEL_FACTS: list[str] = [
     "Маю практичний досвід виконання подібних завдань протягом останніх 2 років.",
@@ -76,38 +59,25 @@ def _pick(items: list, count: int = 3) -> list:
 
 
 def _build_level_facts(req: ReviewLevelRequirement) -> str:
-    """Numbered facts in Ukrainian for one level requirement."""
     chosen = _pick(_LEVEL_FACTS, random.randint(2, 3))
     return "\n".join(f"{i}. {line}" for i, line in enumerate(chosen, 1))
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Main
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def seed_proposed_levels():
     async with db_helper.session_factory() as session:
-        # ── 1. Last review session ──────────────────────────────────────────
-        result = await session.execute(
-            select(ReviewSession).order_by(desc(ReviewSession.id)).limit(1)
-        )
+        result = await session.execute(select(ReviewSession).order_by(desc(ReviewSession.id)).limit(1))
         session_obj = result.scalar_one_or_none()
         if not session_obj:
-            print("[ERR] No review session found — seed aborted.")
+            print("[ERR] No review session found - seed aborted.")
             return
         print(f"Session: {session_obj.name} (id={session_obj.id})")
 
-        # ── 2. Excluded employee ────────────────────────────────────────────
-        result = await session.execute(
-            select(Employee).where(Employee.code == "UKR7101004")
-        )
+        result = await session.execute(select(Employee).where(Employee.code == "UKR7101004"))
         excluded_emp = result.scalar_one_or_none()
         excluded_id = excluded_emp.id if excluded_emp else None
         if excluded_emp:
             print(f"[SKIP] Excluding: {excluded_emp.name} ({excluded_emp.code})")
 
-        # ── 3. RSE list ─────────────────────────────────────────────────────
         result = await session.execute(
             select(ReviewSessionEmployee)
             .where(ReviewSessionEmployee.session_id == session_obj.id)
@@ -123,15 +93,12 @@ async def seed_proposed_levels():
             print("[WARN] No employees to seed.")
             return
 
-        # ── 4. Active review levels + requirements ──────────────────────────
         result = await session.execute(
-            select(ReviewLevel)
-            .where(ReviewLevel.is_active == True)
-            .order_by(ReviewLevel.sort_order)
+            select(ReviewLevel).where(ReviewLevel.is_active == True).order_by(ReviewLevel.sort_order)
         )
         levels: list[ReviewLevel] = list(result.scalars().all())
         if not levels:
-            print("[ERR] No active review levels found — seed aborted.")
+            print("[ERR] No active review levels found - seed aborted.")
             return
         print(f"{len(levels)} active review levels.")
 
@@ -150,7 +117,6 @@ async def seed_proposed_levels():
         total_req = sum(len(v) for v in level_requirements.values())
         print(f"{total_req} requirements across {len(level_requirements)} levels.")
 
-        # ── 5. Per-employee loop ────────────────────────────────────────────
         created = 0
         skipped = 0
 
@@ -158,7 +124,6 @@ async def seed_proposed_levels():
             emp = rse.employee
             emp_label = f"{emp.name} ({emp.code})" if emp else f"RSE#{rse.id}"
 
-            # Check if proposed level already exists
             result = await session.execute(
                 select(ReviewSessionEmployeeLevel)
                 .where(ReviewSessionEmployeeLevel.review_session_employee_id == rse.id)
@@ -167,12 +132,10 @@ async def seed_proposed_levels():
             existing_level = result.scalar_one_or_none()
 
             if existing_level is not None and existing_level.answers:
-                # Already has answers — fully seeded
                 skipped += 1
                 continue
 
             if existing_level is not None and not existing_level.answers:
-                # Proposed level exists but no answers — fill them
                 level_id = existing_level.level_id
                 reqs = level_requirements.get(level_id, [])
                 if not reqs:
@@ -191,7 +154,6 @@ async def seed_proposed_levels():
                 print(f"{emp_label}: filled {len(reqs)} answers (level_id={level_id})")
                 continue
 
-            # No proposed level at all — create one
             eligible = [lv for lv in levels if level_requirements.get(lv.id)]
             if not eligible:
                 print(f"[WARN] {emp_label}: no levels with requirements available.")
@@ -222,9 +184,9 @@ async def seed_proposed_levels():
 
         await session.commit()
 
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"[DONE] Done! {created} proposed levels seeded (created or answers filled), {skipped} already complete.")
-        print(f"{'='*60}")
+        print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":

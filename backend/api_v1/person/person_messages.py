@@ -44,9 +44,7 @@ class PersonHasEmployees(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Person '{name}' cannot be deleted because employees reference it"
-        )
+        self.fallback = f"Person '{name}' cannot be deleted because employees reference it"
         DomainError.__init__(self, self.fallback)
 
 

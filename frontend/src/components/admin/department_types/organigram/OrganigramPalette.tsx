@@ -1,19 +1,4 @@
-// src/components/admin/department_types/organigram/OrganigramPalette.tsx
-//
-// The organigram's side PANEL of chips — one generic component for both the
-// department types and the jobs:
-//   - colour: an item already in some link is "used" (tinted in the panel's
-//     accent); an item in no link at all is dashed and muted — a 3-way toggle
-//     lists all / used / unused;
-//   - the number on a chip = how many cards of the CURRENT drawn tree carry
-//     the item (a type drawn under several parents; a job linked to several
-//     types);
-//   - click = find next such card (scrolled to + outlined, like Ctrl+F →
-//     next), Shift+click = previous; the chip then shows k/N;
-//   - when `draggable`, a chip is a drag source — dropping it on a card links.
-// A text filter and a sort (name / usage) sit on top. Collapsed by default,
-// always open while draggable.
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import {
     Box,
     Button,
@@ -27,20 +12,15 @@ import {
     Tooltip,
     Typography,
     alpha,
-} from '@mui/material';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import SearchIcon from '@mui/icons-material/Search';
-import AllInclusiveIcon from '@mui/icons-material/AllInclusive';
-import LinkIcon from '@mui/icons-material/Link';
-import LinkOffIcon from '@mui/icons-material/LinkOff';
-import {
-    TypePaletteSort,
-    TypePaletteUsage,
-    typePaletteSortLabel,
-    typePaletteUsageLabel,
-} from './typePaletteOptions';
-import type { GetStringFn } from '../../../../types/getStringFn';
+} from "@mui/material";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import SearchIcon from "@mui/icons-material/Search";
+import AllInclusiveIcon from "@mui/icons-material/AllInclusive";
+import LinkIcon from "@mui/icons-material/Link";
+import LinkOffIcon from "@mui/icons-material/LinkOff";
+import { TypePaletteSort, TypePaletteUsage, typePaletteSortLabel, typePaletteUsageLabel } from "./typePaletteOptions";
+import type { GetStringFn } from "../../../../types/getStringFn";
 
 const USAGE_ICONS = [
     { value: TypePaletteUsage.ALL, Icon: AllInclusiveIcon },
@@ -52,7 +32,6 @@ export interface PaletteItem {
     id: number;
     name: string;
     isActive: boolean;
-    /** In at least one link. */
     used: boolean;
 }
 
@@ -63,15 +42,12 @@ export interface FindState {
 
 interface Props {
     items: PaletteItem[];
-    /** item id -> keys of the drawn cards carrying it, in tree order. */
     occurrences: Map<number, string[]>;
     usage: TypePaletteUsage;
     onUsageChange: (usage: TypePaletteUsage) => void;
     sort: TypePaletteSort;
     onSortChange: (sort: TypePaletteSort) => void;
-    /** Panel accent: types blue (info), jobs green (success). */
-    accent: 'info' | 'success';
-    /** Already-resolved texts. */
+    accent: "info" | "success";
     title: string;
     filterPlaceholder: string;
     emptyText: string;
@@ -108,7 +84,7 @@ export function OrganigramPalette({
     getString,
 }: Props) {
     const [open, setOpen] = useState(false);
-    const [filter, setFilter] = useState('');
+    const [filter, setFilter] = useState("");
 
     const shown = useMemo(() => {
         const q = filter.trim().toLowerCase();
@@ -136,31 +112,31 @@ export function OrganigramPalette({
                 disabled={draggable}
                 onClick={() => setOpen((o) => !o)}
                 endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                sx={{ textTransform: 'none' }}
+                sx={{ textTransform: "none" }}
             >
                 {title}
             </Button>
             {expanded && (
                 <Box
                     sx={{
-                        border: '1px solid',
-                        borderColor: draggable ? `${accent}.main` : 'divider',
+                        border: "1px solid",
+                        borderColor: draggable ? `${accent}.main` : "divider",
                         borderRadius: 1,
                         p: 1,
                         mt: 0.5,
                     }}
                 >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 1 }}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", mb: 1 }}>
                         <TextField
                             size="small"
                             value={filter}
                             onChange={(e) => setFilter(e.target.value)}
                             placeholder={filterPlaceholder}
-                            sx={{ minWidth: 260, flex: '0 1 360px' }}
+                            sx={{ minWidth: 260, flex: "0 1 360px" }}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <SearchIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                        <SearchIcon sx={{ fontSize: 18, color: "text.secondary" }} />
                                     </InputAdornment>
                                 ),
                             }}
@@ -180,8 +156,8 @@ export function OrganigramPalette({
                                 </ToggleButton>
                             ))}
                         </ToggleButtonGroup>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography variant="body2">{getString('deptTypeOrgSort')}</Typography>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                            <Typography variant="body2">{getString("deptTypeOrgSort")}</Typography>
                             <Select
                                 variant="outlined"
                                 size="small"
@@ -199,7 +175,7 @@ export function OrganigramPalette({
                             {hint}
                         </Typography>
                     </Box>
-                    <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', maxHeight: 180, overflowY: 'auto' }}>
+                    <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", maxHeight: 180, overflowY: "auto" }}>
                         {shown.length === 0 && (
                             <Typography variant="body2" color="text.secondary">
                                 {emptyText}
@@ -212,14 +188,14 @@ export function OrganigramPalette({
                                 <Tooltip key={t.id} title={t.used ? usedHint(n) : unusedHint}>
                                     <Chip
                                         size="small"
-                                        variant={active ? 'filled' : 'outlined'}
-                                        color={active ? 'warning' : t.used ? accent : 'default'}
+                                        variant={active ? "filled" : "outlined"}
+                                        color={active ? "warning" : t.used ? accent : "default"}
                                         label={
                                             <>
                                                 {t.name}
                                                 <Box
                                                     component="span"
-                                                    sx={{ ml: 0.75, fontFamily: 'monospace', opacity: 0.8 }}
+                                                    sx={{ ml: 0.75, fontFamily: "monospace", opacity: 0.8 }}
                                                 >
                                                     {active && n > 0 ? `${find.index + 1}/${n}` : n}
                                                 </Box>
@@ -230,15 +206,13 @@ export function OrganigramPalette({
                                         onDragStart={draggable ? (e) => onItemDragStart(e, t.id) : undefined}
                                         onDragEnd={draggable ? onDragEnd : undefined}
                                         sx={{
-                                            cursor: draggable ? 'grab' : n > 0 ? 'pointer' : 'default',
-                                            // Used = tinted solid chip; unused = dashed, muted.
+                                            cursor: draggable ? "grab" : n > 0 ? "pointer" : "default",
                                             ...(!active &&
                                                 (t.used
                                                     ? {
-                                                          bgcolor: (theme) =>
-                                                              alpha(theme.palette[accent].main, 0.18),
+                                                          bgcolor: (theme) => alpha(theme.palette[accent].main, 0.18),
                                                       }
-                                                    : { borderStyle: 'dashed', color: 'text.secondary' })),
+                                                    : { borderStyle: "dashed", color: "text.secondary" })),
                                             ...(!t.isActive && { opacity: 0.5 }),
                                         }}
                                     />

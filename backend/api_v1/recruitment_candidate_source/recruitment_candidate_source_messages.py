@@ -35,10 +35,7 @@ class RecruitmentCandidateSourceDeleteError(DeleteError):
 
     def __init__(self, key: str) -> None:
         self.template_vars = {"key": key}
-        self.fallback = (
-            f"Candidate source '{key}' cannot be deleted because it is "
-            f"referenced by candidates"
-        )
+        self.fallback = f"Candidate source '{key}' cannot be deleted because it is referenced by candidates"
         DomainError.__init__(self, self.fallback)
 
 

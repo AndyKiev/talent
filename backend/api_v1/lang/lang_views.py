@@ -1,5 +1,3 @@
-# from fastapi import APIRouter, Depends, status, Query
-# from fastapi.security import HTTPBearer
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -7,10 +5,8 @@ from fastapi import APIRouter, Depends, status
 from backend.api_v1.base.errors import NotFoundError
 from backend.api_v1.lang.lang_dependencies import get_lang_service, lang_by_id
 
-# from pydantic import BaseModel
 from backend.api_v1.lang.lang_model import Lang as LangModel
 
-# from backend.api_v1.lang.lang_messages import LangNotFoundByName
 from backend.api_v1.lang.lang_schema import Lang as LangSchema
 from backend.api_v1.lang.lang_schema import LangCreate, LangUpdate
 from backend.api_v1.lang.lang_service import LangService
@@ -20,7 +16,6 @@ from backend.utils.enums import EssenceName, OperationVerb
 router = APIRouter(
     prefix="/langs",
     tags=["Languages"],
-    # dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
 
@@ -30,9 +25,7 @@ async def get_langs(
     name: str | None = None,
 ):
     if name:
-        # lang = await service.get_by_name(name, not_found_exc=LangNotFoundByName)
         lang = await service.get_by_name(name, not_found_exc=NotFoundError)
-        # job = await self.get_by_name(name)
         return [LangSchema.model_validate(lang)]
     langs = await service.get_all()
     return [LangSchema.model_validate(l) for l in langs]
@@ -63,7 +56,7 @@ async def create_lang(
 )
 async def update_lang(
     lang_update: LangUpdate,
-    lang: LangModel = Depends(lang_by_id),  # ← LangModel not LangSchema
+    lang: LangModel = Depends(lang_by_id),
     service: Annotated[LangService, Depends(get_lang_service)] = None,
 ):
     return await service.update(lang, lang_update)
@@ -76,6 +69,6 @@ async def update_lang(
 )
 async def delete_lang(
     service: Annotated[LangService, Depends(get_lang_service)],
-    lang: LangModel = Depends(lang_by_id),  # ← LangModel not LangSchema
+    lang: LangModel = Depends(lang_by_id),
 ):
     await service.delete(lang)

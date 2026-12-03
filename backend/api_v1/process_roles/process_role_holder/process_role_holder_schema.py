@@ -9,7 +9,6 @@ class ProcessRoleHolderBase(BaseModel):
 
 
 class ProcessRoleHolderCreate(ProcessRoleHolderBase):
-    # assigned_by is set server-side from the current user, never from the client
     pass
 
 

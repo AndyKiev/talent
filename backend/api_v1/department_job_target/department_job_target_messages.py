@@ -27,10 +27,7 @@ class DepartmentJobTargetAlreadyExists(AlreadyExistsError):
 
     def __init__(self, effective_date: str) -> None:
         self.template_vars = {"date": effective_date}
-        self.fallback = (
-            f"A target for this department and job dated {effective_date} "
-            f"already exists"
-        )
+        self.fallback = f"A target for this department and job dated {effective_date} already exists"
         DomainError.__init__(self, self.fallback)
 
 
@@ -39,10 +36,7 @@ class DepartmentJobTargetTypeMismatch(RelationshipError):
 
     def __init__(self, department_name: str, job_name: str) -> None:
         self.template_vars = {"departmentName": department_name, "jobName": job_name}
-        self.fallback = (
-            f"Job '{job_name}' is not linked to the type of department "
-            f"'{department_name}'"
-        )
+        self.fallback = f"Job '{job_name}' is not linked to the type of department '{department_name}'"
         DomainError.__init__(self, self.fallback)
 
 
@@ -51,10 +45,7 @@ class DepartmentJobTargetDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Department job target '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Department job target '{name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

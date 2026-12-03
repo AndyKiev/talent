@@ -20,18 +20,11 @@ class ProcessRoleHolderDepartmentLinkRepository(BaseRepository):
         process_key: str,
         role_key: str,
     ) -> set[int]:
-        """Department ids assigned to `holder_employee_id` for a given process+role.
-
-        Joins leaf -> holder -> role -> process and matches on the stable keys.
-        Returns the set of department instances this supervisor covers — the
-        roots whose subtrees the visibility resolver then expands.
-        """
         stmt = (
             select(ProcessRoleHolderDepartmentLink.department_id)
             .join(
                 ProcessRoleHolder,
-                ProcessRoleHolderDepartmentLink.process_role_holder_id
-                == ProcessRoleHolder.id,
+                ProcessRoleHolderDepartmentLink.process_role_holder_id == ProcessRoleHolder.id,
             )
             .join(ProcessRole, ProcessRoleHolder.process_role_id == ProcessRole.id)
             .join(Process, ProcessRole.process_id == Process.id)

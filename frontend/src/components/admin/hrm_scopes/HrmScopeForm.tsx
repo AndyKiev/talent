@@ -1,8 +1,7 @@
-// src/components/admin/hrm_scopes/HrmScopeForm.tsx
-import { useMemo } from 'react';
-import { useForm, useWatch, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
+import { useMemo } from "react";
+import { useForm, useWatch, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
 import {
     Dialog,
     DialogTitle,
@@ -17,34 +16,34 @@ import {
     Select,
     MenuItem,
     FormHelperText,
-} from '@mui/material';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import dayjs from 'dayjs';
-import { useQuery } from '@tanstack/react-query';
-import type { UseMutationResult } from '@tanstack/react-query';
+} from "@mui/material";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import dayjs from "dayjs";
+import { useQuery } from "@tanstack/react-query";
+import type { UseMutationResult } from "@tanstack/react-query";
 
-import { fetchDepartmentsFlat } from '../departments/departmentApi';
-import { DEPARTMENT_FLAT_QK } from '../../../utils/queryKeys.ts';
-import type { HrmScope, HrmScopeCreate, MutationResponse } from './hrmScopeApi';
-import useString from '../../../hooks/useString.ts';
-import cfl from '../../../utils/helpers.ts';
-import str from '../../../strings/str.ts';
-import { DATE_FORMAT } from '../../../utils/eNums.ts';
+import { fetchDepartmentsFlat } from "../departments/departmentApi";
+import { DEPARTMENT_FLAT_QK } from "../../../utils/queryKeys.ts";
+import type { HrmScope, HrmScopeCreate, MutationResponse } from "./hrmScopeApi";
+import useString from "../../../hooks/useString.ts";
+import cfl from "../../../utils/helpers.ts";
+import str from "../../../strings/str.ts";
+import { DATE_FORMAT } from "../../../utils/eNums.ts";
 
-const API_DATE = 'YYYY-MM-DD';
+const API_DATE = "YYYY-MM-DD";
 
 const schema = z
     .object({
-        department_category_id: z.number({ message: 'categoryRequired' }).min(1, 'categoryRequired'),
-        department_id: z.number({ message: 'departmentRequired' }).min(1, 'departmentRequired'),
-        start_date: z.string().min(1, 'startDateRequired'),
-        end_date: z.string().min(1, 'endDateRequired'),
+        department_category_id: z.number({ message: "categoryRequired" }).min(1, "categoryRequired"),
+        department_id: z.number({ message: "departmentRequired" }).min(1, "departmentRequired"),
+        start_date: z.string().min(1, "startDateRequired"),
+        end_date: z.string().min(1, "endDateRequired"),
     })
     .refine((d) => d.end_date >= d.start_date, {
-        path: ['end_date'],
-        message: 'endDateBeforeStart',
+        path: ["end_date"],
+        message: "endDateBeforeStart",
     });
 
 type FormData = z.infer<typeof schema>;
@@ -85,9 +84,8 @@ export function HrmScopeForm({ open, onClose, employeeId, createMutation }: Prop
         },
     });
 
-    const selectedCategoryId = useWatch({ control, name: 'department_category_id' });
+    const selectedCategoryId = useWatch({ control, name: "department_category_id" });
 
-    // Distinct categories that actually have department instances.
     const categories = useMemo(() => {
         const map = new Map<number, string>();
         for (const d of departments) {
@@ -98,7 +96,6 @@ export function HrmScopeForm({ open, onClose, employeeId, createMutation }: Prop
         return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
     }, [departments]);
 
-    // Instances within the chosen category.
     const instances = useMemo(
         () => departments.filter((d) => d.department_category_id === selectedCategoryId),
         [departments, selectedCategoryId],
@@ -125,28 +122,26 @@ export function HrmScopeForm({ open, onClose, employeeId, createMutation }: Prop
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-            <DialogTitle>{getString('addScopeDepartment') || 'Add department to scope'}</DialogTitle>
+            <DialogTitle>{getString("addScopeDepartment") || "Add department to scope"}</DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
                     {createMutation.isError && (
                         <Alert severity="error">{(createMutation.error as Error).message}</Alert>
                     )}
 
-                    {/* Category */}
                     <FormControl fullWidth error={!!errors.department_category_id} disabled={deptsLoading}>
-                        <InputLabel>{cfl(getString('category') || 'Category')}</InputLabel>
+                        <InputLabel>{cfl(getString("category") || "Category")}</InputLabel>
                         <Controller
                             name="department_category_id"
                             control={control}
                             render={({ field }) => (
                                 <Select
                                     {...field}
-                                    label={cfl(getString('category') || 'Category')}
-                                    value={field.value ?? ''}
+                                    label={cfl(getString("category") || "Category")}
+                                    value={field.value ?? ""}
                                     onChange={(e) => {
                                         field.onChange(Number(e.target.value));
-                                        // reset instance when category changes
-                                        setValue('department_id', undefined as unknown as number);
+                                        setValue("department_id", undefined as unknown as number);
                                     }}
                                 >
                                     {categories.map((c) => (
@@ -162,21 +157,20 @@ export function HrmScopeForm({ open, onClose, employeeId, createMutation }: Prop
                         )}
                     </FormControl>
 
-                    {/* Department instance */}
                     <FormControl
                         fullWidth
                         error={!!errors.department_id}
                         disabled={deptsLoading || !selectedCategoryId}
                     >
-                        <InputLabel>{cfl(getString('department') || 'Department')}</InputLabel>
+                        <InputLabel>{cfl(getString("department") || "Department")}</InputLabel>
                         <Controller
                             name="department_id"
                             control={control}
                             render={({ field }) => (
                                 <Select
                                     {...field}
-                                    label={cfl(getString('department') || 'Department')}
-                                    value={field.value ?? ''}
+                                    label={cfl(getString("department") || "Department")}
+                                    value={field.value ?? ""}
                                     onChange={(e) => field.onChange(Number(e.target.value))}
                                 >
                                     {instances.map((d) => (
@@ -192,18 +186,17 @@ export function HrmScopeForm({ open, onClose, employeeId, createMutation }: Prop
                         )}
                     </FormControl>
 
-                    {/* Dates */}
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <Box sx={{ display: 'flex', gap: 2 }}>
+                        <Box sx={{ display: "flex", gap: 2 }}>
                             <Controller
                                 name="start_date"
                                 control={control}
                                 render={({ field }) => (
                                     <DatePicker
-                                        label={cfl(getString('startDate') || 'Start date')}
+                                        label={cfl(getString("startDate") || "Start date")}
                                         format={DATE_FORMAT}
                                         value={field.value ? dayjs(field.value, API_DATE) : null}
-                                        onChange={(v) => field.onChange(v ? dayjs(v).format(API_DATE) : '')}
+                                        onChange={(v) => field.onChange(v ? dayjs(v).format(API_DATE) : "")}
                                         slotProps={{
                                             textField: {
                                                 fullWidth: true,
@@ -219,10 +212,10 @@ export function HrmScopeForm({ open, onClose, employeeId, createMutation }: Prop
                                 control={control}
                                 render={({ field }) => (
                                     <DatePicker
-                                        label={cfl(getString('endDate') || 'End date')}
+                                        label={cfl(getString("endDate") || "End date")}
                                         format={DATE_FORMAT}
                                         value={field.value ? dayjs(field.value, API_DATE) : null}
-                                        onChange={(v) => field.onChange(v ? dayjs(v).format(API_DATE) : '')}
+                                        onChange={(v) => field.onChange(v ? dayjs(v).format(API_DATE) : "")}
                                         slotProps={{
                                             textField: {
                                                 fullWidth: true,
@@ -239,14 +232,14 @@ export function HrmScopeForm({ open, onClose, employeeId, createMutation }: Prop
             </DialogContent>
             <DialogActions>
                 <Button variant="outlined" onClick={handleClose} disabled={createMutation.isPending}>
-                    {getString('cancel') || 'Cancel'}
+                    {getString("cancel") || "Cancel"}
                 </Button>
                 <Button
                     variant="contained"
                     onClick={handleSubmit(onSubmit)}
                     disabled={createMutation.isPending || deptsLoading}
                 >
-                    {createMutation.isPending ? <CircularProgress size={24} /> : getString('add') || 'Add'}
+                    {createMutation.isPending ? <CircularProgress size={24} /> : getString("add") || "Add"}
                 </Button>
             </DialogActions>
         </Dialog>

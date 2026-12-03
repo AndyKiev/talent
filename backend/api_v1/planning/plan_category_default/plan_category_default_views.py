@@ -32,9 +32,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.PLAN_CATEGORY_DEFAULT)],
 )
 async def get_plan_category_defaults(
-    service: Annotated[
-        PlanCategoryDefaultService, Depends(get_plan_category_default_service)
-    ],
+    service: Annotated[PlanCategoryDefaultService, Depends(get_plan_category_default_service)],
 ):
     return await service.get_plan_category_defaults()
 
@@ -47,9 +45,7 @@ async def get_plan_category_defaults(
 )
 async def create_plan_category_default(
     data: PlanCategoryDefaultCreate,
-    service: Annotated[
-        PlanCategoryDefaultService, Depends(get_plan_category_default_service)
-    ],
+    service: Annotated[PlanCategoryDefaultService, Depends(get_plan_category_default_service)],
 ):
     return await service.create_plan_category_default(data)
 
@@ -61,8 +57,6 @@ async def create_plan_category_default(
 )
 async def delete_plan_category_default(
     plan_category_default_id: int,
-    service: Annotated[
-        PlanCategoryDefaultService, Depends(get_plan_category_default_service)
-    ],
+    service: Annotated[PlanCategoryDefaultService, Depends(get_plan_category_default_service)],
 ):
     await service.delete_plan_category_default(plan_category_default_id)

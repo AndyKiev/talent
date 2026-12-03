@@ -1,24 +1,15 @@
-import { useState } from 'react';
-import { Button, Stack, TextField } from '@mui/material';
-import type { GetStringFn } from '../../../types/getStringFn';
+import { useState } from "react";
+import { Button, Stack, TextField } from "@mui/material";
+import type { GetStringFn } from "../../../types/getStringFn";
 
 interface Props {
-    /** Text to pre-fill the editor with. */
     initialValue: string;
-    /** Called with the trimmed text when the user confirms (never empty). */
     onSave: (text: string) => void;
     onCancel: () => void;
     getString: GetStringFn;
-    /** Optional accent colour for the Save button (matches the competence colour). */
     color?: string;
 }
 
-/**
- * Inline editor for a single list item (fact / improvement / comment): a
- * multiline text field with Save / Cancel, mirroring the "add" inputs already
- * used around the people-review evaluation. Local draft state so typing doesn't
- * touch the parent until Save.
- */
 export function InlineEditField({ initialValue, onSave, onCancel, getString, color }: Props) {
     const [text, setText] = useState(initialValue);
     const submit = () => {
@@ -44,18 +35,19 @@ export function InlineEditField({ initialValue, onSave, onCancel, getString, col
                     onClick={submit}
                     disabled={!text.trim()}
                     sx={{
-                        textTransform: 'none', whiteSpace: 'nowrap',
-                        ...(color && { bgcolor: color, '&:hover': { bgcolor: color } }),
+                        textTransform: "none",
+                        whiteSpace: "nowrap",
+                        ...(color && { bgcolor: color, "&:hover": { bgcolor: color } }),
                     }}
                 >
-                    {getString('save')}
+                    {getString("save")}
                 </Button>
                 <Button
                     size="small"
                     onClick={onCancel}
-                    sx={{ textTransform: 'none', whiteSpace: 'nowrap', color: 'text.secondary' }}
+                    sx={{ textTransform: "none", whiteSpace: "nowrap", color: "text.secondary" }}
                 >
-                    {getString('cancel')}
+                    {getString("cancel")}
                 </Button>
             </Stack>
         </Stack>

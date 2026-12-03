@@ -1,4 +1,3 @@
-
 from backend.api_v1.app_setting.app_setting_service import (
     TRAINING_MODULE_ENABLED_KEY,
     get_bool_setting,
@@ -49,26 +48,18 @@ class TrainingTypeJobLinkService(BaseService):
         return schema
 
     async def _get_training_type_or_raise(self, training_type_id: int) -> TrainingType:
-        record = await self.session.scalar(
-            select(TrainingType).where(TrainingType.id == training_type_id)
-        )
+        record = await self.session.scalar(select(TrainingType).where(TrainingType.id == training_type_id))
         if not record:
-            raise await self._resolve_domain_error(
-                TrainingTypeNotFoundForJobLink(training_type_id)
-            )
+            raise await self._resolve_domain_error(TrainingTypeNotFoundForJobLink(training_type_id))
         return record
 
     async def _get_job_or_raise(self, job_id: int) -> Job:
         job = await self.session.scalar(select(Job).where(Job.id == job_id))
         if not job:
-            raise await self._resolve_domain_error(
-                JobNotFoundForTrainingTypeLink(job_id)
-            )
+            raise await self._resolve_domain_error(JobNotFoundForTrainingTypeLink(job_id))
         return job
 
-    async def get_links_for_training_type(
-        self, training_type_id: int
-    ) -> list[TrainingTypeJobLinkSchema]:
+    async def get_links_for_training_type(self, training_type_id: int) -> list[TrainingTypeJobLinkSchema]:
         links = await self.repository.get_links_for_training_type(training_type_id)
         return [self._to_schema(lnk) for lnk in links]
 
@@ -79,9 +70,7 @@ class TrainingTypeJobLinkService(BaseService):
     async def set_links(
         self, training_type_id: int, payload: TrainingTypeJobLinkBulkSet
     ) -> MutationResponse[list[TrainingTypeJobLinkSchema]]:
-        if not await get_bool_setting(
-            self.session, TRAINING_MODULE_ENABLED_KEY, default=False
-        ):
+        if not await get_bool_setting(self.session, TRAINING_MODULE_ENABLED_KEY, default=False):
             await self._raise_error(
                 "trainingModuleDisabled",
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -93,32 +82,22 @@ class TrainingTypeJobLinkService(BaseService):
         found_ids = {j.id for j in jobs}
         missing = set(payload.job_ids) - found_ids
         if missing:
-            raise await self._resolve_domain_error(
-                JobsNotFoundForTrainingTypeLink(missing)
-            )
+            raise await self._resolve_domain_error(JobsNotFoundForTrainingTypeLink(missing))
 
         await self.repository.delete_links_for_training_type(training_type_id)
-        new_links = [
-            self.repository.model(training_type_id=training_type_id, job_id=jid)
-            for jid in payload.job_ids
-        ]
+        new_links = [self.repository.model(training_type_id=training_type_id, job_id=jid) for jid in payload.job_ids]
         if new_links:
             await self.repository.mass_create(new_links)
 
         links = await self.repository.get_links_for_training_type(training_type_id)
         schemas = [self._to_schema(lnk) for lnk in links]
-        detail = await self._resolve_domain_success(
-            TrainingTypeJobLinkSetSuccess(training_type.name, len(schemas))
-        )
+        detail = await self._resolve_domain_success(TrainingTypeJobLinkSetSuccess(training_type.name, len(schemas)))
         return MutationResponse(detail=detail, data=schemas)
 
     async def set_links_for_job(
         self, job_id: int, payload: TrainingTypeJobLinkBulkSetForJob
     ) -> MutationResponse[list[TrainingTypeJobLinkSchema]]:
-        """Reverse side of set_links: replace all training types recommending a job."""
-        if not await get_bool_setting(
-            self.session, TRAINING_MODULE_ENABLED_KEY, default=False
-        ):
+        if not await get_bool_setting(self.session, TRAINING_MODULE_ENABLED_KEY, default=False):
             await self._raise_error(
                 "trainingModuleDisabled",
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -126,27 +105,18 @@ class TrainingTypeJobLinkService(BaseService):
             )
         job = await self._get_job_or_raise(job_id)
 
-        training_types = await self.repository.get_training_types_by_ids(
-            payload.training_type_ids
-        )
+        training_types = await self.repository.get_training_types_by_ids(payload.training_type_ids)
         found_ids = {t.id for t in training_types}
         missing = set(payload.training_type_ids) - found_ids
         if missing:
-            raise await self._resolve_domain_error(
-                TrainingTypesNotFoundForJobLink(missing)
-            )
+            raise await self._resolve_domain_error(TrainingTypesNotFoundForJobLink(missing))
 
         await self.repository.delete_links_for_job(job_id)
-        new_links = [
-            self.repository.model(training_type_id=tid, job_id=job_id)
-            for tid in payload.training_type_ids
-        ]
+        new_links = [self.repository.model(training_type_id=tid, job_id=job_id) for tid in payload.training_type_ids]
         if new_links:
             await self.repository.mass_create(new_links)
 
         links = await self.repository.get_links_for_job(job_id)
         schemas = [self._to_schema(lnk) for lnk in links]
-        detail = await self._resolve_domain_success(
-            TrainingTypeJobLinkSetForJobSuccess(job.name, len(schemas))
-        )
+        detail = await self._resolve_domain_success(TrainingTypeJobLinkSetForJobSuccess(job.name, len(schemas)))
         return MutationResponse(detail=detail, data=schemas)

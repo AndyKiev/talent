@@ -32,8 +32,6 @@ async def get_unlinked_facts(
     service: ServiceDep,
     employee_id: int = Query(...),
 ):
-    """The employee's facts that are not attached to any competence yet. The
-    frontend badge is this list's length."""
     return await service.get_unlinked(employee_id)
 
 

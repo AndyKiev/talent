@@ -11,7 +11,6 @@ class TalentAuditJobBase(BaseModel):
 
 
 class TalentAuditJobCreate(TalentAuditJobBase):
-    # created_by injected from the authenticated user in the service
     pass
 
 
@@ -26,15 +25,10 @@ class TalentAuditJob(TalentAuditJobBase):
     created_by: int
     created_at: datetime.datetime
 
-    # Enriched fields — populated from ORM relationships via from_attributes
     job_name: str | None = None
     status_name: str | None = None
     hrm_status_period_label: str | None = None
 
 
 class TalentAuditJobEnriched(TalentAuditJob):
-    """
-    Extended schema with enriched names resolved from ORM relationships.
-    Used by the views layer — the service populates these before returning.
-    """
-
+    pass

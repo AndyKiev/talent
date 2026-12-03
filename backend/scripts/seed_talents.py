@@ -1,48 +1,9 @@
-"""Seed talent records for existing employees.
-
-For every existing employee (except the admin UKR7101004) that does not yet have
-a talent audit, create:
-
-  * a `talent_audit` row (status = created), and
-  * 1 talent target job (95% of employees) or 2 (the other ~5%).
-
-Target-job choice is "hierarchically reasonable" — a widening fallback chain
-relative to the employee's CURRENT job + main department:
-
-    1) a different active job linked to the SAME department type
-    2) else jobs of SIBLING departments (same parent) types
-    3) else jobs of the PARENT department's type
-    4) else a DIRECTORATE job
-
-The 2nd talent (the ~5% with two) targets a DIRECTORATE job (the user's "5% could
-be for jobs in directorates when employees work in hypermarkets"). The 2nd
-talent's PERIOD is strictly longer than the 1st (e.g. 1st PO-12, 2nd PO/PA-24/36)
-— this ascending-period rule is also enforced by TalentAuditJobService.
-
-Statuses are PO (Potential) / PA (Pari); valid status-period links only (PA has
-no 36-month link). `talent_plus` is left at its default (False).
-
-Reuses the real services (`TalentAuditService.create_talent_audit` +
-`TalentAuditJobService.create_talent_audit_job`, which validate ascending /
-duplicate periods), with the admin as the `created_by` actor.
-
-Idempotent: employees that already have a talent audit are skipped. The admin is
-never given a talent here (he already has one) and is never touched.
-
-Run from `backend/` with the poetry venv:
-    poetry run python scripts/seed_talents.py
-or from the repo root:
-    poetry run python -m backend.scripts.seed_talents
-"""
-
 import asyncio
 import os
 import random
 import sys
 
-sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from backend.api_v1.employee.employee_repository import EmployeeRepository
 from backend.api_v1.employee.employee_service import EmployeeService
@@ -67,9 +28,9 @@ from sqlalchemy import text
 
 ADMIN_CODE = "UKR7101004"
 SEED = 42
-TWO_TALENT_FRACTION = 0.05  # ~5% of employees get a 2nd (higher) talent job
-SMALL_PERIOD_MONTHS = (6, 12)  # 1st talent period pool
-LARGE_PERIOD_MONTHS = (18, 24, 36)  # 2nd talent period pool (must exceed the 1st)
+TWO_TALENT_FRACTION = 0.05
+SMALL_PERIOD_MONTHS = (6, 12)
+LARGE_PERIOD_MONTHS = (18, 24, 36)
 
 
 async def _scalars(session, sql, params=None):
@@ -80,36 +41,28 @@ async def main() -> None:
     random.seed(SEED)
     created_audits = 0
     created_jobs = 0
-    skipped = []  # (code, reason)
+    skipped = []
 
     async with db_helper.session_factory() as session:
-        admin = await EmployeeService(
-            repository=EmployeeRepository(session=session), session=session
-        ).get_by_code(ADMIN_CODE)
-        ta_service = TalentAuditService(
-            repository=TalentAuditRepository(session=session), user=admin, session=session
+        admin = await EmployeeService(repository=EmployeeRepository(session=session), session=session).get_by_code(
+            ADMIN_CODE
         )
+        ta_service = TalentAuditService(repository=TalentAuditRepository(session=session), user=admin, session=session)
         taj_service = TalentAuditJobService(
             repository=TalentAuditJobRepository(session=session),
             user=admin,
             session=session,
         )
 
-        # Reference ids.
         audit_status_id = (
-            await session.execute(
-                text("SELECT id FROM talent_audit_statuses WHERE name='created'")
-            )
+            await session.execute(text("SELECT id FROM talent_audit_statuses WHERE name='created'"))
         ).scalar()
         job_status_created_id = (
-            await session.execute(
-                text("SELECT id FROM talent_audit_job_statuses WHERE key='created'")
-            )
+            await session.execute(text("SELECT id FROM talent_audit_job_statuses WHERE key='created'"))
         ).scalar()
         if audit_status_id is None or job_status_created_id is None:
             raise SystemExit("Required talent statuses ('created') not found in DB.")
 
-        # status-period links by month bucket -> [link_id]
         link_rows = (
             await session.execute(
                 text(
@@ -120,19 +73,12 @@ async def main() -> None:
         ).all()
         links_by_month: dict[int, list[int]] = {}
         for r in link_rows:
-            links_by_month.setdefault(r._mapping["qty_months"], []).append(
-                r._mapping["id"]
-            )
-        small_links = [
-            (m, lid) for m in SMALL_PERIOD_MONTHS for lid in links_by_month.get(m, [])
-        ]
-        large_links = [
-            (m, lid) for m in LARGE_PERIOD_MONTHS for lid in links_by_month.get(m, [])
-        ]
+            links_by_month.setdefault(r._mapping["qty_months"], []).append(r._mapping["id"])
+        small_links = [(m, lid) for m in SMALL_PERIOD_MONTHS for lid in links_by_month.get(m, [])]
+        large_links = [(m, lid) for m in LARGE_PERIOD_MONTHS for lid in links_by_month.get(m, [])]
         if not small_links or not large_links:
             raise SystemExit("Missing talent_status_period_link rows for the periods.")
 
-        # Directorate job pool (pool #4 / the 2nd-talent target).
         directorate_jobs = set(
             await _scalars(
                 session,
@@ -150,14 +96,12 @@ async def main() -> None:
                 _type_jobs_cache[type_id] = set(
                     await _scalars(
                         session,
-                        "SELECT job_id FROM department_type_job_links "
-                        "WHERE department_type_id=:t AND is_active",
+                        "SELECT job_id FROM department_type_job_links WHERE department_type_id=:t AND is_active",
                         {"t": type_id},
                     )
                 )
             return _type_jobs_cache[type_id]
 
-        # Employees needing a talent audit (no audit yet, not the admin).
         emp_rows = (
             await session.execute(
                 text(
@@ -171,10 +115,9 @@ async def main() -> None:
         ).all()
         employees = [dict(r._mapping) for r in emp_rows]
         if not employees:
-            print("Nothing to seed — every employee already has a talent audit.")
+            print("Nothing to seed - every employee already has a talent audit.")
             return
 
-        # Pick the ~5% that get a 2nd talent job.
         n_two = max(1, round(len(employees) * TWO_TALENT_FRACTION)) if employees else 0
         two_talent_ids = set(random.sample([e["id"] for e in employees], n_two))
 
@@ -201,7 +144,6 @@ async def main() -> None:
                 continue
             dt_id, parent_id = main._mapping["dt"], main._mapping["parent"]
 
-            # Build the widening target pools.
             pool1 = await jobs_for_type(dt_id) - {j0}
             pool2: set[int] = set()
             parent_type_id = None
@@ -233,7 +175,6 @@ async def main() -> None:
                 skipped.append((code, "no reasonable target job found"))
                 continue
 
-            # Create the audit + 1st talent job.
             audit_resp = await ta_service.create_talent_audit(
                 TalentAuditCreate(employee_id=eid, status_id=audit_status_id)
             )
@@ -252,7 +193,6 @@ async def main() -> None:
             created_jobs += 1
             note = f"  + {code}: audit {audit_id}, job1 -> {target1} ({m1}mo)"
 
-            # Optional 2nd (higher) talent: a directorate job, longer period.
             if eid in two_talent_ids:
                 target2 = None
                 for pool in (pool4, pool3, pool2):
@@ -275,10 +215,7 @@ async def main() -> None:
                     note += f", job2 -> {target2} ({m2}mo)"
             print(note)
 
-    print(
-        f"\nTalents seeded: {created_audits} audit(s), {created_jobs} talent job(s). "
-        f"Skipped {len(skipped)}."
-    )
+    print(f"\nTalents seeded: {created_audits} audit(s), {created_jobs} talent job(s). Skipped {len(skipped)}.")
     for code, reason in skipped:
         print(f"  ! skipped {code}: {reason}")
 

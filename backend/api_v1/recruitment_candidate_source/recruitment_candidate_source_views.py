@@ -30,9 +30,7 @@ router = APIRouter(
 
 @router.get("", response_model=list[RecruitmentCandidateSourceSchema])
 async def get_candidate_sources(
-    service: Annotated[
-        RecruitmentCandidateSourceService, Depends(get_candidate_source_service)
-    ],
+    service: Annotated[RecruitmentCandidateSourceService, Depends(get_candidate_source_service)],
     sort: str | None = Query(None),
 ):
     return await service.get_candidate_sources(sort=sort)
@@ -49,15 +47,11 @@ async def get_candidate_source(
     "",
     response_model=MutationResponse[RecruitmentCandidateSourceSchema],
     status_code=status.HTTP_201_CREATED,
-    dependencies=[
-        Guard(OperationVerb.CREATE, EssenceName.RECRUITMENT_CANDIDATE_SOURCE)
-    ],
+    dependencies=[Guard(OperationVerb.CREATE, EssenceName.RECRUITMENT_CANDIDATE_SOURCE)],
 )
 async def create_candidate_source(
     source_in: RecruitmentCandidateSourceCreate,
-    service: Annotated[
-        RecruitmentCandidateSourceService, Depends(get_candidate_source_service)
-    ],
+    service: Annotated[RecruitmentCandidateSourceService, Depends(get_candidate_source_service)],
 ):
     return await service.create_candidate_source(source_in)
 
@@ -65,16 +59,12 @@ async def create_candidate_source(
 @router.patch(
     "/{candidate_source_id}",
     response_model=MutationResponse[RecruitmentCandidateSourceSchema],
-    dependencies=[
-        Guard(OperationVerb.MODIFY, EssenceName.RECRUITMENT_CANDIDATE_SOURCE)
-    ],
+    dependencies=[Guard(OperationVerb.MODIFY, EssenceName.RECRUITMENT_CANDIDATE_SOURCE)],
 )
 async def update_candidate_source(
     source_update: RecruitmentCandidateSourceUpdate,
     record: RecruitmentCandidateSourceSchema = Depends(candidate_source_by_id),
-    service: Annotated[
-        RecruitmentCandidateSourceService, Depends(get_candidate_source_service)
-    ] = None,
+    service: Annotated[RecruitmentCandidateSourceService, Depends(get_candidate_source_service)] = None,
 ):
     return await service.update_candidate_source(record.id, source_update)
 
@@ -82,14 +72,10 @@ async def update_candidate_source(
 @router.delete(
     "/{candidate_source_id}",
     status_code=status.HTTP_200_OK,
-    dependencies=[
-        Guard(OperationVerb.DELETE, EssenceName.RECRUITMENT_CANDIDATE_SOURCE)
-    ],
+    dependencies=[Guard(OperationVerb.DELETE, EssenceName.RECRUITMENT_CANDIDATE_SOURCE)],
 )
 async def delete_candidate_source(
     candidate_source_id: int,
-    service: Annotated[
-        RecruitmentCandidateSourceService, Depends(get_candidate_source_service)
-    ],
+    service: Annotated[RecruitmentCandidateSourceService, Depends(get_candidate_source_service)],
 ):
     await service.delete_candidate_source(candidate_source_id)

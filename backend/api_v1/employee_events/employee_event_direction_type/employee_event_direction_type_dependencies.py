@@ -28,9 +28,7 @@ async def get_employee_event_direction_type_service(
 
 async def employee_event_direction_type_by_id(
     employee_event_direction_type_id: int,
-    service: EmployeeEventDirectionTypeService = Depends(
-        get_employee_event_direction_type_service
-    ),
+    service: EmployeeEventDirectionTypeService = Depends(get_employee_event_direction_type_service),
 ) -> EmployeeEventDirectionTypeSchema:
     record = await service.get_by_id(employee_event_direction_type_id)
     return EmployeeEventDirectionTypeSchema.model_validate(record)

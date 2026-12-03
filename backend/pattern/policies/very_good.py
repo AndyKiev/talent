@@ -49,8 +49,7 @@ def audit(user: User, request: Request) -> Request:
         return request
     return replace(
         request,
-        audit_log=request.audit_log
-        + [f"{user.name} performed {request.action} on {request.path}"],
+        audit_log=request.audit_log + [f"{user.name} performed {request.action} on {request.path}"],
     )
 
 
@@ -72,9 +71,7 @@ def get_policies(settings: PolicySettings) -> list[Policy]:
         return [POLICY_REGISTRY[name] for name in settings.enabled_policies]
     except KeyError as exc:
         valid = ", ".join(sorted(POLICY_REGISTRY))
-        raise ValueError(
-            f"Unknown policy name: {exc.args[0]!r}. Valid names: {valid}"
-        ) from exc
+        raise ValueError(f"Unknown policy name: {exc.args[0]!r}. Valid names: {valid}") from exc
 
 
 def apply_policies(user: User, request: Request, policies: list[Policy]) -> Request:
@@ -85,7 +82,7 @@ def main() -> None:
     user = User(
         name="Andy",
         is_active=True,
-        roles=("admin"),  # Note: should be a set, not a list
+        roles=("admin"),
         has_mfa=True,
         subscription_tier="pro",
     )
@@ -94,13 +91,10 @@ def main() -> None:
         path="/admin/users",
         action="delete",
         requires_audit=True,
-        required_role="admin",  # Note: should be string, not list
+        required_role="admin",
     )
 
-    # print("cwd:", Path.cwd())
-    # print("env exists:", Path("policies.env").exists())
     settings = PolicySettings()
-    # print("loaded policies:", settings.enabled_policies)
 
     policies = get_policies(settings)
     request = apply_policies(user, request, policies)

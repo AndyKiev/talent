@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -51,9 +50,7 @@ class JobRequirementItemService(BaseService):
     ) -> MutationResponse[JobRequirementItemSchema]:
         record = await self.create(item_in)
         schema = JobRequirementItemSchema.model_validate(record)
-        detail = await self._resolve_domain_success(
-            JobRequirementItemCreateSuccess(str(schema.id))
-        )
+        detail = await self._resolve_domain_success(JobRequirementItemCreateSuccess(str(schema.id)))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_job_requirement_item(
@@ -62,9 +59,7 @@ class JobRequirementItemService(BaseService):
         orm_record = await self.get_by_id(item_id)
         updated = await self.update(orm_record, item_update, partial=True)
         schema = JobRequirementItemSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            JobRequirementItemUpdateSuccess(str(schema.id))
-        )
+        detail = await self._resolve_domain_success(JobRequirementItemUpdateSuccess(str(schema.id)))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_job_requirement_item(self, item_id: int) -> None:

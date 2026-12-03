@@ -1,16 +1,3 @@
-# backend/seeds/seed_review_session_employee_dimension_types.py
-#
-# Seeds the two sides of the competence summary.
-#
-# These rows are NOT optional reference data: the review-summary write path and
-# flip_competence both resolve them BY KEY, and the people-review page reads the
-# ids from GET /review_session_employee_dimension_types to send its summary. The table is a
-# lookup only so the DISPLAYED section heading stays translatable — the keys
-# themselves are part of the code contract (the strong side ranks competences
-# descending, the to-develop side ascending), so do not rename them.
-#
-# Idempotent: existing keys are left alone.
-#
 import asyncio
 import sys
 from pathlib import Path
@@ -36,22 +23,13 @@ TYPES = [
 
 async def main() -> None:
     async with db_helper.session_factory() as session:
-        existing = {
-            k
-            for (k,) in await session.execute(
-                select(ReviewSessionEmployeeDimensionType.key)
-            )
-        }
+        existing = {k for (k,) in await session.execute(select(ReviewSessionEmployeeDimensionType.key))}
         added = 0
         for key, description, sort_order in TYPES:
             if key in existing:
                 print(f"  competence summary type '{key}' already seeded, skipping.")
                 continue
-            session.add(
-                ReviewSessionEmployeeDimensionType(
-                    key=key, description=description, sort_order=sort_order
-                )
-            )
+            session.add(ReviewSessionEmployeeDimensionType(key=key, description=description, sort_order=sort_order))
             added += 1
             print(f"  seeded competence summary type '{key}'")
         await session.commit()

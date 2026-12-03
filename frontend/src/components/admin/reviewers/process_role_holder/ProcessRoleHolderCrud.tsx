@@ -1,26 +1,16 @@
-import {
-    Box,
-} from '@mui/material';
-import {
-    createProcessRoleHolder,
-    deleteProcessRoleHolder,
-    fetchProcessRoleHolders,
-} from './processRoleHolderApi';
-import { PROCESS_ROLE_HOLDER_QK } from '../../../../utils/queryKeys';
-import { useProcessRoleHolderColumns } from './useProcessRoleHolderColumns';
-import { ProcessRoleHolderForm } from './ProcessRoleHolderForm';
-import { useCrudGrid } from '../../../../hooks/useCrudGrid';
-import { CrudDialogs } from '../../../ui/CrudDialogs';
-import useString from '../../../../hooks/useString';
-import cfl from '../../../../utils/capitalizeFirstLetter';
-import { CrudDataGrid, CrudHeader } from '../../../ui/CrudGridSection';
+import { Box } from "@mui/material";
+import { createProcessRoleHolder, deleteProcessRoleHolder, fetchProcessRoleHolders } from "./processRoleHolderApi";
+import { PROCESS_ROLE_HOLDER_QK } from "../../../../utils/queryKeys";
+import { useProcessRoleHolderColumns } from "./useProcessRoleHolderColumns";
+import { ProcessRoleHolderForm } from "./ProcessRoleHolderForm";
+import { useCrudGrid } from "../../../../hooks/useCrudGrid";
+import { CrudDialogs } from "../../../ui/CrudDialogs";
+import useString from "../../../../hooks/useString";
+import cfl from "../../../../utils/capitalizeFirstLetter";
+import { CrudDataGrid, CrudHeader } from "../../../ui/CrudGridSection";
 
-// The process‑role‑holder slice has no update endpoint; provide a type‑safe
-// stub so that the shared hook stays satisfied. It will never be called
-// because the columns have no inline editing.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-const updateProcessRoleHolder = async (_vars: { id: number; data: Record<string, unknown> }) =>
-    ({ detail: 'ok' });
+const updateProcessRoleHolder = async (_vars: { id: number; data: Record<string, unknown> }) => ({ detail: "ok" });
 
 export function ProcessRoleHolderCrud() {
     const getString = useString();
@@ -40,15 +30,13 @@ export function ProcessRoleHolderCrud() {
         deleteIsPending: crud.deleteMutation.isPending,
     });
 
-    const deleteWho = crud.rowToDelete
-        ? (crud.rowToDelete.holder_name || crud.rowToDelete.holder_code || '')
-        : '';
+    const deleteWho = crud.rowToDelete ? crud.rowToDelete.holder_name || crud.rowToDelete.holder_code || "" : "";
 
     return (
         <Box>
             <CrudHeader
-                title={getString('reviewers') || 'Reviewers'}
-                addLabel={cfl(getString('addReviewer')) || 'Add'}
+                title={getString("reviewers") || "Reviewers"}
+                addLabel={cfl(getString("addReviewer")) || "Add"}
                 onAdd={() => crud.setFormOpen(true)}
             />
 
@@ -62,10 +50,9 @@ export function ProcessRoleHolderCrud() {
 
             <CrudDialogs
                 crud={crud}
-                deleteTitle={getString('removeReviewer') || 'Remove Reviewer'}
+                deleteTitle={getString("removeReviewer") || "Remove Reviewer"}
                 deleteMessage={
-                    getString('areYouSureRemoveReviewer', { employee: deleteWho }) ||
-                    `Remove reviewer "${deleteWho}"?`
+                    getString("areYouSureRemoveReviewer", { employee: deleteWho }) || `Remove reviewer "${deleteWho}"?`
                 }
                 withFieldEdit={false}
             />

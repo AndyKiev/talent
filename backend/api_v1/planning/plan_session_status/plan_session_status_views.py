@@ -34,9 +34,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.PLAN_SESSION_STATUS)],
 )
 async def get_plan_session_statuses(
-    service: Annotated[
-        PlanSessionStatusService, Depends(get_plan_session_status_service)
-    ],
+    service: Annotated[PlanSessionStatusService, Depends(get_plan_session_status_service)],
     sort: str | None = Query(None, description='JSON: {"field": "asc|desc"}'),
 ):
     return await service.get_plan_session_statuses(sort=sort)
@@ -61,9 +59,7 @@ async def get_plan_session_status(
 )
 async def create_plan_session_status(
     status_in: PlanSessionStatusCreate,
-    service: Annotated[
-        PlanSessionStatusService, Depends(get_plan_session_status_service)
-    ],
+    service: Annotated[PlanSessionStatusService, Depends(get_plan_session_status_service)],
 ):
     return await service.create_plan_session_status(status_in)
 
@@ -76,9 +72,7 @@ async def create_plan_session_status(
 async def update_plan_session_status(
     status_update: PlanSessionStatusUpdate,
     record: PlanSessionStatusSchema = Depends(plan_session_status_by_id),
-    service: Annotated[
-        PlanSessionStatusService, Depends(get_plan_session_status_service)
-    ] = None,
+    service: Annotated[PlanSessionStatusService, Depends(get_plan_session_status_service)] = None,
 ):
     return await service.update_plan_session_status(record.id, status_update)
 
@@ -90,8 +84,6 @@ async def update_plan_session_status(
 )
 async def delete_plan_session_status(
     plan_session_status_id: int,
-    service: Annotated[
-        PlanSessionStatusService, Depends(get_plan_session_status_service)
-    ],
+    service: Annotated[PlanSessionStatusService, Depends(get_plan_session_status_service)],
 ):
     await service.delete_plan_session_status(plan_session_status_id)

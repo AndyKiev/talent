@@ -1,9 +1,8 @@
-// src/components/ui/EssenceCard.tsx
-import { Box, Paper, Typography } from '@mui/material';
-import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
-import { useNavigate } from '@tanstack/react-router';
-import { useTheme } from '../theme/useTheme';
-import type { CardEssenceConfig } from '../../types/essence';
+import { Box, Paper, Typography } from "@mui/material";
+import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
+import { useNavigate } from "@tanstack/react-router";
+import { useTheme } from "../theme/useTheme";
+import type { CardEssenceConfig } from "../../types/essence";
 
 interface EssenceCardProps {
     essence: CardEssenceConfig;
@@ -28,22 +27,22 @@ export function EssenceCard({ essence, isChild = false }: EssenceCardProps) {
             elevation={0}
             onClick={handleClick}
             sx={{
-                display: 'flex',
-                alignItems: 'center',
+                display: "flex",
+                alignItems: "center",
                 gap: 2,
                 p: isChild ? 2 : 2.5,
                 pl: isChild ? 3 : 2.5,
-                borderRadius: '10px',
-                border: '1px solid',
+                borderRadius: "10px",
+                border: "1px solid",
                 borderColor: t.border,
                 bgcolor: t.cardBg,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
+                cursor: "pointer",
+                transition: "all 0.2s ease",
                 ml: isChild ? 2 : 0,
-                '&:hover': {
+                "&:hover": {
                     borderColor: color,
                     boxShadow: `0 4px 20px ${color}22`,
-                    transform: 'translateY(-1px)',
+                    transform: "translateY(-1px)",
                 },
             }}
         >
@@ -51,11 +50,11 @@ export function EssenceCard({ essence, isChild = false }: EssenceCardProps) {
                 sx={{
                     width: isChild ? 36 : 44,
                     height: isChild ? 36 : 44,
-                    borderRadius: '8px',
+                    borderRadius: "8px",
                     background: `${color}18`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     flexShrink: 0,
                 }}
             >

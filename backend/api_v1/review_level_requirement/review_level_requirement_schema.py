@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -10,8 +9,6 @@ class ReviewLevelRequirementBase(BaseModel):
 
 
 class ReviewLevelRequirementCreate(ReviewLevelRequirementBase):
-    # Optional inline translation text — see ReviewLevelCreate. When provided the
-    # create endpoint upserts {text_key: {eng, ukr}} server-side before the row.
     text_eng: str | None = None
     text_ukr: str | None = None
 

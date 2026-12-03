@@ -32,9 +32,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.JOB_REQUIREMENT)],
 )
 async def get_job_requirement_items(
-    service: Annotated[
-        JobRequirementItemService, Depends(get_job_requirement_item_service)
-    ],
+    service: Annotated[JobRequirementItemService, Depends(get_job_requirement_item_service)],
     group_id: int | None = None,
 ):
     return await service.get_job_requirement_items(group_id=group_id)
@@ -59,9 +57,7 @@ async def get_job_requirement_item(
 )
 async def create_job_requirement_item(
     item_in: JobRequirementItemCreate,
-    service: Annotated[
-        JobRequirementItemService, Depends(get_job_requirement_item_service)
-    ],
+    service: Annotated[JobRequirementItemService, Depends(get_job_requirement_item_service)],
 ):
     return await service.create_job_requirement_item(item_in)
 
@@ -74,9 +70,7 @@ async def create_job_requirement_item(
 async def update_job_requirement_item(
     item_update: JobRequirementItemUpdate,
     record: JobRequirementItemSchema = Depends(job_requirement_item_by_id),
-    service: Annotated[
-        JobRequirementItemService, Depends(get_job_requirement_item_service)
-    ] = None,
+    service: Annotated[JobRequirementItemService, Depends(get_job_requirement_item_service)] = None,
 ):
     return await service.update_job_requirement_item(record.id, item_update)
 
@@ -88,8 +82,6 @@ async def update_job_requirement_item(
 )
 async def delete_job_requirement_item(
     job_requirement_item_id: int,
-    service: Annotated[
-        JobRequirementItemService, Depends(get_job_requirement_item_service)
-    ],
+    service: Annotated[JobRequirementItemService, Depends(get_job_requirement_item_service)],
 ):
     await service.delete_job_requirement_item(job_requirement_item_id)

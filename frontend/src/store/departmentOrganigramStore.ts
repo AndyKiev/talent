@@ -1,39 +1,23 @@
-// src/store/departmentOrganigramStore.ts
-//
-// Per-browser view preferences of the department (structure) organigram —
-// kept apart from deptTypeOrganigramStore: its layout overrides are keyed by
-// DEPARTMENT id, the type organigram's by TYPE id, so one store would collide.
-// Depth override (null = app setting `department_type_organigram_depth`),
-// hide inactive (on by default), global orientation + per-branch overrides, the types (find)
-// panel's and the jobs panel's usage filter + sort, and where job boxes open. Persisted via zustand.
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { OrganigramOrientation } from '../components/organigram/organigramOrientation';
-import { JobBoxPlacement } from '../components/admin/department_types/organigram/jobBoxPlacement';
-import {
-    TypePaletteSort,
-    TypePaletteUsage,
-} from '../components/admin/department_types/organigram/typePaletteOptions';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { OrganigramOrientation } from "../components/organigram/organigramOrientation";
+import { JobBoxPlacement } from "../components/admin/department_types/organigram/jobBoxPlacement";
+import { TypePaletteSort, TypePaletteUsage } from "../components/admin/department_types/organigram/typePaletteOptions";
 
 interface DepartmentOrganigramState {
     depth: number | null;
     hideInactive: boolean;
     orientation: OrganigramOrientation;
-    /** department id -> layout of that department's branch. */
     layoutOverrides: Record<number, OrganigramOrientation>;
     paletteUsage: TypePaletteUsage;
     paletteSort: TypePaletteSort;
-    /** Jobs panel (JOBS mode): same two options, kept separately. */
     jobPaletteUsage: TypePaletteUsage;
     jobPaletteSort: TypePaletteSort;
     jobBoxPlacement: JobBoxPlacement;
-    /** Header filter: department category whose instances the jump-to list
-     *  offers (null = the default main category, key 'store'). */
     categoryId: number | null;
     setDepth: (depth: number | null) => void;
     setHideInactive: (hide: boolean) => void;
     setOrientation: (orientation: OrganigramOrientation) => void;
-    /** null removes the override (branch inherits its parent's layout). */
     setLayoutOverride: (departmentId: number, mode: OrganigramOrientation | null) => void;
     setPaletteUsage: (usage: TypePaletteUsage) => void;
     setPaletteSort: (sort: TypePaletteSort) => void;
@@ -74,9 +58,7 @@ export const useDepartmentOrganigramStore = create<DepartmentOrganigramState>()(
             setCategoryId: (categoryId) => set({ categoryId }),
         }),
         {
-            name: 'department_organigram_view',
-            // v1: "hide inactive" became the default — reset it once for
-            // browsers that persisted the old default.
+            name: "department_organigram_view",
             version: 1,
             migrate: (persisted, version) => {
                 const state = persisted as DepartmentOrganigramState;

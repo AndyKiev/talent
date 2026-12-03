@@ -10,16 +10,6 @@ if TYPE_CHECKING:
 
 
 class ReviewSessionSetting(IntIdPkMixin, TimestampMixin, Base):
-    """An app setting frozen into a session at open time.
-
-    One row per (session, app-setting key). The key + JSON value are COPIED
-    from `app_settings` for every setting whose key matches the people-review
-    prefixes (see FROZEN_SETTING_PREFIXES in the review session service), so
-    the parameters a session was opened under stay inspectable even after the
-    live settings change. Read-only snapshot — nothing reads it back at
-    runtime. Mirrors ReviewSessionCriterion semantics.
-    """
-
     __tablename__ = "review_session_settings"
 
     __table_args__ = (
@@ -30,9 +20,7 @@ class ReviewSessionSetting(IntIdPkMixin, TimestampMixin, Base):
         ),
     )
 
-    session_id: Mapped[int] = mapped_column(
-        ForeignKey("review_sessions.id"), nullable=False, index=True
-    )
+    session_id: Mapped[int] = mapped_column(ForeignKey("review_sessions.id"), nullable=False, index=True)
     key: Mapped[str] = mapped_column(String(64), nullable=False)
     value: Mapped[Any | None] = mapped_column(JSON, nullable=True)
 

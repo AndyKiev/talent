@@ -86,12 +86,8 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
             session=self.session,
         )
 
-    def _to_schema(
-        self, record, facts: list[EmployeeFactSchema] | None = None
-    ) -> EvaluationSchema:
+    def _to_schema(self, record, facts: list[EmployeeFactSchema] | None = None) -> EvaluationSchema:
         schema = EvaluationSchema.model_validate(record)
-        # SYNCHRONOUS on purpose — the fact rows are passed in PRE-LOADED (one
-        # query for every competence on the page), never fetched per record.
         for fact in facts or []:
             if fact.employee_fact_type_key == IMPROVEMENT:
                 schema.improvements.append(fact)
@@ -107,8 +103,6 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
         return schema
 
     async def _assert_rse_visible(self, rse_id: int) -> None:
-        """Delegate to the RSE service's people-review visibility guard so an
-        out-of-scope employee's evaluations can't be fetched by a typed-in URL."""
         rse_service = ReviewSessionEmployeeService(
             repository=ReviewSessionEmployeeRepository(session=self.session),
             user=self.user,
@@ -122,12 +116,8 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
     ) -> list[EvaluationSchema]:
         await self._assert_rse_visible(review_session_employee_id)
         records = await self.repository.list_by_rse(review_session_employee_id)
-        frozen_by_dim = await self._frozen_criteria_by_dimension(
-            review_session_employee_id
-        )
-        facts_by_eval = await self._fact_service().facts_by_evaluation(
-            [r.id for r in records]
-        )
+        frozen_by_dim = await self._frozen_criteria_by_dimension(review_session_employee_id)
+        facts_by_eval = await self._fact_service().facts_by_evaluation([r.id for r in records])
         schemas = []
         for r in records:
             schema = self._to_schema(r, facts_by_eval.get(r.id))
@@ -138,23 +128,14 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
     async def _frozen_criteria_by_dimension(
         self, review_session_employee_id: int
     ) -> dict[int, list[FrozenCriterionSchema]]:
-        """The session's frozen criteria (this RSE's session), grouped by
-        dimension and ordered for display. Empty when the session predates the
-        freeze — the frontend then falls back to parsing the live hint."""
         session_id = await self.session.scalar(
-            select(ReviewSessionEmployee.session_id).where(
-                ReviewSessionEmployee.id == review_session_employee_id
-            )
+            select(ReviewSessionEmployee.session_id).where(ReviewSessionEmployee.id == review_session_employee_id)
         )
         if session_id is None:
             return {}
         rows = (
             (
                 await self.session.execute(
-                    # raiseload("*"): frozen criteria only need columns (id/text/
-                    # sort_order/dimension_id); the session/dimension selectin
-                    # relationships otherwise cascade into the reviewed employees'
-                    # whole graph (hundreds of queries) via ReviewSession.
                     select(ReviewSessionCriterion)
                     .options(raiseload("*"))
                     .where(ReviewSessionCriterion.session_id == session_id)
@@ -169,9 +150,7 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
         )
         grouped: dict[int, list[FrozenCriterionSchema]] = {}
         for row in rows:
-            grouped.setdefault(row.dimension_id, []).append(
-                FrozenCriterionSchema.model_validate(row)
-            )
+            grouped.setdefault(row.dimension_id, []).append(FrozenCriterionSchema.model_validate(row))
         return grouped
 
     async def update_evaluation(
@@ -191,9 +170,7 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
         detail = await self._resolve_domain_success(EvaluationSaveSuccess())
         return MutationResponse(detail=detail, data=schema)
 
-    async def bulk_update(
-        self, updates: list[EvaluationBulkUpdate]
-    ) -> MutationResponse[list[EvaluationSchema]]:
+    async def bulk_update(self, updates: list[EvaluationBulkUpdate]) -> MutationResponse[list[EvaluationSchema]]:
         results = []
         for upd in updates:
             orm_record = await self.get_by_id(upd.id)
@@ -205,10 +182,8 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
                 raise await self._resolve_domain_error(EvaluationNotEditable())
 
             if upd.criterion_scores is not None:
-                # Replace the descriptor scores wholesale, then recompute the
-                # competence level (fractional mean + legacy rounded int).
                 orm_record.criterion_scores.clear()
-                await self.session.flush()  # emit the deletes before re-inserting
+                await self.session.flush()
                 values: list[int] = []
                 for cs in upd.criterion_scores:
                     orm_record.criterion_scores.append(
@@ -232,9 +207,7 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
         for r in results:
             await self.session.refresh(r)
 
-        facts_by_eval = await self._fact_service().facts_by_evaluation(
-            [r.id for r in results]
-        )
+        facts_by_eval = await self._fact_service().facts_by_evaluation([r.id for r in results])
         schemas = [self._to_schema(r, facts_by_eval.get(r.id)) for r in results]
         detail = await self._resolve_domain_success(EvaluationSaveSuccess())
         return MutationResponse(detail=detail, data=schemas)
@@ -242,21 +215,10 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
     async def flip_competence(
         self, eval_id: int, payload: EvaluationFlipCompetence
     ) -> MutationResponse[EvaluationSchema]:
-        """Atomically re-rate a competence so it moves to the opposite summary
-        list. In ONE transaction: set the single descriptor score (recomputing
-        mean_score + legacy rounded score), clear the leaving side's dim column
-        (facts for "strong", improvement for "develop"), and DELETE the
-        competence's row on the leaving side of the summary (its comments cascade).
-        Commits once; rolls back on any failure so the rows can never end up
-        inconsistent."""
         orm_record = await self.get_by_id(eval_id)
-        leaving_type = await self.session.get(
-            ReviewSessionEmployeeDimensionType, payload.leaving_type_id
-        )
+        leaving_type = await self.session.get(ReviewSessionEmployeeDimensionType, payload.leaving_type_id)
         if leaving_type is None:
-            raise await self._resolve_domain_error(
-                ReviewSessionEmployeeDimensionTypeNotFound(payload.leaving_type_id)
-            )
+            raise await self._resolve_domain_error(ReviewSessionEmployeeDimensionTypeNotFound(payload.leaving_type_id))
 
         rse = orm_record.review_session_employee
         if rse and rse.status != "open":
@@ -265,13 +227,8 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
             raise await self._resolve_domain_error(EvaluationNotEditable())
 
         try:
-            # 1) Set the one descriptor score (update in place or insert).
             existing = next(
-                (
-                    cs
-                    for cs in orm_record.criterion_scores
-                    if cs.criterion_index == payload.criterion_index
-                ),
+                (cs for cs in orm_record.criterion_scores if cs.criterion_index == payload.criterion_index),
                 None,
             )
             if existing is not None:
@@ -284,7 +241,6 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
                     )
                 )
 
-            # Recompute the competence level over the full descriptor set.
             values = [cs.score for cs in orm_record.criterion_scores]
             if values:
                 mean = sum(values) / len(values)
@@ -294,8 +250,6 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
                 orm_record.mean_score = None
                 orm_record.score = None
 
-            # 2) Clear the leaving side's numbered list. Was "NULL the matching
-            #    text column"; the rows are deleted now, same destructive effect.
             fact_service = self._fact_service()
             leaving_key = FACT if leaving_type.key == STRONG else IMPROVEMENT
             fact_type = await EmployeeFactTypeService(
@@ -305,17 +259,12 @@ class ReviewSessionEmployeeEvaluationService(BaseService):
             ).get_by_key(leaving_key)
             await fact_service.delete_linked_facts(orm_record.id, fact_type.id)
 
-            # 3) Drop the competence from the leaving side of the RSE summary.
-            #    The comment rows go with it via ON DELETE CASCADE.
             if rse is not None:
                 await self.session.execute(
                     delete(ReviewSessionEmployeeDimension).where(
-                        ReviewSessionEmployeeDimension.review_session_employee_id
-                        == rse.id,
-                        ReviewSessionEmployeeDimension.review_session_employee_dimension_type_id
-                        == leaving_type.id,
-                        ReviewSessionEmployeeDimension.dimension_id
-                        == orm_record.dimension_id,
+                        ReviewSessionEmployeeDimension.review_session_employee_id == rse.id,
+                        ReviewSessionEmployeeDimension.review_session_employee_dimension_type_id == leaving_type.id,
+                        ReviewSessionEmployeeDimension.dimension_id == orm_record.dimension_id,
                     )
                 )
 

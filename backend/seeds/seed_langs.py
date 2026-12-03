@@ -12,12 +12,8 @@ async def seed_langs():
             {"id": 2, "short_name": "eng", "name": "English"},
             {"id": 3, "short_name": "ukr", "name": "Ukrainian"},
         ]:
-            # Check if language exists by id OR short_name
             result = await session.execute(
-                select(Lang).where(
-                    (Lang.id == lang_data["id"])
-                    | (Lang.short_name == lang_data["short_name"])
-                )
+                select(Lang).where((Lang.id == lang_data["id"]) | (Lang.short_name == lang_data["short_name"]))
             )
             existing = result.scalar_one_or_none()
 

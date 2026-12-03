@@ -20,7 +20,6 @@ class ReviewSessionDepartment(ReviewSessionDepartmentBase):
 
     @classmethod
     def from_orm_with_name(cls, record) -> "ReviewSessionDepartment":
-        """Build schema from ORM record, pulling department name from the relationship."""
         obj = cls.model_validate(record)
         if record.department:
             obj.department_name = record.department.name

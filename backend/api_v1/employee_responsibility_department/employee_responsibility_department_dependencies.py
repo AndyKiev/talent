@@ -28,12 +28,6 @@ async def get_employee_responsibility_department_service(
 async def responsibility_link_by_id(
     link_id: int,
     employee_id: int,
-    service: EmployeeResponsibilityDepartmentService = Depends(
-        get_employee_responsibility_department_service
-    ),
+    service: EmployeeResponsibilityDepartmentService = Depends(get_employee_responsibility_department_service),
 ) -> EmployeeResponsibilityDepartmentSchema:
-    """
-    Resolves a link by its own ID, scoped to the employee_id path parameter.
-    Returns 404 if the link does not exist or belongs to a different employee.
-    """
     return await service.get_by_id(link_id, employee_id)

@@ -387,8 +387,7 @@ async def reapply_events(employee_id: int, session: AsyncSession) -> None:
             elif code == "RESPONSIBILITY_DEPTS_CHANGE":
                 await replace_responsibility_departments(
                     employee_id,
-                    [d.department_id for d in change.dept_changes
-                     if d.change_dept_type.code == "RESPONSIBILITY_DEPT"],
+                    [d.department_id for d in change.dept_changes if d.change_dept_type.code == "RESPONSIBILITY_DEPT"],
                     session,
                 )
 

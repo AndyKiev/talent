@@ -1,15 +1,5 @@
-// src/components/layout/AccessTestButton.tsx
-// Main-menu indicator + entry point for "test as group" mode. Visible only to
-// developers (can_access_test). Turns vivid (warning) while impersonating.
 import { type FC, useState } from "react";
-import {
-    IconButton,
-    Tooltip,
-    Chip,
-    Stack,
-    Snackbar,
-    Alert,
-} from "@mui/material";
+import { IconButton, Tooltip, Chip, Stack, Snackbar, Alert } from "@mui/material";
 import TheaterComedyRounded from "@mui/icons-material/TheaterComedyRounded";
 import { useAuthStore } from "../../store/authStore";
 import AccessTestDialog from "./AccessTestDialog";
@@ -26,11 +16,8 @@ const AccessTestButton: FC = () => {
         severity: "success" | "error";
     }>({ open: false, message: "", severity: "success" });
 
-    const notify = (message: string, severity: "success" | "error") =>
-        setSnackbar({ open: true, message, severity });
+    const notify = (message: string, severity: "success" | "error") => setSnackbar({ open: true, message, severity });
 
-    // Only real developers/bypass users get the control. While testing, is_bypass
-    // is off but can_access_test stays true, so the icon never disappears mid-test.
     if (!user?.can_access_test) return null;
 
     const active = !!user.access_testing;

@@ -1,47 +1,12 @@
 #!/usr/bin/env python3
-"""
-Model Structure Scanner
-Location: talent/backend/utils/model_scanner.py
-
-Scans all *_model.py files under api_v1, parses SQLAlchemy class definitions,
-and emits a compact model_structure.txt that can be uploaded to Claude.
-
-Output format per model (example):
-
-=== Employee [table: employees] ===
-MIXINS: IntIdPkMixin, TimestampMixin
-COLUMNS:
-  code          String(10)       NOT NULL  UNIQUE
-  name          String(128)      NOT NULL
-  email         String(64)       NULL      UNIQUE
-  is_active     Boolean          NOT NULL  default=True
-  status_id     Integer FK->employee_statuses.id  NOT NULL
-  job_id        Integer FK->jobs.id                NOT NULL
-  lang_id       Integer FK->langs.id               NOT NULL
-RELATIONSHIPS:
-  user_groups   -> EmployeeUserGroupLink  (lazy=selectin)
-  status        -> EmployeeStatus         (lazy=selectin)
-  job           -> Job                    (lazy=selectin)
-  lang          -> Lang                   (lazy=selectin)
-  departments   -> EmployeeDepartment     (lazy=selectin)
-  events        -> EmployeeEvent          (lazy=selectin, FK=employee_id)
-  created_events-> EmployeeEvent          (lazy=selectin, FK=created_by)
-UNIQUE_CONSTRAINTS: (none)
-SOURCE: backend/api_v1/employee/employee_model.py
-"""
 
 import ast
 import re
 import sys
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
 
 def _unparse(node) -> str:
-    """Best-effort stringify an AST node (column type / default)."""
     try:
         return ast.unparse(node)
     except Exception:
@@ -49,7 +14,6 @@ def _unparse(node) -> str:
 
 
 def _extract_tablename(class_body: list) -> str | None:
-    """Return explicit __tablename__ value if present."""
     for node in class_body:
         if isinstance(node, ast.Assign):
             for t in node.targets:
@@ -60,36 +24,30 @@ def _extract_tablename(class_body: list) -> str | None:
 
 
 def _extract_table_args(class_body: list) -> list[str]:
-    """Extract UniqueConstraint names / column lists from __table_args__."""
     constraints = []
     for node in class_body:
         if isinstance(node, ast.Assign):
             for t in node.targets:
                 if isinstance(t, ast.Name) and t.id == "__table_args__":
-                    # Walk all Call nodes looking for UniqueConstraint(...)
                     for call in ast.walk(node.value):
                         if isinstance(call, ast.Call):
                             func = call.func
                             fname = (
                                 func.id
                                 if isinstance(func, ast.Name)
-                                else (
-                                    func.attr if isinstance(func, ast.Attribute) else ""
-                                )
+                                else (func.attr if isinstance(func, ast.Attribute) else "")
                             )
                             if fname == "UniqueConstraint":
                                 cols = [
                                     a.value
                                     for a in call.args
-                                    if isinstance(a, ast.Constant)
-                                    and isinstance(a.value, str)
+                                    if isinstance(a, ast.Constant) and isinstance(a.value, str)
                                 ]
                                 name_kw = next(
                                     (
                                         kw.value.value
                                         for kw in call.keywords
-                                        if kw.arg == "name"
-                                        and isinstance(kw.value, ast.Constant)
+                                        if kw.arg == "name" and isinstance(kw.value, ast.Constant)
                                     ),
                                     None,
                                 )
@@ -102,10 +60,6 @@ def _extract_table_args(class_body: list) -> list[str]:
 
 
 def _parse_mapped_column(call_node: ast.Call) -> dict:
-    """
-    Extract column metadata from a mapped_column(...) call node.
-    Returns dict with keys: fk, type_, nullable, unique, default, ondelete
-    """
     info: dict = {
         "type_": None,
         "fk": None,
@@ -118,7 +72,6 @@ def _parse_mapped_column(call_node: ast.Call) -> dict:
 
     for arg in call_node.args:
         s = _unparse(arg)
-        # ForeignKey("table.col", ...) as positional arg
         if "ForeignKey(" in s:
             fk_match = re.search(r'ForeignKey\(["\']([^"\']+)["\']', s)
             if fk_match:
@@ -145,55 +98,34 @@ def _parse_mapped_column(call_node: ast.Call) -> dict:
 
 
 def _find_mapped_column_call(annotation_node, value_node) -> dict | None:
-    """
-    Given an AnnAssign's annotation and value, find and parse mapped_column().
-    Returns column info dict or None if not a column.
-    """
     if value_node is None:
         return None
     for node in ast.walk(value_node):
         if isinstance(node, ast.Call):
             func = node.func
-            fname = (
-                func.id
-                if isinstance(func, ast.Name)
-                else func.attr if isinstance(func, ast.Attribute) else ""
-            )
+            fname = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
             if fname == "mapped_column":
                 return _parse_mapped_column(node)
     return None
 
 
 def _extract_mapped_type(annotation) -> str:
-    """
-    From Mapped[str] / Mapped[int | None] / Mapped[Optional[int]]
-    return the inner type string.
-    """
     s = _unparse(annotation)
-    # Mapped[X] -> X
     m = re.match(r"Mapped\[(.+)\]", s)
     if m:
         inner = m.group(1).strip()
-        # Normalize Optional[X] -> X | None
         inner = re.sub(r"Optional\[(.+)\]", r"\1 | None", inner)
         return inner
     return s
 
 
 def _is_relationship(value_node) -> dict | None:
-    """
-    If value_node contains a relationship() call, return its metadata dict.
-    """
     if value_node is None:
         return None
     for node in ast.walk(value_node):
         if isinstance(node, ast.Call):
             func = node.func
-            fname = (
-                func.id
-                if isinstance(func, ast.Name)
-                else func.attr if isinstance(func, ast.Attribute) else ""
-            )
+            fname = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
             if fname == "relationship":
                 info = {
                     "target": None,
@@ -202,7 +134,6 @@ def _is_relationship(value_node) -> dict | None:
                     "secondary": None,
                     "back_populates": None,
                 }
-                # First positional arg = target model string
                 if node.args:
                     a = node.args[0]
                     if isinstance(a, ast.Constant):
@@ -212,7 +143,6 @@ def _is_relationship(value_node) -> dict | None:
                     if kw.arg == "lazy":
                         info["lazy"] = val.strip("\"'")
                     elif kw.arg == "foreign_keys":
-                        # e.g. "[EmployeeEvent.employee_id]" or "foreign_keys=[...]"
                         fk_names = re.findall(r"\w+\.(\w+)", val)
                         info["fk"] = ", ".join(fk_names) if fk_names else val
                     elif kw.arg == "secondary":
@@ -229,10 +159,6 @@ def _camel_to_snake(name: str) -> str:
 
 
 def parse_model_file(path: Path) -> list[dict]:
-    """
-    Parse one *_model.py file and return a list of model dicts.
-    Each dict has: class_name, table_name, mixins, columns, relationships, unique_constraints, source
-    """
     source = path.read_text(encoding="utf-8")
     try:
         tree = ast.parse(source, filename=str(path))
@@ -246,25 +172,20 @@ def parse_model_file(path: Path) -> list[dict]:
         if not isinstance(node, ast.ClassDef):
             continue
 
-        # Only process classes that inherit from Base (directly or via mixins)
         bases = [_unparse(b) for b in node.bases]
         if not any("Base" in b or "Mixin" in b for b in bases):
             continue
 
-        # Filter out pure mixin definitions (IntIdPkMixin etc.)
         if node.name.endswith("Mixin"):
             continue
 
-        # Determine table name
         explicit_table = _extract_tablename(node.body)
         inferred_table = _camel_to_snake(node.name)
         table_name = explicit_table or inferred_table
 
-        # Mixins
         mixins = [b for b in bases if "Mixin" in b or b in ("Base",)]
         mixins_str = ", ".join(b for b in bases if "Mixin" in b)
 
-        # Unique constraints from __table_args__
         unique_constraints = _extract_table_args(node.body)
 
         columns = []
@@ -277,27 +198,21 @@ def parse_model_file(path: Path) -> list[dict]:
                 continue
 
             attr_name = stmt.target.id
-            # Skip dunder and private helpers
             if attr_name.startswith("__"):
                 continue
 
-            # Check if it's a relationship
             rel_info = _is_relationship(stmt.value)
             if rel_info is not None:
-                # Determine target from annotation if not in positional arg
                 if rel_info["target"] is None:
                     ann_inner = _extract_mapped_type(stmt.annotation)
-                    # list["Foo"] -> Foo
                     m = re.search(r'list\[["\'"]?(\w+)["\']?\]', ann_inner)
                     if m:
                         rel_info["target"] = m.group(1)
                     else:
-                        # Mapped["Foo"] or "Foo"
                         m2 = re.search(r'["\'](\w+)["\']', ann_inner)
                         if m2:
                             rel_info["target"] = m2.group(1)
                         else:
-                            # plain type name
                             rel_info["target"] = ann_inner.strip("\"'")
 
                 relationships.append(
@@ -308,12 +223,10 @@ def parse_model_file(path: Path) -> list[dict]:
                 )
                 continue
 
-            # Check if it's a mapped_column
             col_info = _find_mapped_column_call(stmt.annotation, stmt.value)
             if col_info is None:
                 continue
 
-            # Fill in python type from annotation if column type not found
             if col_info["type_"] is None:
                 col_info["type_"] = _extract_mapped_type(stmt.annotation)
 
@@ -342,7 +255,6 @@ def parse_model_file(path: Path) -> list[dict]:
 def format_column(col: dict) -> str:
     parts = [f"  {col['name']:<20}"]
 
-    # Type
     t = col["type_"] or "?"
     if col["fk"]:
         parts.append(f"FK->{col['fk']}")
@@ -351,13 +263,11 @@ def format_column(col: dict) -> str:
     else:
         parts.append(t)
 
-    # Nullable
     if col["nullable"] == "False":
         parts.append("NOT NULL")
     elif col["nullable"] == "True":
         parts.append("NULL")
     else:
-        # guess from python type annotation
         ann = col.get("type_") or ""
         if "None" in ann:
             parts.append("NULL")
@@ -413,7 +323,6 @@ def format_model(m: dict) -> str:
         for uc in m["unique_constraints"]:
             lines.append(f"  {uc}")
 
-    # Shorten source path to relative
     src = m["source"]
     for marker in ["backend/api_v1", "api_v1"]:
         idx = src.find(marker)
@@ -436,23 +345,22 @@ def scan_models(api_v1_root: str, output_file: str) -> None:
 
     all_models = []
     for mf in model_files:
-        # Skip base models and oracle models
         if mf.name in ("base_model.py", "base_model_oracle.py"):
             continue
         parsed = parse_model_file(mf)
         all_models.extend(parsed)
         if parsed:
             print(
-                f"  [OK] {mf.relative_to(root.parent)} — {len(parsed)} model(s): {', '.join(m['class_name'] for m in parsed)}"
+                f"  [OK] {mf.relative_to(root.parent)} - {len(parsed)} model(s): {', '.join(m['class_name'] for m in parsed)}"
             )
         else:
-            print(f"  ~ {mf.relative_to(root.parent)} — (skipped / no Base subclasses)")
+            print(f"  ~ {mf.relative_to(root.parent)} - (skipped / no Base subclasses)")
 
     out = Path(output_file)
     out.parent.mkdir(parents=True, exist_ok=True)
 
     header = (
-        "# model_structure.txt — auto-generated by model_scanner.py\n"
+        "# model_structure.txt - auto-generated by model_scanner.py\n"
         f"# Models found: {len(all_models)}\n"
         f"# Source root:  {root}\n"
         "#\n"
@@ -467,7 +375,7 @@ def scan_models(api_v1_root: str, output_file: str) -> None:
         f.write(header)
         f.writelines(format_model(m) for m in all_models)
 
-    print(f"\n[OK] model_structure.txt written → {out}  ({len(all_models)} models)")
+    print(f"\n[OK] model_structure.txt written -> {out}  ({len(all_models)} models)")
 
 
 if __name__ == "__main__":

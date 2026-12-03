@@ -1,5 +1,4 @@
-// src/types/essence.ts
-import type { ElementType } from 'react';
+import type { ElementType } from "react";
 
 export interface RawEssenceConfig {
     parent: string;
@@ -11,7 +10,7 @@ export interface RawEssenceConfig {
     isGroup?: boolean;
     parentGroup?: string;
     groupKey?: string;
-    isTree?: boolean;   // marks a tree/organigram essence (renders TreeEssenceCard)
+    isTree?: boolean; // marks a tree/organigram essence (renders TreeEssenceCard)
 }
 
 export interface CardEssenceConfig {

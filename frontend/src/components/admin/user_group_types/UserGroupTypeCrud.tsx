@@ -1,36 +1,28 @@
-// src/components/admin/user_group_types/UserGroupTypeCrud.tsx
-import React, { useCallback, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-    Alert,
-    Box,
-    Button,
-    Paper,
-    Snackbar,
-    Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import { DataGrid } from '@mui/x-data-grid';
-import { fetchUserGroupTypes, type UserGroupType } from './userGroupTypeApi';
-import { useUserGroupTypeMutations } from './useUserGroupTypeMutations';
-import { useUserGroupTypeColumns, type EditingState } from './useUserGroupTypeColumns';
-import { UserGroupTypeForm } from './UserGroupTypeForm';
-import { FieldEditConfirmDialog, type PendingEdit } from '../../ui/FieldEditConfirmDialog';
-import { UserGroupTypeDeleteDialog } from './UserGroupTypeDeleteDialog';
-import { useDataGridLocale } from '../../../hooks/useDataGridLocale';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
-import cfl from '../../../utils/helpers.ts';
-import { AsyncContent } from '../../ui/AsyncContent';
-import {USER_GROUP_TYPE_QK} from "../../../utils/queryKeys.ts";
+import React, { useCallback, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Box, Button, Paper, Snackbar, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { DataGrid } from "@mui/x-data-grid";
+import { fetchUserGroupTypes, type UserGroupType } from "./userGroupTypeApi";
+import { useUserGroupTypeMutations } from "./useUserGroupTypeMutations";
+import { useUserGroupTypeColumns, type EditingState } from "./useUserGroupTypeColumns";
+import { UserGroupTypeForm } from "./UserGroupTypeForm";
+import { FieldEditConfirmDialog, type PendingEdit } from "../../ui/FieldEditConfirmDialog";
+import { UserGroupTypeDeleteDialog } from "./UserGroupTypeDeleteDialog";
+import { useDataGridLocale } from "../../../hooks/useDataGridLocale";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
+import cfl from "../../../utils/helpers.ts";
+import { AsyncContent } from "../../ui/AsyncContent";
+import { USER_GROUP_TYPE_QK } from "../../../utils/queryKeys.ts";
 
 export function UserGroupTypeCrud() {
     const getString = useString({ str });
 
     const [snackbar, setSnackbar] = useState({
         open: false,
-        message: '',
-        severity: 'success' as 'success' | 'error',
+        message: "",
+        severity: "success" as "success" | "error",
     });
 
     const [formOpen, setFormOpen] = useState(false);
@@ -39,7 +31,11 @@ export function UserGroupTypeCrud() {
     const [rowToDelete, setRowToDelete] = useState<UserGroupType | null>(null);
     const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 });
 
-    const { data: rows = [], isLoading, error } = useQuery({
+    const {
+        data: rows = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: USER_GROUP_TYPE_QK,
         queryFn: fetchUserGroupTypes,
         staleTime: 2 * 60 * 1000,
@@ -58,26 +54,23 @@ export function UserGroupTypeCrud() {
 
     const localeText = useDataGridLocale();
 
-    const handleEditFieldClick = useCallback(
-        (row: UserGroupType, field: string, e: React.MouseEvent) => {
-            e.stopPropagation();
-            setEditingState({ id: row.id, field });
-        },
-        [],
-    );
+    const handleEditFieldClick = useCallback((row: UserGroupType, field: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setEditingState({ id: row.id, field });
+    }, []);
 
     const handleRequestSave = useCallback(
         (row: UserGroupType, field: string, newValue: string) => {
             const fieldLabelMap: Record<string, string> = {
-                name: getString('name') || 'Name',
-                description: getString('description') || 'Description',
+                name: getString("name") || "Name",
+                description: getString("description") || "Description",
             };
             setPendingEdit({
                 id: row.id,
                 fieldLabel: fieldLabelMap[field] ?? field,
                 field,
                 newValue,
-                oldValue: String((row as unknown as Record<string, unknown>)[field] ?? ''),
+                oldValue: String((row as unknown as Record<string, unknown>)[field] ?? ""),
             });
         },
         [getString],
@@ -122,22 +115,17 @@ export function UserGroupTypeCrud() {
 
     return (
         <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
                 <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>
-                    {getString('userGroupTypes') || 'User Group Types'}
+                    {getString("userGroupTypes") || "User Group Types"}
                 </Typography>
-                <Button
-                    variant="contained"
-                    size="medium"
-                    startIcon={<AddIcon />}
-                    onClick={() => setFormOpen(true)}
-                >
-                    {cfl(getString('addUserGroupType')) || 'Add Type'}
+                <Button variant="contained" size="medium" startIcon={<AddIcon />} onClick={() => setFormOpen(true)}>
+                    {cfl(getString("addUserGroupType")) || "Add Type"}
                 </Button>
             </Box>
 
             <AsyncContent isLoading={isLoading} error={error}>
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -146,19 +134,15 @@ export function UserGroupTypeCrud() {
                         pageSizeOptions={[5, 10, 25, 50]}
                         disableRowSelectionOnClick
                         getRowId={(row) => row.id}
-                        getRowHeight={() => 'auto'}
+                        getRowHeight={() => "auto"}
                         localeText={localeText}
                         hideFooterSelectedRowCount
-                        sx={{ '& .MuiDataGrid-cell': { alignItems: 'center', py: 1 } }}
+                        sx={{ "& .MuiDataGrid-cell": { alignItems: "center", py: 1 } }}
                     />
                 </Paper>
             </AsyncContent>
 
-            <UserGroupTypeForm
-                open={formOpen}
-                onClose={() => setFormOpen(false)}
-                createMutation={createMutation}
-            />
+            <UserGroupTypeForm open={formOpen} onClose={() => setFormOpen(false)} createMutation={createMutation} />
 
             <FieldEditConfirmDialog
                 pending={pendingEdit}
@@ -179,12 +163,12 @@ export function UserGroupTypeCrud() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
                 <Alert
                     severity={snackbar.severity}
                     onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                    sx={{ width: '100%' }}
+                    sx={{ width: "100%" }}
                 >
                     {snackbar.message}
                 </Alert>

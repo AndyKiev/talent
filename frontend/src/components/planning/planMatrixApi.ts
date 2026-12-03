@@ -1,12 +1,9 @@
-// src/components/planning/planMatrixApi.ts
-import { axiosInstance } from '../../api/axiosInstance';
-import { BASE_URL } from '../../utils/eNums';
+import { axiosInstance } from "../../api/axiosInstance";
+import { BASE_URL } from "../../utils/eNums";
 
 const MATRICES = `${BASE_URL}/admin/plan_matrices`;
 
-// ── Types (mirror backend plan_matrix_schema.py) ───────────────────────────
-
-export type TargetMode = 'total' | 'by_status';
+export type TargetMode = "total" | "by_status";
 
 export interface JobDef {
     id: string;
@@ -99,13 +96,7 @@ export interface Matrix {
     data: MatrixRow[];
 }
 
-// ── Fetch ────────────────────────────────────────────────────────────────────
-
-export const fetchPlanMatrixBySession = async (
-    planSessionId: number,
-): Promise<Matrix> => {
-    const res = await axiosInstance.get<Matrix>(
-        `${MATRICES}/by_session/${planSessionId}`,
-    );
+export const fetchPlanMatrixBySession = async (planSessionId: number): Promise<Matrix> => {
+    const res = await axiosInstance.get<Matrix>(`${MATRICES}/by_session/${planSessionId}`);
     return res.data;
 };

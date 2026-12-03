@@ -1,15 +1,3 @@
-"""
-Insert display-name / person-event translations directly into the DB
-(msg_key + msg tables). No HTTP, no permissions needed.
-
-Run from anywhere:
-
-    python backend/seeds/seed_person_name_translations.py
-
-Safe to run repeatedly — insert-only, never overwrites an existing value.
-lang_id 2 = English, lang_id 3 = Ukrainian.
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -24,9 +12,7 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# (name, eng_value, ukr_value)
 TRANSLATIONS: list[tuple[str, str, str]] = [
-    # ── App setting: name order (developer Settings + per-user /settings) ──
     (
         "settingSurnameFirstInNames",
         "Surname first in names",
@@ -35,13 +21,12 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     (
         "settingSurnameFirstInNamesDesc",
         "When ON, names are shown as 'Surname Name'; when OFF, as 'Name Surname'. "
-        "Each user may set their own order — it changes only what you see, never "
+        "Each user may set their own order - it changes only what you see, never "
         "the stored data.",
-        "Коли увімкнено, імена показуються як 'Прізвище Ім'я'; коли вимкнено — "
-        "'Ім'я Прізвище'. Кожен користувач може обрати власний порядок — це "
+        "Коли увімкнено, імена показуються як 'Прізвище Ім'я'; коли вимкнено - "
+        "'Ім'я Прізвище'. Кожен користувач може обрати власний порядок - це "
         "змінює лише те, що бачите ви, а не збережені дані.",
     ),
-    # ── App setting: surname-change policy ──
     (
         "settingPersonLastNameChangeFemaleOnly",
         "Surname change for women only",
@@ -52,9 +37,8 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "When ON, a surname-change event may only be recorded for a person whose "
         "sex is female. When OFF, it may be recorded for anyone.",
         "Коли увімкнено, подію зміни прізвища можна зареєструвати лише для особи "
-        "жіночої статі. Коли вимкнено — для будь-кого.",
+        "жіночої статі. Коли вимкнено - для будь-кого.",
     ),
-    # ── Backend — person event errors ──
     (
         "personEventNotFound",
         "Event with ID ${eventId} not found",
@@ -90,7 +74,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "An applied event can no longer be edited or deleted",
         "Застосовану подію більше не можна змінити або видалити",
     ),
-    # ── Backend — person event success ──
     ("personEventCreateSuccess", "Event recorded", "Подію зареєстровано"),
     (
         "personEventStatusChangeSuccess",
@@ -98,7 +81,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "Подію переведено у '${status}'",
     ),
     ("personEventDeleteSuccess", "Event deleted", "Подію видалено"),
-    # ── Frontend — surname change dialog + history ──
     ("lastNameChange", "Surname change", "Зміна прізвища"),
     ("lastNameHistory", "Surname history", "Історія прізвища"),
     ("newLastName", "New surname", "Нове прізвище"),
@@ -111,13 +93,10 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "No surname changes recorded",
         "Змін прізвища не зареєстровано",
     ),
-    # ── Backend — employee errors ──
     (
         "employeePersonRequired",
-        "A person must be created before the employee: name parts are stored on "
-        "the person record.",
-        "Спочатку потрібно створити особу, а потім працівника: частини імені "
-        "зберігаються в записі особи.",
+        "A person must be created before the employee: name parts are stored on the person record.",
+        "Спочатку потрібно створити особу, а потім працівника: частини імені зберігаються в записі особи.",
     ),
 ]
 
@@ -140,9 +119,7 @@ async def seed_translations():
             existing_keys = {row[0]: row[1] for row in result.all()}
 
         result = await session.execute(select(Msg.msg_key_id, Msg.lang_id))
-        existing_pairs: set[tuple[int, int]] = {
-            (row[0], row[1]) for row in result.all()
-        }
+        existing_pairs: set[tuple[int, int]] = {(row[0], row[1]) for row in result.all()}
 
         new_msgs = 0
         for name, eng_val, ukr_val in TRANSLATIONS:
@@ -159,7 +136,7 @@ async def seed_translations():
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted")
         if new_keys == 0 and new_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

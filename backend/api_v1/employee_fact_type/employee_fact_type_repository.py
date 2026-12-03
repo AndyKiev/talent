@@ -3,6 +3,4 @@ from backend.api_v1.employee_fact_type.employee_fact_type_model import EmployeeF
 
 
 class EmployeeFactTypeRepository(BaseRepository):
-    """CRUD only — everything is inherited from BaseRepository."""
-
     model = EmployeeFactType

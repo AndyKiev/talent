@@ -24,14 +24,6 @@ router = APIRouter(
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
-# No route Guards here on purpose: every path is keyed by kpi_id / mission_id, so
-# there is no {employee_id} for a scoped guard to read. The service resolves the
-# owning employee and calls EmployeeMissionAccess.assert_can_manage first.
-# There is deliberately NO read route here: KPIs are only ever read through
-# GET /employee_missions/employee/{employee_id}, which carries the scoped read
-# guard. Adding one later would need its own assert_can_read, exactly like the
-# comment and dimension-link GETs.
-
 
 @router.post(
     "/mission/{mission_id}",
@@ -40,9 +32,7 @@ router = APIRouter(
 async def create_kpi(
     mission_id: int,
     payload: EmployeeMissionKpiCreate,
-    service: Annotated[
-        EmployeeMissionKpiService, Depends(get_employee_mission_kpi_service)
-    ],
+    service: Annotated[EmployeeMissionKpiService, Depends(get_employee_mission_kpi_service)],
 ):
     return await service.create_kpi(mission_id, payload)
 
@@ -54,20 +44,14 @@ async def create_kpi(
 async def update_kpi(
     kpi_id: int,
     payload: EmployeeMissionKpiUpdate,
-    service: Annotated[
-        EmployeeMissionKpiService, Depends(get_employee_mission_kpi_service)
-    ],
+    service: Annotated[EmployeeMissionKpiService, Depends(get_employee_mission_kpi_service)],
 ):
-    """Edit the KPI text and/or set its fulfilment percentage (0-100)."""
     return await service.update_kpi(kpi_id, payload)
 
 
 @router.delete("/{kpi_id}")
 async def delete_kpi(
     kpi_id: int,
-    service: Annotated[
-        EmployeeMissionKpiService, Depends(get_employee_mission_kpi_service)
-    ],
+    service: Annotated[EmployeeMissionKpiService, Depends(get_employee_mission_kpi_service)],
 ):
-    """Refused when it is the mission's last KPI."""
     return {"detail": await service.delete_kpi(kpi_id)}

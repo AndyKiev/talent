@@ -1,19 +1,3 @@
-"""
-Seeder: populate personal data for every employee in the last review session
-(except UKR7101004).
-
-For each employee it:
-  1. Personal data: birth date, hire date, marital status, sex
-  2. Education: 1-2 Ukrainian institutions (university + optional college)
-  3. Foreign languages: 1-2 languages with CEFR levels
-  4. Children: 0-2 children with birth dates
-
-All sections are idempotent — skips data that already exists.
-
-Run:
-    cd backend && poetry run python seeds/seed_personal_data.py
-"""
-
 import asyncio
 import random
 import sys
@@ -46,9 +30,6 @@ from backend.api_v1.table_relationship_links.employee_personal_data_model import
 )
 from backend.database.db_helper import db_helper
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Data banks
-# ═══════════════════════════════════════════════════════════════════════════════
 
 _INSTITUTIONS: list[dict] = [
     {
@@ -121,8 +102,6 @@ _COLLEGES: list[dict] = [
     },
 ]
 
-# Language keys must match the frontend FOREIGN_LANGUAGES constant
-# (english / french). The display label comes from getString(labelKey).
 _LANGUAGES: list[dict] = [
     {"language": "english", "level_code": "B1"},
     {"language": "english", "level_code": "B2"},
@@ -131,27 +110,16 @@ _LANGUAGES: list[dict] = [
     {"language": "french", "level_code": "A2"},
 ]
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Helpers
-# ═══════════════════════════════════════════════════════════════════════════════
-
 
 def _random_date(start: date, end: date) -> date:
     delta = (end - start).days
     return start + timedelta(days=random.randint(0, delta))
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Section: Personal Data
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def _seed_personal_data(session, emp: Employee):
-    result = await session.execute(
-        select(EmployeePersonalData).where(EmployeePersonalData.employee_id == emp.id)
-    )
+    result = await session.execute(select(EmployeePersonalData).where(EmployeePersonalData.employee_id == emp.id))
     if result.scalar_one_or_none() is not None:
-        print("   [SKIP] personal_data — already exists, skipping.")
+        print("   [SKIP] personal_data - already exists, skipping.")
         return
 
     sex = random.choice(["male", "female"])
@@ -160,8 +128,6 @@ async def _seed_personal_data(session, emp: Employee):
     hire_start = max(birth + timedelta(days=20 * 365), date(2005, 1, 1))
     hire = _random_date(hire_start, date(2024, 12, 31))
 
-    # PERSON-level facts go on the linked person; the 1:1 personal-data
-    # table keeps only employment dates.
     person = emp.person
     if person.sex_id is None:
         person.sex_id = SEX_ID_BY_NAME.get(sex)
@@ -178,17 +144,10 @@ async def _seed_personal_data(session, emp: Employee):
     print(f"   personal_data: {sex}, {marital}, born {birth}, hired {hire}")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Section: Education
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def _seed_education(session, emp: Employee, degree_map: dict[str, int]):
-    result = await session.execute(
-        select(EmployeeEducation).where(EmployeeEducation.employee_id == emp.id)
-    )
+    result = await session.execute(select(EmployeeEducation).where(EmployeeEducation.employee_id == emp.id))
     if list(result.scalars().all()):
-        print("   [SKIP] education — already exists, skipping.")
+        print("   [SKIP] education - already exists, skipping.")
         return
 
     uni = random.choice(_INSTITUTIONS)
@@ -216,27 +175,17 @@ async def _seed_education(session, emp: Employee, degree_map: dict[str, int]):
             graduation_year=grad_year2,
         )
         session.add(edu2)
-        print(
-            f"   education (college): {col['name']} ({col['speciality']}, {grad_year2})"
-        )
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Section: Languages
-# ═══════════════════════════════════════════════════════════════════════════════
+        print(f"   education (college): {col['name']} ({col['speciality']}, {grad_year2})")
 
 
 async def _seed_languages(session, emp: Employee, level_by_code: dict[str, int]):
-    # Languages hang off the PERSON, not the employee.
     result = await session.execute(
-        select(EmployeeLanguageProfile).where(
-            EmployeeLanguageProfile.person_id == emp.person_id
-        )
+        select(EmployeeLanguageProfile).where(EmployeeLanguageProfile.person_id == emp.person_id)
     )
     existing_profile = result.scalar_one_or_none()
 
     if existing_profile is not None and existing_profile.languages:
-        print("   [SKIP] languages — already exist, skipping.")
+        print("   [SKIP] languages - already exist, skipping.")
         return
 
     if existing_profile is None:
@@ -263,18 +212,10 @@ async def _seed_languages(session, emp: Employee, level_by_code: dict[str, int])
         print(f"   language: {lang['language']} ({lang['level_code']})")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Section: Children
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def _seed_children(session, emp: Employee):
-    # Children hang off the PERSON, not the employee.
-    result = await session.execute(
-        select(EmployeeChild).where(EmployeeChild.person_id == emp.person_id)
-    )
+    result = await session.execute(select(EmployeeChild).where(EmployeeChild.person_id == emp.person_id))
     if list(result.scalars().all()):
-        print("   [SKIP] children — already exist, skipping.")
+        print("   [SKIP] children - already exist, skipping.")
         return
 
     count = random.choices([0, 1, 2], weights=[30, 40, 30])[0]
@@ -285,33 +226,21 @@ async def _seed_children(session, emp: Employee):
         print(f"   child born {birth}")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Main
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 async def seed_personal_data():
     async with db_helper.session_factory() as session:
-        # ── 1. Last review session ──────────────────────────────────────────
-        result = await session.execute(
-            select(ReviewSession).order_by(desc(ReviewSession.id)).limit(1)
-        )
+        result = await session.execute(select(ReviewSession).order_by(desc(ReviewSession.id)).limit(1))
         session_obj = result.scalar_one_or_none()
         if not session_obj:
-            print("[ERR] No review session found — seed aborted.")
+            print("[ERR] No review session found - seed aborted.")
             return
         print(f"Session: {session_obj.name} (id={session_obj.id})")
 
-        # ── 2. Excluded employee ────────────────────────────────────────────
-        result = await session.execute(
-            select(Employee).where(Employee.code == "UKR7101004")
-        )
+        result = await session.execute(select(Employee).where(Employee.code == "UKR7101004"))
         excluded_emp = result.scalar_one_or_none()
         excluded_id = excluded_emp.id if excluded_emp else None
         if excluded_emp:
             print(f"[SKIP] Excluding: {excluded_emp.name} ({excluded_emp.code})")
 
-        # ── 3. Get distinct employee IDs in the session ─────────────────────
         result = await session.execute(
             select(ReviewSessionEmployee.employee_id)
             .where(ReviewSessionEmployee.session_id == session_obj.id)
@@ -326,12 +255,10 @@ async def seed_personal_data():
             print("[WARN] No employees to seed.")
             return
 
-        # ── 4. Load employees ───────────────────────────────────────────────
         result = await session.execute(select(Employee).where(Employee.id.in_(emp_ids)))
         employees: list[Employee] = list(result.scalars().all())
         employees.sort(key=lambda e: e.name or "")
 
-        # ── 5. Lookup: education degrees ────────────────────────────────────
         result = await session.execute(select(EducationDegree))
         degrees = list(result.scalars().all())
         degree_map: dict[str, int] = {}
@@ -349,19 +276,15 @@ async def seed_personal_data():
             degree_map["bachelor"] = degrees[0].id
         print(f"{len(degrees)} education degrees, map: {list(degree_map.keys())}")
 
-        # ── 6. Lookup: language levels ──────────────────────────────────────
-        result = await session.execute(
-            select(LanguageLevel).order_by(LanguageLevel.sort_order)
-        )
+        result = await session.execute(select(LanguageLevel).order_by(LanguageLevel.sort_order))
         lang_levels = list(result.scalars().all())
         level_by_code: dict[str, int] = {ll.code: ll.id for ll in lang_levels}
         print(f"{len(lang_levels)} language levels: {list(level_by_code.keys())}")
 
-        # ── 7. Per-employee loop ────────────────────────────────────────────
         for emp in employees:
-            print(f"\n{'─'*60}")
+            print(f"\n{'─' * 60}")
             print(f"{emp.name} ({emp.code})")
-            print(f"{'─'*60}")
+            print(f"{'─' * 60}")
 
             await _seed_personal_data(session, emp)
             await _seed_education(session, emp, degree_map)
@@ -370,9 +293,9 @@ async def seed_personal_data():
             await _seed_children(session, emp)
 
         await session.commit()
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"[DONE] Done! Personal data seeded for {len(employees)} employees.")
-        print(f"{'='*60}")
+        print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":

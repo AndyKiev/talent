@@ -17,9 +17,7 @@ class EmployeeTrainingStatusNotFound(NotFoundError):
 
     def __init__(self, employee_training_status_id: int) -> None:
         self.template_vars = {"employeeTrainingStatusId": employee_training_status_id}
-        self.fallback = (
-            f"Employee training status with ID {employee_training_status_id} not found"
-        )
+        self.fallback = f"Employee training status with ID {employee_training_status_id} not found"
         super().__init__("EmployeeTrainingStatus", "id", employee_training_status_id)
 
 
@@ -46,10 +44,7 @@ class EmployeeTrainingStatusDeleteError(DeleteError):
 
     def __init__(self, key: str) -> None:
         self.template_vars = {"key": key}
-        self.fallback = (
-            f"Employee training status '{key}' cannot be deleted because it is "
-            f"referenced by other records"
-        )
+        self.fallback = f"Employee training status '{key}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

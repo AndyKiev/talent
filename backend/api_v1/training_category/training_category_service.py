@@ -1,4 +1,3 @@
-
 from backend.api_v1.base.base_service import BaseService
 from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee.employee_schema import EmployeeSchema
@@ -44,9 +43,7 @@ class TrainingCategoryService(BaseService):
         records = await self.get_all(sort=["name"])
         return [TrainingCategorySchema.model_validate(r) for r in records]
 
-    async def _check_unique(
-        self, name: str | None, key: str | None, exclude_id: int | None = None
-    ) -> None:
+    async def _check_unique(self, name: str | None, key: str | None, exclude_id: int | None = None) -> None:
         if name:
             existing = await self.repository.get_by_field("name", name)
             if existing and existing.id != exclude_id:
@@ -56,16 +53,12 @@ class TrainingCategoryService(BaseService):
             if existing and existing.id != exclude_id:
                 raise await self._resolve_domain_error(TrainingCategoryKeyTaken(key))
 
-    async def create_training_category(
-        self, data: TrainingCategoryCreate
-    ) -> MutationResponse[TrainingCategorySchema]:
+    async def create_training_category(self, data: TrainingCategoryCreate) -> MutationResponse[TrainingCategorySchema]:
         await self._check_unique(data.name, data.key)
         try:
             record = await self.create(data)
             schema = TrainingCategorySchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                TrainingCategoryCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(TrainingCategoryCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(TrainingCategoryKeyTaken(data.key))
@@ -78,9 +71,7 @@ class TrainingCategoryService(BaseService):
             orm_record = await self.get_by_id(record_id)
             updated = await self.update(orm_record, data, partial=True)
             schema = TrainingCategorySchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                TrainingCategoryUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(TrainingCategoryUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(TrainingCategoryKeyTaken(data.key))

@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,16 +34,6 @@ from backend.utils.enums import OperationVerb
 
 
 class EmployeeMissionCommentService(BaseService):
-    """
-    Comments on a mission — the EMPLOYEE's write surface.
-
-    Note the different gate from every other mission service: `assert_can_author`
-    (the subject employee, or admin/dev), not `assert_can_manage` (the oversight
-    manager). An employee cannot edit their plan but can talk about it; an
-    oversight manager holds the opposite rights and comments only through the
-    review notes their role already provides.
-    """
-
     def __init__(
         self,
         repository: EmployeeMissionCommentRepository,
@@ -66,15 +55,11 @@ class EmployeeMissionCommentService(BaseService):
     async def _get_comment_or_404(self, comment_id: int):
         record = await self.repository.get_by_id(comment_id)
         if not record:
-            raise await self._resolve_domain_error(
-                EmployeeMissionCommentNotFound(comment_id)
-            )
+            raise await self._resolve_domain_error(EmployeeMissionCommentNotFound(comment_id))
         return record
 
     async def _to_schema(self, records: list) -> list[EmployeeMissionCommentSchema]:
-        minis = await fetch_employee_minis(
-            self.session, [r.author_employee_id for r in records]
-        )
+        minis = await fetch_employee_minis(self.session, [r.author_employee_id for r in records])
         out = []
         for record in records:
             schema = EmployeeMissionCommentSchema.model_validate(record)
@@ -83,13 +68,7 @@ class EmployeeMissionCommentService(BaseService):
             out.append(schema)
         return out
 
-    async def get_for_mission(
-        self, mission_id: int
-    ) -> list[EmployeeMissionCommentSchema]:
-        """Scoped read: this route is keyed by mission_id, so there is no
-        {employee_id} for PeopleReviewScopedGuard to check — resolve the owner
-        first and apply the same audience here. Comments are free text about a
-        person, so an unguarded read would be the worst leak in the feature."""
+    async def get_for_mission(self, mission_id: int) -> list[EmployeeMissionCommentSchema]:
         employee_id = await self._mission_employee_id(mission_id)
         await self.access.assert_can_read(employee_id)
         records = await self.repository.get_for_mission(mission_id)
@@ -118,9 +97,7 @@ class EmployeeMissionCommentService(BaseService):
         await self.session.commit()
 
         schema = (await self._to_schema([comment]))[0]
-        detail = await self._resolve_domain_success(
-            EmployeeMissionCommentCreateSuccess()
-        )
+        detail = await self._resolve_domain_success(EmployeeMissionCommentCreateSuccess())
         return MutationResponse(detail=detail, data=schema)
 
     async def update_comment(
@@ -142,9 +119,7 @@ class EmployeeMissionCommentService(BaseService):
         await self.session.commit()
 
         schema = (await self._to_schema([record]))[0]
-        detail = await self._resolve_domain_success(
-            EmployeeMissionCommentUpdateSuccess()
-        )
+        detail = await self._resolve_domain_success(EmployeeMissionCommentUpdateSuccess())
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_comment(self, comment_id: int) -> str:

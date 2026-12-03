@@ -14,14 +14,6 @@ from backend.api_v1.employee_fact_type.employee_fact_type_repository import (
 
 
 class EmployeeFactTypeService(BaseService):
-    """A tiny READ-ONLY lookup essence — the two rows are seeded.
-
-    No create/update/delete on purpose: the keys ('fact', 'improvement') are a
-    code contract. Which list a fact is drawn in, which add-box creates it and
-    which side `flip_competence` clears are all resolved by key. Only the
-    display name is meant to change, and that is a translation, not a row edit.
-    """
-
     def __init__(
         self,
         repository: EmployeeFactTypeRepository,
@@ -37,11 +29,7 @@ class EmployeeFactTypeService(BaseService):
         return record
 
     async def get_by_key(self, key: str) -> EmployeeFactType:
-        """Resolve a kind BY KEY — the way every piece of business logic must
-        reach these rows, so that reseeding (which changes ids) is harmless."""
-        record = await self.session.scalar(
-            select(EmployeeFactType).where(EmployeeFactType.key == key)
-        )
+        record = await self.session.scalar(select(EmployeeFactType).where(EmployeeFactType.key == key))
         if not record:
             raise await self._resolve_domain_error(EmployeeFactTypeKeyNotFound(key))
         return record

@@ -1,18 +1,3 @@
-"""Reusable full CRUD lifecycle for a standard admin essence.
-
-Mutating endpoints wrap results as MutationResponse {detail, data}; GETs
-return the bare schema. A new essence gets API coverage with ~10 lines:
-
-    def test_crud(api):
-        run_crud_lifecycle(
-            api,
-            path="/admin/department_categories",
-            create_body={"name": unique_name("dep_cat"), "sort_order": 9999},
-            update_body={"description": "E2E updated"},
-        )
-"""
-
-
 import httpx
 
 

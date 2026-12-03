@@ -24,22 +24,11 @@ class JobRequirementGroup(IntIdPkMixin, Base):
         nullable=False,
     )
     name: Mapped[str] = mapped_column(String(128), nullable=False)
-    # Only ONE group may be active per job — enforced by the service
-    # (activating a group deactivates its siblings in the same job).
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    created_by: Mapped[int] = mapped_column(
-        Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_by: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
-    # Relationships
-    # NOLOAD: the API never exposes the job object (job_id is enough), and an
-    # eager Job load drags its link graphs (process roles, trainings, groups).
     job: Mapped["Job"] = relationship(lazy="noload")
-    # NOLOAD: creator isn't exposed by the API, and a full Employee eager-load
-    # drags its whole selectin graph (events, departments, person, …).
     creator: Mapped["Employee"] = relationship(
         foreign_keys=[created_by],
         lazy="noload",
@@ -52,6 +41,5 @@ class JobRequirementGroup(IntIdPkMixin, Base):
 
     def __repr__(self) -> str:
         return (
-            f"<JobRequirementGroup(id={self.id}, job_id={self.job_id}, "
-            f"name='{self.name}', is_active={self.is_active})>"
+            f"<JobRequirementGroup(id={self.id}, job_id={self.job_id}, name='{self.name}', is_active={self.is_active})>"
         )

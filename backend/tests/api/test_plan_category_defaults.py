@@ -13,13 +13,14 @@ def test_list_returns_rows(api: httpx.Client):
 
 
 def test_create_delete_lifecycle(api: httpx.Client):
-    # plan_category_defaults has no PATCH — only POST/GET/DELETE.
-    # Create a department_category first.
     cat_name = unique_name("pcd_cat")
-    cat_resp = api.post(CAT_PATH, json={
-        "name": cat_name,
-        "description": "E2E temp for plan_category_default",
-    })
+    cat_resp = api.post(
+        CAT_PATH,
+        json={
+            "name": cat_name,
+            "description": "E2E temp for plan_category_default",
+        },
+    )
     assert cat_resp.status_code == 201, cat_resp.text
     cat_id = cat_resp.json()["data"]["id"]
 
@@ -31,7 +32,6 @@ def test_create_delete_lifecycle(api: httpx.Client):
         assert "detail" in payload and "data" in payload
         record_id = payload["data"]["id"]
 
-        # No GET /{id} route on this essence (405) - verify via the LIST
         def in_list() -> bool:
             rows = api.get(PATH).json()
             return any(row["id"] == record_id for row in rows)

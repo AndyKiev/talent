@@ -22,9 +22,6 @@ from backend.database.db_helper import db_helper
 from backend.utils.enums import EssenceName, OperationTypes, OperationVerb
 from backend.utils.name_order import resolve_surname_first, set_surname_first
 
-# No import from user_dependency — that module imports us, so importing it
-# here would create a circular dependency.
-# We build UserService directly from a session wherever we need it.
 
 router = APIRouter(prefix="/jwt", tags=["JWT"])
 
@@ -32,7 +29,6 @@ http_bearer = HTTPBearer()
 
 
 def _make_service(session: AsyncSession) -> EmployeeService:
-    """Minimal service factory for use within jwt_auth only."""
     return EmployeeService(repository=EmployeeRepository(session=session))
 
 
@@ -41,7 +37,6 @@ def get_current_token_payload(
 ) -> dict:
     token = credentials.credentials
     payload = auth_utils.decode_jwt(token=token)
-    # A refresh token must never be accepted as a Bearer access credential.
     auth_utils.validate_token_type(payload, auth_utils.ACCESS_TOKEN_TYPE)
     return payload
 
@@ -57,29 +52,19 @@ async def get_current_auth_user(
             detail="Invalid token payload",
         )
     service = _make_service(session)
-    # Slim load: identity + permission chain only. A full profile load fires
-    # the whole selectin relationship web (~250 queries) on EVERY request —
-    # guards never read job/departments, and /users/me refetches full.
     orm_user = await service.repository.get_by_code_for_auth(user_code)
     if not orm_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
         )
-    # Park this viewer's name order for the request BEFORE anything composes a
-    # display name (Employee.name is a sync property and cannot await).
     set_surname_first(await resolve_surname_first(session, orm_user.id))
     schema = await service._to_auth_schema(orm_user)
-    # Superadmin bypass flag — computed from the same selectin-loaded user-group
-    # relationships the permission resolvers use. (Ported from talent-test.)
     schema.is_bypass = resolve_user_is_bypass(orm_user)
-    # "Test as group" override: if the developer has an active access-test row,
-    # rewrite the schema to act as only the selected groups (bypass off).
     schema = await apply_access_test_context(session, schema)
     return schema
 
 
-# jwt_auth.py — updated require_operation signature
 def require_operation(operation: str | OperationTypes):
     name = operation.value if isinstance(operation, OperationTypes) else operation
 
@@ -137,16 +122,8 @@ async def auth_user_issue_jwt(
     )
 
 
-# ── Self-registration (pre-auth) ──────────────────────────────────────────────
-# Gated by the `self_registration_enabled` app setting (developer Settings).
-# Creates the employee RECORD only — it is not an auth bypass: logging in still
-# goes through LDAP (or the dev BYPASS). The new employee lands with
-# is_active=true, status "pending" and no job; an admin assigns the rest.
-
 ALLOWED_REGISTRATION_DOMAINS = ("auchan.ua", "auchan.fr")
 SELF_REGISTRATION_SETTING = "self_registration_enabled"
-# "UKR" + 1-7 uppercase letters/digits (e.g. UKR7101004). Mirrors the zod
-# regex in LoginPage.tsx — keep both in sync if the convention ever changes.
 EMPLOYEE_CODE_REGEX = re.compile(r"^UKR[A-Z0-9]{1,7}$")
 
 
@@ -165,7 +142,6 @@ class RegisterRequest(BaseModel):
 async def registration_config(
     session: AsyncSession = Depends(db_helper.session_getter),
 ):
-    """Public: tells the login page whether to show the Register option."""
     from backend.api_v1.app_setting.app_setting_service import get_bool_setting
 
     enabled = await get_bool_setting(session, SELF_REGISTRATION_SETTING, default=False)
@@ -207,8 +183,7 @@ async def register_employee(
     if not local_part or domain not in ALLOWED_REGISTRATION_DOMAINS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email must belong to an allowed domain: "
-            + ", ".join(ALLOWED_REGISTRATION_DOMAINS),
+            detail="Email must belong to an allowed domain: " + ", ".join(ALLOWED_REGISTRATION_DOMAINS),
         )
 
     service = _make_service(session)
@@ -218,10 +193,6 @@ async def register_employee(
             detail="An employee with this code already exists.",
         )
 
-    # Create the person behind the employee (LAST FIRST [PATRONYMIC] split,
-    # best-effort for free-form input). Self-registration never dead-ends on a
-    # namesake (dedupe number assigned); single-token names fall back to the
-    # whole string for both parts (NOT NULL) and get fixed by an admin later.
     from backend.api_v1.person.person_model import Person
     from backend.api_v1.person.person_repository import PersonRepository
     from backend.utils.person_names import (
@@ -259,11 +230,7 @@ async def register_employee(
     except Exception:
         await person_repo.delete_by_id(person.id)
         raise
-    # Status: resolve "pending" by name (model default is id=1 which is the same
-    # row in the seeded DB — this keeps it correct even if ids drift).
-    pending_id = await session.scalar(
-        select(EmployeeStatus.id).where(func.lower(EmployeeStatus.name) == "pending")
-    )
+    pending_id = await session.scalar(select(EmployeeStatus.id).where(func.lower(EmployeeStatus.name) == "pending"))
     if pending_id and orm_user.status_id != pending_id:
         orm_user.status_id = pending_id
         await session.commit()
@@ -276,14 +243,6 @@ async def auth_refresh_access_token(
     body: RefreshRequest,
     session: AsyncSession = Depends(db_helper.session_getter),
 ):
-    """Exchange a valid refresh token for a fresh access + refresh token pair.
-
-    Access-token claims are rebuilt from the DB so a renamed/regrouped
-    (or removed/deactivated) user is reflected on the next refresh. The
-    refresh token is rotated: each successful refresh returns a new one with
-    a fresh expiry (sliding session). Tokens stay stateless — a previously
-    issued refresh token remains valid until its own expiry.
-    """
     payload = auth_utils.decode_jwt(token=body.refresh_token)
     auth_utils.validate_token_type(payload, auth_utils.REFRESH_TOKEN_TYPE)
 
@@ -301,8 +260,6 @@ async def auth_refresh_access_token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
         )
-    # A deactivated employee must not be able to keep minting access tokens
-    # from an old refresh token (mirrors get_current_active_auth_user).
     if not orm_user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -326,43 +283,7 @@ async def auth_refresh_access_token(
     )
 
 
-# @router.post("/login", response_model=AuthResponse)
-# async def auth_user_issue_jwt(
-#     user_ldap: LDAPUser = Depends(validate_auth_user_ldap),
-#     session: AsyncSession = Depends(db_helper.session_getter),
-# ):
-#     service = _make_service(session)
-#     orm_user = await service.repository.get_by_code(user_ldap.user_ukr)
-#     if not orm_user:
-#         orm_user = await service.create(
-#             EmployeeCreate(
-#                 code=user_ldap.user_ukr,
-#                 name=user_ldap.full_name,
-#                 email=None,
-#                 is_active=True,
-#             )
-#         )
-#
-#     user_db = await service._to_schema(orm_user)
-#
-#     jwt_payload = {
-#         "sub": user_db.code,
-#         "username": user_db.name,
-#         "user_ukr": user_ldap.user_ukr,
-#         "groups": user_ldap.group,
-#     }
-#
-#     access_token = auth_utils.encode_jwt(jwt_payload)
-#     return AuthResponse(access_token=access_token, token_type="Bearer")
-
-
 def _me_payload(full: EmployeeSchema, auth_user: EmployeeSchema) -> dict:
-    """Shape shared by GET /users/me and PATCH /users/me/lang.
-
-    `full` is the freshly re-resolved profile (job/lang/etc). `auth_user` is the
-    per-request auth schema that has already passed through the access-test
-    override — so groups + the access-test flags reflect any active test-as mode.
-    """
     return {
         "id": full.id,
         "code": full.code,
@@ -386,9 +307,6 @@ async def auth_user_check_self_info(
     user: EmployeeSchema = Depends(get_current_active_auth_user),
     session: AsyncSession = Depends(db_helper.session_getter),
 ):
-    # The auth dependency is a slim load (no job/lang relationships) — refetch
-    # the full profile here. /users/me runs once per app mount, so the heavy
-    # relationship load is paid exactly once instead of on every request.
     service = _make_service(session)
     orm_user = await service.repository.get_by_code(user.code)
     full = await service._to_schema(orm_user)
@@ -409,38 +327,16 @@ async def update_my_lang(
     user: EmployeeSchema = Depends(get_current_active_auth_user),
     session: AsyncSession = Depends(db_helper.session_getter),
 ):
-    # Self-service (no guard): every authenticated user may switch their own
-    # app language. Returns the refreshed /me payload so the frontend can
-    # replace the auth-store user in one round-trip.
-    service = EmployeeService(
-        repository=EmployeeRepository(session=session), session=session, user=user
-    )
+    service = EmployeeService(repository=EmployeeRepository(session=session), session=session, user=user)
     detail = await service.update_my_lang(user.code, body.lang_id)
     orm_user = await service.repository.get_by_code(user.code)
     full = await service._to_schema(orm_user)
     return {"detail": detail, "user": _me_payload(full, user)}
 
 
-# ── Access control: set-grain ─────────────────────────────────────────────────
-
-
-async def _translate_permission_denied(
-    exc: PermissionDeniedSet, lang_id: int, session: AsyncSession
-) -> str:
-    """
-    Resolve the translated message for a PermissionDeniedSet exception.
-
-    Mirrors BaseService._translate exactly:
-      - join Msg → MsgKey by name, filter by lang_id
-      - substitute ${var} placeholders with template_vars
-      - fall back to the English string on any failure
-    """
+async def _translate_permission_denied(exc: PermissionDeniedSet, lang_id: int, session: AsyncSession) -> str:
     try:
-        stmt = (
-            select(Msg.value)
-            .join(MsgKey)
-            .where(MsgKey.name == exc.message_key, Msg.lang_id == lang_id)
-        )
+        stmt = select(Msg.value).join(MsgKey).where(MsgKey.name == exc.message_key, Msg.lang_id == lang_id)
         result = await session.execute(stmt)
         template = result.scalar_one_or_none()
 
@@ -458,24 +354,8 @@ def has_access_set(
     operation: "str | OperationVerb",
     *essences: "str | EssenceName",
 ) -> Callable:
-    """
-    Set-grain FastAPI dependency factory.
-
-    Usage:
-        Depends(has_access_set(OperationVerb.LINK,
-                               EssenceName.TALENT_STATUS,
-                               EssenceName.TALENT_PERIOD))
-
-    A grant for {A, B} is atomic — it does NOT satisfy a guard for {A} alone.
-    A single essence is just a set of size one.
-
-    On denial, raises HTTP 403 with the message translated into the user's
-    language via the same Msg/MsgKey table used by domain errors.
-    """
     op_name = operation.value if isinstance(operation, OperationVerb) else operation
-    required_set = frozenset(
-        e.value if isinstance(e, EssenceName) else e for e in essences
-    )
+    required_set = frozenset(e.value if isinstance(e, EssenceName) else e for e in essences)
 
     if not required_set:
         raise ValueError("has_access_set requires at least one essence.")
@@ -484,23 +364,18 @@ def has_access_set(
         current_user: EmployeeSchema = Depends(get_current_active_auth_user),
         session: AsyncSession = Depends(db_helper.session_getter),
     ) -> EmployeeSchema:
-        # Superadmin / bypass group skips every set-grain check.
         if getattr(current_user, "is_bypass", False):
             return current_user
         if (op_name, required_set) in current_user.permission_sets:
             return current_user
 
         exc = PermissionDeniedSet(op_name, sorted(required_set))
-        translated = await _translate_permission_denied(
-            exc, current_user.lang_id, session
-        )
+        translated = await _translate_permission_denied(exc, current_user.lang_id, session)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=translated,
         )
 
-    # Stamps read by the introspection walkers (permission_manifest_service,
-    # operation_essence_set_link_service) to detect and describe this guard.
     _dependency._is_access_guard = True
     _dependency._access_operation = op_name
     _dependency._access_essences = sorted(required_set)
@@ -508,14 +383,8 @@ def has_access_set(
     return _dependency
 
 
-# ── Backwards-compatibility shim ──────────────────────────────────────────────
-# `has_access(verb, essence)` is the legacy single-essence API. We forward to
-# has_access_set with a singleton set — semantics are identical.
-
-
 def has_access(
     operation: "str | OperationVerb",
     essence: "str | EssenceName",
 ) -> Callable:
-    """Legacy single-essence access guard. Forwards to has_access_set."""
     return has_access_set(operation, essence)

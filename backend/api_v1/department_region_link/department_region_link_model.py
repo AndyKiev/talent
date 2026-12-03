@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 class DepartmentRegionLink(IntIdPkMixin, Base):
     __tablename__ = "department_region_links"
     __table_args__ = (
-        # Enforces one-to-one: a department can sit in at most one region.
         UniqueConstraint(
             "department_id",
             name="idx_uq_department_region_department",
@@ -46,10 +45,4 @@ class DepartmentRegionLink(IntIdPkMixin, Base):
     )
 
     def __repr__(self) -> str:
-        return (
-            f"<DepartmentRegionLink("
-            f"id={self.id}, "
-            f"department_id={self.department_id}, "
-            f"region_id={self.region_id}"
-            f")>"
-        )
+        return f"<DepartmentRegionLink(id={self.id}, department_id={self.department_id}, region_id={self.region_id})>"

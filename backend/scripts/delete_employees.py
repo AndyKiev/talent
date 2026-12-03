@@ -1,32 +1,8 @@
-"""Delete ALL employees (with full owned-data cascade), except the admin.
-
-Counterpart to ``seed_employees.py``. Removes every employee EXCEPT the admin
-(``UKR7101004``), cascade-deleting each one's OWN dependent data first
-(events + their change rows, department links, group links, personal data,
-review participation, hrm scopes, process-role holdings, etc.) so the final
-DELETE succeeds.
-
-It reuses ``EmployeeService.delete_user(force=True)`` — the same blessed delete
-path used by the API — driven by the admin marked as a bypass/dev user, which
-enables the force-cascade (see ``EmployeeService._force_cascade_sql``). Content
-an employee AUTHORED about OTHER employees (e.g. events they created as HRM) is
-never silently destroyed: if any such reference remains, that employee is
-reported as blocked and skipped rather than deleted.
-
-The admin (``UKR7101004``) is ALWAYS skipped.
-
-Run from the repo root (or ``backend/``) with the poetry venv:
-    python -m backend.scripts.delete_employees
-"""
-
 import asyncio
 import os
 import sys
 
-# Make the repo root importable so `backend...` resolves regardless of CWD.
-sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from backend.api_v1.employee.employee_repository import EmployeeRepository
 from backend.api_v1.employee.employee_service import EmployeeService
@@ -34,7 +10,7 @@ from backend.database.db_helper import db_helper
 from fastapi import HTTPException
 from sqlalchemy import text
 
-ADMIN_CODE = "UKR7101004"  # the real admin (me) — never deleted
+ADMIN_CODE = "UKR7101004"
 
 
 async def main() -> None:
@@ -42,18 +18,12 @@ async def main() -> None:
     blocked: list[tuple[str, str]] = []
 
     async with db_helper.session_factory() as session:
-        boot = EmployeeService(
-            repository=EmployeeRepository(session=session), session=session
-        )
+        boot = EmployeeService(repository=EmployeeRepository(session=session), session=session)
         admin = await boot.get_by_code(ADMIN_CODE)
-        # Mark the actor as a bypass/dev user so delete_user(force=True) runs the
-        # owned-data force-cascade (is_dev gate in EmployeeService.delete_user).
         admin.is_bypass = True
-        print(f"Actor: {admin.code} (id={admin.id}) — will NOT be deleted.")
+        print(f"Actor: {admin.code} (id={admin.id}) - will NOT be deleted.")
 
-        service = EmployeeService(
-            repository=EmployeeRepository(session=session), user=admin, session=session
-        )
+        service = EmployeeService(repository=EmployeeRepository(session=session), user=admin, session=session)
 
         rows = (
             await session.execute(
@@ -70,7 +40,6 @@ async def main() -> None:
         for r in rows:
             emp_id, code = r._mapping["id"], r._mapping["code"]
             try:
-                # delete_user raises HTTPException(200) on success (translated msg).
                 await service.delete_user(emp_id, force=True)
                 deleted += 1
                 print(f"  - {code} (id={emp_id}) deleted")
@@ -82,7 +51,7 @@ async def main() -> None:
                     await session.rollback()
                     blocked.append((code, str(exc.detail)))
                     print(f"  ! {code} (id={emp_id}) blocked: {exc.detail}")
-            except Exception as exc:  # noqa: BLE001 — keep going, report at end
+            except Exception as exc:  # noqa: BLE001 - keep going, report at end
                 await session.rollback()
                 detail = getattr(exc, "resolved_message", None) or str(exc)
                 blocked.append((code, detail))

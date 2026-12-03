@@ -9,7 +9,6 @@ from backend.api_v1.base.models import IntIdPkMixin, TimestampMixin
 if TYPE_CHECKING:
     from backend.api_v1.person.person_model import Person
 
-# Fixed ids, pinned by the migration seed (setval keeps the sequence in sync).
 MARRIED_ID = 1
 NOT_MARRIED_ID = 2
 MARITAL_STATUS_ID_BY_NAME: dict[str, int] = {
@@ -19,13 +18,6 @@ MARITAL_STATUS_ID_BY_NAME: dict[str, int] = {
 
 
 class MaritalStatus(IntIdPkMixin, TimestampMixin, Base):
-    """Marital-status lookup: 1=married, 2=not_married.
-
-    Referenced by persons.marital_status_id. The stored name is the stable key;
-    the frontend renders it sex-dependently (Одружений/Заміжня) via its own
-    translation keys, so no per-sex variants live here.
-    """
-
     __tablename__ = "marital_statuses"
 
     name: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)

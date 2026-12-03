@@ -20,6 +20,5 @@ def test_crud_lifecycle(api: httpx.Client):
             "code": unique_key(64),
             "name": unique_name("eedt", 128),
         },
-        # Only name is patchable — no description field on this essence.
         update_body={"name": unique_name("eedt_upd", 128)},
     )

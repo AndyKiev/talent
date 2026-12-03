@@ -1,12 +1,12 @@
-import { create } from 'zustand';
-import type { GetStringFn } from '../../types/getStringFn';
+import { create } from "zustand";
+import type { GetStringFn } from "../../types/getStringFn";
 import type {
     Evaluation,
     ReviewSessionEmployee,
     EmployeeLanguageProfile,
     RseDimensionType,
     RseFeedbackItem,
-} from './peopleReviewApi';
+} from "./peopleReviewApi";
 import {
     type LocalEval,
     type DimensionOption,
@@ -15,12 +15,7 @@ import {
     competenceName,
     parseDescriptors,
     dimensionOptionsForType,
-} from './evaluation/evaluationHelpers';
-
-// ---------------------------------------------------------------------------
-// Draft shapes — the editable, unsaved state that must survive navigation
-// between employees / pages. Keyed by review-session-employee id (rseId).
-// ---------------------------------------------------------------------------
+} from "./evaluation/evaluationHelpers";
 
 export interface EvaluationDraft {
     localEvals: LocalEval[];
@@ -32,28 +27,20 @@ export interface EvaluationDraft {
     developOptions: DimensionOption[];
     strongDrafts: Record<string, string>;
     developDrafts: Record<string, string>;
-    // Persisted per-review switch: when true (and the global setting allows it)
-    // the summary selects offer the full competence list and star re-ratings stop
-    // removing picked competences.
     summaryFullCompetenceList: boolean;
 }
 
 export interface ProposedDraft {
-    levelId: number | '';
-    // requirement_id -> list of comments
+    levelId: number | "";
     answers: Record<number, string[]>;
-    // requirement_id -> in-progress comment input
     drafts: Record<number, string>;
 }
 
-// Stable frozen sentinels returned (via `?? EMPTY_*` in the component, never in a
-// selector) for an un-hydrated draft, so reads keep a constant object reference
-// and don't trigger render loops. See store/tableStore.ts for the same pattern.
 export const EMPTY_EVAL_DRAFT: EvaluationDraft = Object.freeze({
     localEvals: [],
     langSel: Object.freeze({ english: null, french: null }) as Record<string, number | null>,
-    employeeFeedback: '',
-    managerFeedback: '',
+    employeeFeedback: "",
+    managerFeedback: "",
     results: [],
     strongOptions: [],
     developOptions: [],
@@ -63,34 +50,20 @@ export const EMPTY_EVAL_DRAFT: EvaluationDraft = Object.freeze({
 });
 
 export const EMPTY_PROPOSED_DRAFT: ProposedDraft = Object.freeze({
-    levelId: '',
+    levelId: "",
     answers: Object.freeze({}) as Record<number, string[]>,
     drafts: Object.freeze({}) as Record<number, string>,
 });
 
-// ---------------------------------------------------------------------------
-// Seeding — turn the loaded server data into an editable draft.
-// ---------------------------------------------------------------------------
-
-/** Build the editable competence rows from the loaded evaluations. */
 function buildLocalEvals(evaluations: Evaluation[], getString: GetStringFn): LocalEval[] {
-    // Render in the admin-defined order (sort_order, id tiebreak) — same order
-    // used everywhere else this dimension appears.
-    const ordered = [...evaluations].sort(
-        (a, b) => (a.dimension_sort_order - b.dimension_sort_order) || (a.id - b.id),
-    );
+    const ordered = [...evaluations].sort((a, b) => a.dimension_sort_order - b.dimension_sort_order || a.id - b.id);
     return ordered.map((e) => {
-        // Behaviour descriptors come from the criteria FROZEN into this session at
-        // open time (their order is fixed, so the per-index scores stay valid even
-        // if the live criteria are later edited/deleted). Sessions opened before
-        // the freeze carry no frozen criteria → fall back to the competence hint
-        // (•-bulleted), then to a single descriptor (the competence name).
         let descriptors = (e.criteria ?? [])
             .slice()
             .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
             .map((c) => c.text);
         if (descriptors.length === 0) {
-            const hintText = competenceHint(getString, e.dimension_key, e.dimension_description ?? '');
+            const hintText = competenceHint(getString, e.dimension_key, e.dimension_description ?? "");
             descriptors = parseDescriptors(hintText);
         }
         if (descriptors.length === 0) {
@@ -119,16 +92,12 @@ function buildLocalEvals(evaluations: Evaluation[], getString: GetStringFn): Loc
     });
 }
 
-/** The two seeded feedback-type keys. Code contract: each voice has its own
- *  editability rule, so the frontend must be able to tell them apart. */
-export const RSE_FEEDBACK_EMPLOYEE = 'employee';
-export const RSE_FEEDBACK_MANAGER = 'manager';
+export const RSE_FEEDBACK_EMPLOYEE = "employee";
+export const RSE_FEEDBACK_MANAGER = "manager";
 
-/** Text of one voice, or '' when that voice has no row. */
 const feedbackText = (items: RseFeedbackItem[] | undefined, key: string): string =>
-    items?.find(f => f.review_session_employee_feedback_type_key === key)?.text ?? '';
+    items?.find((f) => f.review_session_employee_feedback_type_key === key)?.text ?? "";
 
-/** Build an editable evaluation draft from the loaded server data. */
 export function buildEvaluationDraft(
     rseDetail: ReviewSessionEmployee,
     evaluations: Evaluation[],
@@ -140,22 +109,14 @@ export function buildEvaluationDraft(
     if (langProfile) {
         for (const l of langProfile.languages) langSel[l.language] = l.level_id;
     }
-    // The summary arrives as ONE flat, already-ordered list; each item names its
-    // side by id. Split it by matching the type rows BY KEY — no JSON.parse, and
-    // no hardcoded id.
     const items = rseDetail.dimensions ?? [];
-    const typeId = (key: DimensionSide) => dimensionTypes.find(t => t.key === key)?.id;
+    const typeId = (key: DimensionSide) => dimensionTypes.find((t) => t.key === key)?.id;
     return {
         localEvals: buildLocalEvals(evaluations, getString),
         langSel,
-        // Feedback is rows keyed by a TYPE now. The draft keeps the two boxes
-        // the UI actually renders, matched BY KEY — a voice with no row is
-        // simply an empty box.
         employeeFeedback: feedbackText(rseDetail.feedbacks, RSE_FEEDBACK_EMPLOYEE),
         managerFeedback: feedbackText(rseDetail.feedbacks, RSE_FEEDBACK_MANAGER),
-        // Rows now — the draft keeps just the texts, since the write path
-        // replaces the whole list and derives sort_order from the array order.
-        results: (rseDetail.results ?? []).map(r => r.text),
+        results: (rseDetail.results ?? []).map((r) => r.text),
         strongOptions: dimensionOptionsForType(items, typeId(DimensionSide.Strong)),
         developOptions: dimensionOptionsForType(items, typeId(DimensionSide.Develop)),
         strongDrafts: {},
@@ -163,10 +124,6 @@ export function buildEvaluationDraft(
         summaryFullCompetenceList: rseDetail.summary_full_competence_list ?? false,
     };
 }
-
-// ---------------------------------------------------------------------------
-// Store
-// ---------------------------------------------------------------------------
 
 interface PeopleReviewStore {
     evalDrafts: Record<number, EvaluationDraft>;
@@ -185,8 +142,7 @@ export const usePeopleReviewStore = create<PeopleReviewStore>((set) => ({
     evalDrafts: {},
     proposedDrafts: {},
 
-    hydrateEvalDraft: (rseId, draft) =>
-        set((state) => ({ evalDrafts: { ...state.evalDrafts, [rseId]: draft } })),
+    hydrateEvalDraft: (rseId, draft) => set((state) => ({ evalDrafts: { ...state.evalDrafts, [rseId]: draft } })),
     updateEvalDraft: (rseId, updater) =>
         set((state) => ({
             evalDrafts: {

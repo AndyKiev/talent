@@ -16,8 +16,6 @@ from backend.api_v1.review_session_employee_comment.review_session_employee_comm
 )
 from backend.auth.jwt_auth import get_current_active_auth_user
 
-# Mounted under the review_session_employees namespace: a comment is a sub-resource
-# of a single per-employee review record (rse_id). Many comments per rse.
 router = APIRouter(
     prefix="/review_session_employees",
     tags=["Review Session Employee Comments"],

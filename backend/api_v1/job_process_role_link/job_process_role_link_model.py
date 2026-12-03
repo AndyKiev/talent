@@ -15,26 +15,13 @@ if TYPE_CHECKING:
 
 
 class JobProcessRoleLink(IntIdPkMixin, TimestampMixin, Base):
-    """
-    Association between a Job and a ProcessRole.
-
-    Uniqueness is enforced at the DB level (job_id, process_role_id).
-    """
-
-    __table_args__ = (
-        UniqueConstraint("job_id", "process_role_id", name="uq_job_process_role"),
-    )
+    __table_args__ = (UniqueConstraint("job_id", "process_role_id", name="uq_job_process_role"),)
 
     job_id: Mapped[int] = mapped_column(Integer, ForeignKey("jobs.id"), nullable=False)
-    process_role_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("process_roles.id"), nullable=False
-    )
+    process_role_id: Mapped[int] = mapped_column(Integer, ForeignKey("process_roles.id"), nullable=False)
 
-    # Relationships
     job: Mapped["Job"] = relationship(back_populates="process_role_links", lazy="selectin")
     process_role: Mapped["ProcessRole"] = relationship(lazy="selectin")
-    # Oversight TARGETS: dept types whose employees this job+role oversees
-    # (delete-orphan so replacing the set cleans old rows).
     department_type_links: Mapped[list["JobProcessRoleLinkDepartmentType"]] = relationship(
         back_populates="link",
         lazy="selectin",
@@ -48,13 +35,8 @@ class JobProcessRoleLink(IntIdPkMixin, TimestampMixin, Base):
     @property
     def department_type_names(self) -> list[str]:
         return [
-            l.department_type.name
-            for l in self.department_type_links
-            if l.department_type and l.department_type.name
+            l.department_type.name for l in self.department_type_links if l.department_type and l.department_type.name
         ]
 
     def __repr__(self):
-        return (
-            f"<JobProcessRoleLink(job_id={self.job_id}, "
-            f"process_role_id={self.process_role_id})>"
-        )
+        return f"<JobProcessRoleLink(job_id={self.job_id}, process_role_id={self.process_role_id})>"

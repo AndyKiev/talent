@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -57,9 +56,7 @@ class JobRequirementGroupService(BaseService):
         record = self.repository.model(**group_in.model_dump(), created_by=self.user.id)
         record = await self.repository.create(instance=record)
         schema = JobRequirementGroupSchema.model_validate(record)
-        detail = await self._resolve_domain_success(
-            JobRequirementGroupCreateSuccess(schema.name)
-        )
+        detail = await self._resolve_domain_success(JobRequirementGroupCreateSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_job_requirement_group(
@@ -67,19 +64,14 @@ class JobRequirementGroupService(BaseService):
     ) -> MutationResponse[JobRequirementGroupSchema]:
         orm_record = await self.get_by_id(group_id)
         if group_update.is_active:
-            # Activating this group deactivates its siblings (one active per job).
             await self.repository.deactivate_all_for_job(orm_record.job_id)
         updated = await self.update(orm_record, group_update, partial=True)
         schema = JobRequirementGroupSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            JobRequirementGroupUpdateSuccess(schema.name)
-        )
+        detail = await self._resolve_domain_success(JobRequirementGroupUpdateSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_job_requirement_group(self, group_id: int) -> None:
         record = await self.get_by_id(group_id)
-        # Tasks reference groups with ondelete=RESTRICT — delete_by_id turns the
-        # IntegrityError into the domain "in use by recruitment tasks" message.
         await self.delete_by_id(
             group_id,
             name=record.name,

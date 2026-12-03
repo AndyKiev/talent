@@ -1,10 +1,6 @@
-// src/components/admin/talent-periods/useTalentPeriodColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
-import {
-    Box,
-    Switch,
-} from '@mui/material';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
+import { Box, Switch } from "@mui/material";
 
 import type { TalentPeriod } from "./talentPeriodApi.ts";
 import cfl from "../../../utils/helpers.ts";
@@ -12,14 +8,13 @@ import type { GetStringFn } from "../../../types/getStringFn.ts";
 import { TextEditCell } from "../TextEditCell.tsx";
 import { ReadonlyCell } from "../ReadonlyCell.tsx";
 import { formatToUkrDate } from "../../../utils/dateFormatter.ts";
-import { makeTextEditCol, deleteActionCol, type EditingState } from '../../../utils/columnBuilders';
+import { makeTextEditCol, deleteActionCol, type EditingState } from "../../../utils/columnBuilders";
 
 interface Params {
     getString: GetStringFn;
 
     editingState: EditingState;
     onEditFieldClick: (row: TalentPeriod, field: string, e: React.MouseEvent) => void;
-    /** Called by TextEditCell ✓ — triggers the confirmation dialog (does NOT save immediately) */
     onRequestSave: (row: TalentPeriod, field: string, newValue: string) => void;
     onCancelEdit: () => void;
     updateIsPending: boolean;
@@ -32,28 +27,27 @@ interface Params {
 }
 
 export function useTalentPeriodColumns({
-                                           getString,
-                                           editingState,
-                                           onEditFieldClick,
-                                           onRequestSave,
-                                           onCancelEdit,
-                                           updateIsPending,
-                                           onToggleActive,
-                                           toggleIsPending,
-                                           onDeleteClick,
-                                           deleteIsPending,
-                                       }: Params): GridColDef[] {
-
+    getString,
+    editingState,
+    onEditFieldClick,
+    onRequestSave,
+    onCancelEdit,
+    updateIsPending,
+    onToggleActive,
+    toggleIsPending,
+    onDeleteClick,
+    deleteIsPending,
+}: Params): GridColDef[] {
     const textEditCol = makeTextEditCol<TalentPeriod>({
-        getString, editingState, onEditFieldClick, onRequestSave, onCancelEdit, updateIsPending,
+        getString,
+        editingState,
+        onEditFieldClick,
+        onRequestSave,
+        onCancelEdit,
+        updateIsPending,
     });
 
-    function numberEditCol(
-        field: keyof TalentPeriod,
-        headerKey: string,
-        width: number,
-        flex?: number,
-    ): GridColDef {
+    function numberEditCol(field: keyof TalentPeriod, headerKey: string, width: number, flex?: number): GridColDef {
         return {
             field: field as string,
             headerName: cfl(getString(headerKey)) || headerKey,
@@ -64,14 +58,12 @@ export function useTalentPeriodColumns({
                 const isEditing = editingState.userId === row.id && editingState.field === field;
                 return isEditing ? (
                     <TextEditCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onSave={(val) => {
-                            // Validate number before saving
                             const numValue = Number(val);
-                            if (field === 'qty_months') {
+                            if (field === "qty_months") {
                                 if (isNaN(numValue) || numValue < 1 || numValue > 120) {
-                                    // Show error to user
-                                    alert(getString('qtyMonthsInvalid') || 'Duration must be between 1 and 120 months');
+                                    alert(getString("qtyMonthsInvalid") || "Duration must be between 1 and 120 months");
                                     return;
                                 }
                                 onRequestSave(row, field as string, String(numValue));
@@ -84,10 +76,10 @@ export function useTalentPeriodColumns({
                     />
                 ) : (
                     <ReadonlyCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onEdit={(e) => onEditFieldClick(row, field as string, e)}
                         editTitle={getString(`edit_${field}`) || `Edit ${field}`}
-                        placeholder="—"
+                        placeholder="-"
                     />
                 );
             },
@@ -95,18 +87,18 @@ export function useTalentPeriodColumns({
     }
 
     return [
-        textEditCol('name', 'name', 200, 1),
-        textEditCol('description', 'description', 240, 1),
-        numberEditCol('qty_months', 'qtyMonths', 140, 0.5), // Added qty_months column
+        textEditCol("name", "name", 200, 1),
+        textEditCol("description", "description", 240, 1),
+        numberEditCol("qty_months", "qtyMonths", 140, 0.5), // Added qty_months column
         {
-            field: 'is_active',
-            headerName: cfl(getString('isActive')) || 'Active',
+            field: "is_active",
+            headerName: cfl(getString("isActive")) || "Active",
             width: 120,
             sortable: false,
             renderCell: (params: GridRenderCellParams<TalentPeriod>) => {
                 const row = params.row;
                 return (
-                    <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+                    <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
                         <Switch
                             size="small"
                             checked={row.is_active}
@@ -119,11 +111,10 @@ export function useTalentPeriodColumns({
             },
         },
         {
-            field: 'created_at',
-            headerName: getString('createdAt'),
+            field: "created_at",
+            headerName: getString("createdAt"),
             width: 160,
-            renderCell: (params: GridRenderCellParams<TalentPeriod>) =>
-                formatToUkrDate(params.row.created_at),
+            renderCell: (params: GridRenderCellParams<TalentPeriod>) => formatToUkrDate(params.row.created_at),
         },
         deleteActionCol<TalentPeriod>({ getString, onDeleteClick, deleteIsPending }),
     ];

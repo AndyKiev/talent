@@ -20,7 +20,7 @@ from fastapi.security import HTTPBearer
 
 router = APIRouter(
     prefix="/training_type_job_category_links",
-    tags=["Training Type ↔ Job Category Links"],
+    tags=["Training Type <-> Job Category Links"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
@@ -37,7 +37,6 @@ async def get_links_for_training_type(
         Depends(get_training_type_job_category_link_service),
     ],
 ):
-    """Return all job_category links for a given training type."""
     return await service.get_links_for_training_type(training_type_id)
 
 
@@ -53,7 +52,6 @@ async def get_links_for_job_category(
         Depends(get_training_type_job_category_link_service),
     ],
 ):
-    """Return all training types that require a given job category."""
     return await service.get_links_for_job_category(job_category_id)
 
 
@@ -70,5 +68,4 @@ async def set_links(
         Depends(get_training_type_job_category_link_service),
     ],
 ):
-    """Replace all job_category links for a training type atomically."""
     return await service.set_links(training_type_id, payload)

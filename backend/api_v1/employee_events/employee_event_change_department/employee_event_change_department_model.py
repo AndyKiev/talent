@@ -16,17 +16,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeEventChangeDepartment(IntIdPkMixin, Base):
-    """
-    One responsibility department-TYPE entry within an EmployeeEventChange row
-    (direction type RESPONSIBILITY_DEPTS_CHANGE — the only direction that
-    carries child type rows; MAIN_DEPT_CHANGE stores its department INSTANCE in
-    the scalar new_department_id on the change row itself).
-
-    Responsibility is keyed on department TYPE, not instance (see
-    EmployeeResponsibilityDepartment). Uniqueness: the same type cannot appear
-    twice in the same change row.
-    """
-
     __tablename__ = "employee_event_change_departments"
     __table_args__ = (
         UniqueConstraint(

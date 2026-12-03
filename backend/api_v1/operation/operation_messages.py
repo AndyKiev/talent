@@ -12,13 +12,6 @@ from backend.api_v1.base.success import (
     UpdateSuccess,
 )
 
-# ---------------------------------------------------------------------------
-# Each error carries:
-#   - a message_key  → looked up in the DB by BaseService._translate()
-#   - template_vars  → injected into the message template (e.g. ${name})
-#   - fallback       → plain-English string used when DB lookup fails
-# ---------------------------------------------------------------------------
-
 
 class OperationNotFound(NotFoundError):
     message_key = "operationNotFound"
@@ -66,9 +59,7 @@ class OperationAlreadyInGroup(RelationshipError):
 
     def __init__(self, operation_name: str, group_name: str) -> None:
         self.template_vars = {"operationName": operation_name, "groupName": group_name}
-        self.fallback = (
-            f"Operation '{operation_name}' is already linked to group '{group_name}'"
-        )
+        self.fallback = f"Operation '{operation_name}' is already linked to group '{group_name}'"
         super().__init__(self.fallback)
 
 
@@ -77,9 +68,7 @@ class OperationNotInGroup(RelationshipError):
 
     def __init__(self, operation_name: str, group_name: str) -> None:
         self.template_vars = {"operationName": operation_name, "groupName": group_name}
-        self.fallback = (
-            f"Operation '{operation_name}' is not linked to group '{group_name}'"
-        )
+        self.fallback = f"Operation '{operation_name}' is not linked to group '{group_name}'"
         super().__init__(self.fallback)
 
 
@@ -107,10 +96,7 @@ class OperationDeleteError(DeleteError):
 
     def __init__(self, operation_name: str) -> None:
         self.template_vars = {"name": operation_name}
-        self.fallback = (
-            f"Operation '{operation_name}' cannot be deleted because it is "
-            f"referenced by other records"
-        )
+        self.fallback = f"Operation '{operation_name}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

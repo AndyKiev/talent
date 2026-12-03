@@ -1,10 +1,3 @@
-"""The one place that talks to Active Directory for the developer AD check.
-
-Read-only: a simple bind as the calling developer, one search, nothing written.
-Reads the same `settings.ldap` values the login uses, so it follows whatever
-directory the environment is configured for.
-"""
-
 import os
 from typing import Any
 
@@ -20,30 +13,22 @@ _RECEIVE_TIMEOUT_SECONDS = 15
 
 
 class DirectoryBindRejected(Exception):
-    """The directory refused the caller's own login + password."""
+    pass
 
 
 class DirectoryUnreachable(Exception):
-    """Network / protocol failure talking to the directory."""
+    pass
 
 
 def directory_available() -> bool:
-    """False on a machine that runs with the dev bypass: there is no directory
-    to ask (home playground). Same flag the login reads."""
     return os.environ.get("BYPASS_LDAP", "false").lower() != "true"
 
 
 def user_code_attr() -> str:
-    # The work (AD) config names the attribute; the legacy config has no such
-    # field. employeeID is the AD attribute carrying the employee code.
     return getattr(settings.ldap, "user_code_attr", "employeeID")
 
 
-def read_account(
-    bind_code: str, bind_password: str, target_code: str
-) -> list[dict[str, Any]]:
-    """Entries whose login OR employee id equals `target_code`, each as a
-    lower-cased attribute dict plus `dn`. Blocking - call it in a thread."""
+def read_account(bind_code: str, bind_password: str, target_code: str) -> list[dict[str, Any]]:
     code_attr = user_code_attr()
     safe_code = escape_filter_chars(target_code)
     try:
@@ -60,18 +45,12 @@ def read_account(
         try:
             connection.search(
                 search_base=settings.ldap.search_base,
-                search_filter=(
-                    f"(&(objectclass=user)"
-                    f"(|(sAMAccountName={safe_code})({code_attr}={safe_code})))"
-                ),
+                search_filter=(f"(&(objectclass=user)(|(sAMAccountName={safe_code})({code_attr}={safe_code})))"),
                 attributes=[*AD_CHECK_ATTRIBUTES, code_attr],
             )
             entries = []
             for entry in connection.entries:
-                values: dict[str, Any] = {
-                    key.lower(): value
-                    for key, value in entry.entry_attributes_as_dict.items()
-                }
+                values: dict[str, Any] = {key.lower(): value for key, value in entry.entry_attributes_as_dict.items()}
                 values["dn"] = entry.entry_dn
                 entries.append(values)
             return entries

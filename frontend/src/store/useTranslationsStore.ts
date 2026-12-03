@@ -1,5 +1,4 @@
-// stores/useTranslationsStore.ts
-import { create } from 'zustand';
+import { create } from "zustand";
 
 interface TranslationsState {
     strings: Record<string, Record<string, string>>;

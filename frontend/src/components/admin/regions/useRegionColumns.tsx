@@ -1,15 +1,14 @@
-// src/components/admin/regions/useRegionColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
-import { Box, IconButton, Switch, Tooltip } from '@mui/material';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
+import { Box, IconButton, Switch, Tooltip } from "@mui/material";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 
-import type { Region, MoveDirection } from './regionApi.ts';
-import cfl from '../../../utils/helpers.ts';
-import type { GetStringFn } from '../../../types/getStringFn.ts';
-import { formatToUkrDate } from '../../../utils/dateFormatter.ts';
-import { makeTextEditCol, deleteActionCol, type EditingState } from '../../../utils/columnBuilders';
+import type { Region, MoveDirection } from "./regionApi.ts";
+import cfl from "../../../utils/helpers.ts";
+import type { GetStringFn } from "../../../types/getStringFn.ts";
+import { formatToUkrDate } from "../../../utils/dateFormatter.ts";
+import { makeTextEditCol, deleteActionCol, type EditingState } from "../../../utils/columnBuilders";
 
 interface Params {
     getString: GetStringFn;
@@ -42,21 +41,23 @@ export function useRegionColumns({
     onMove,
     moveIsPending,
 }: Params): GridColDef[] {
-
     const textEditCol = makeTextEditCol<Region>({
-        getString, editingState, onEditFieldClick, onRequestSave, onCancelEdit, updateIsPending,
+        getString,
+        editingState,
+        onEditFieldClick,
+        onRequestSave,
+        onCancelEdit,
+        updateIsPending,
     });
 
-    const orderedIds = [...rows]
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map((r) => r.id);
+    const orderedIds = [...rows].sort((a, b) => a.sort_order - b.sort_order).map((r) => r.id);
 
     return [
-        textEditCol('name', 'name', 240, 1),
-        textEditCol('key', 'key', 200, 0.8),
+        textEditCol("name", "name", 240, 1),
+        textEditCol("key", "key", 200, 0.8),
         {
-            field: '_reorder',
-            headerName: cfl(getString('order')) || 'Order',
+            field: "_reorder",
+            headerName: cfl(getString("order")) || "Order",
             width: 96,
             sortable: false,
             filterable: false,
@@ -66,23 +67,29 @@ export function useRegionColumns({
                 const isFirst = idx <= 0;
                 const isLast = idx === orderedIds.length - 1;
                 return (
-                    <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
-                        <Tooltip title={getString('moveUp') || 'Move up'}>
+                    <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
+                        <Tooltip title={getString("moveUp") || "Move up"}>
                             <span>
                                 <IconButton
                                     size="small"
-                                    onClick={(e) => { e.stopPropagation(); onMove(params.row, 'up'); }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onMove(params.row, "up");
+                                    }}
                                     disabled={moveIsPending || isFirst}
                                 >
                                     <ArrowUpwardIcon fontSize="small" />
                                 </IconButton>
                             </span>
                         </Tooltip>
-                        <Tooltip title={getString('moveDown') || 'Move down'}>
+                        <Tooltip title={getString("moveDown") || "Move down"}>
                             <span>
                                 <IconButton
                                     size="small"
-                                    onClick={(e) => { e.stopPropagation(); onMove(params.row, 'down'); }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onMove(params.row, "down");
+                                    }}
                                     disabled={moveIsPending || isLast}
                                 >
                                     <ArrowDownwardIcon fontSize="small" />
@@ -94,12 +101,12 @@ export function useRegionColumns({
             },
         },
         {
-            field: 'is_active',
-            headerName: cfl(getString('isActive')) || 'Active',
+            field: "is_active",
+            headerName: cfl(getString("isActive")) || "Active",
             width: 120,
             sortable: false,
             renderCell: (params: GridRenderCellParams<Region>) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+                <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
                     <Switch
                         size="small"
                         checked={params.row.is_active}
@@ -111,11 +118,10 @@ export function useRegionColumns({
             ),
         },
         {
-            field: 'created_at',
-            headerName: getString('createdAt'),
+            field: "created_at",
+            headerName: getString("createdAt"),
             width: 160,
-            renderCell: (params: GridRenderCellParams<Region>) =>
-                formatToUkrDate(params.row.created_at),
+            renderCell: (params: GridRenderCellParams<Region>) => formatToUkrDate(params.row.created_at),
         },
         deleteActionCol<Region>({ getString, onDeleteClick, deleteIsPending }),
     ];

@@ -35,10 +35,7 @@ class TrainingLinkTypeDeleteError(DeleteError):
 
     def __init__(self, key: str) -> None:
         self.template_vars = {"key": key}
-        self.fallback = (
-            f"Training link type '{key}' cannot be deleted because it is "
-            f"referenced by other records"
-        )
+        self.fallback = f"Training link type '{key}' cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 

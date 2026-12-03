@@ -1,15 +1,3 @@
-# backend/api_v1/user_group_operation_essence_link/user_group_operation_essence_link_model.py
-#
-# Grants a UserGroup a specific (operation, essence) permission.
-#
-# Relation chain for enforcement:
-#   Employee
-#     → EmployeeUserGroupLink
-#       → UserGroup  (where user_group_type.name == 'authorisation')
-#         → UserGroupOperationEssenceLink
-#           → OperationEssenceLink
-#               → Operation (name='view') + Essence (name='employee')
-#
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, UniqueConstraint
@@ -26,11 +14,6 @@ if TYPE_CHECKING:
 
 
 class UserGroupOperationEssenceLink(IntIdPkMixin, Base):
-    """
-    Many-to-many between UserGroup and OperationEssenceLink.
-    One row = "this group has this (verb, resource) permission".
-    """
-
     __table_args__ = (
         UniqueConstraint(
             "user_group_id",
@@ -48,7 +31,6 @@ class UserGroupOperationEssenceLink(IntIdPkMixin, Base):
         nullable=False,
     )
 
-    # ── Relationships ─────────────────────────────────────────────────────────
     user_group: Mapped["UserGroup"] = relationship(
         back_populates="operation_essence_links",
         lazy="selectin",

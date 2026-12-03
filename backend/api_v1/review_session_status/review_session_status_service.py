@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,7 +41,6 @@ class ReviewSessionStatusService(BaseService):
         return result
 
     async def get_id_by_key(self, key: str) -> int:
-        """Resolve a status id from its stable key (no magic numbers)."""
         status_id = await self.repository.get_id_by_field("key", key)
         if status_id is None:
             raise await self._resolve_domain_error(ReviewSessionStatusNotFoundByKey(key))
@@ -60,20 +58,14 @@ class ReviewSessionStatusService(BaseService):
     ) -> MutationResponse[ReviewSessionStatusSchema]:
         existing = await self.repository.get_by_field("key", status_in.key)
         if existing:
-            raise await self._resolve_domain_error(
-                ReviewSessionStatusKeyTaken(status_in.key)
-            )
+            raise await self._resolve_domain_error(ReviewSessionStatusKeyTaken(status_in.key))
         try:
             record = await self.create(status_in)
             schema = ReviewSessionStatusSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                ReviewSessionStatusCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(ReviewSessionStatusCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                ReviewSessionStatusKeyTaken(status_in.key)
-            )
+            raise await self._resolve_domain_error(ReviewSessionStatusKeyTaken(status_in.key))
 
     async def update_review_session_status(
         self, status_id: int, status_update: ReviewSessionStatusUpdate
@@ -89,14 +81,10 @@ class ReviewSessionStatusService(BaseService):
             orm_record = await self.get_by_id(status_id)
             updated = await self.update(orm_record, status_update, partial=True)
             schema = ReviewSessionStatusSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                ReviewSessionStatusUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(ReviewSessionStatusUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                ReviewSessionStatusKeyTaken(status_update.key)
-            )
+            raise await self._resolve_domain_error(ReviewSessionStatusKeyTaken(status_update.key))
 
     async def delete_review_session_status(self, status_id: int) -> None:
         record = await self.get_by_id(status_id)

@@ -1,12 +1,9 @@
-// src/components/admin/hrm_scopes/hrmScopeApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/admin/hrm_scopes`;
-
-// ── Types ──────────────────────────────────────────────────────────────────
 
 export interface HrmEmployeeRow {
     id: number;
@@ -23,7 +20,7 @@ export interface HrmScope {
     employee_id: number;
     department_id: number;
     start_date: string; // ISO date (YYYY-MM-DD)
-    end_date: string;   // ISO date (YYYY-MM-DD)
+    end_date: string; // ISO date (YYYY-MM-DD)
     sort_order: number; // priority among the HRM's scopes (0 = highest)
     created_at: string;
     employee_code: string | null;
@@ -38,7 +35,7 @@ export interface HrmScopeCreate {
     employee_id: number;
     department_id: number;
     start_date: string; // YYYY-MM-DD
-    end_date: string;   // YYYY-MM-DD
+    end_date: string; // YYYY-MM-DD
 }
 
 export interface HrmScopeUpdate {
@@ -47,8 +44,6 @@ export interface HrmScopeUpdate {
     end_date?: string;
     sort_order?: number;
 }
-
-// ── Calls ──────────────────────────────────────────────────────────────────
 
 export const fetchHrmEmployees = async (): Promise<HrmEmployeeRow[]> => {
     const res = await axiosInstance.get<HrmEmployeeRow[]>(`${BASE}/hrm_employees`);
@@ -60,17 +55,12 @@ export const fetchScopesByEmployee = async (employeeId: number): Promise<HrmScop
     return res.data ?? [];
 };
 
-export const createHrmScope = async (
-    body: HrmScopeCreate,
-): Promise<MutationResponse<HrmScope>> => {
+export const createHrmScope = async (body: HrmScopeCreate): Promise<MutationResponse<HrmScope>> => {
     const res = await axiosInstance.post<MutationResponse<HrmScope>>(BASE, body);
     return res.data;
 };
 
-export const updateHrmScope = async (
-    id: number,
-    body: HrmScopeUpdate,
-): Promise<MutationResponse<HrmScope>> => {
+export const updateHrmScope = async (id: number, body: HrmScopeUpdate): Promise<MutationResponse<HrmScope>> => {
     const res = await axiosInstance.patch<MutationResponse<HrmScope>>(`${BASE}/${id}`, body);
     return res.data;
 };

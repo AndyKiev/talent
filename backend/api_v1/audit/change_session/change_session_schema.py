@@ -35,8 +35,6 @@ class ChangeSessionUpdate(BaseModel):
 
 
 class ChangeSessionUser(BaseModel):
-    """Slim employee projection for the audit UI (actor or subject)."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -50,9 +48,6 @@ class ChangeSessionSchema(ChangeSessionBase):
     id: int
     started_at: datetime.datetime
     finished_at: datetime.datetime | None = None
-    # Loaded from the `triggered_by` relationship (selectin). NULL for system
-    # runs; the triggering employee (id + name) for manual runs.
     triggered_by: ChangeSessionUser | None = None
-    # Subject employee the run concerns (NULL for bulk/scheduled sweeps).
     employee_id: int | None = None
     employee: ChangeSessionUser | None = None

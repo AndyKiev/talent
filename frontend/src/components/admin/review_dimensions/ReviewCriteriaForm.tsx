@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -9,23 +9,16 @@ import {
     Stack,
     FormControlLabel,
     Switch,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import useString from '../../../hooks/useString';
-import type {
-    CriteriaCreate,
-    CriteriaUpdate,
-    ReviewDimensionCriteria,
-    MutationResponse,
-} from './reviewDimensionApi';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import useString from "../../../hooks/useString";
+import type { CriteriaCreate, CriteriaUpdate, ReviewDimensionCriteria, MutationResponse } from "./reviewDimensionApi";
 
 interface Props {
     open: boolean;
     onClose: () => void;
     dimensionId: number;
-    /** When set, the dialog edits this criterion; otherwise it creates a new one. */
     editing?: ReviewDimensionCriteria | null;
-    /** Next sort_order to use for a newly created criterion (appended to the end). */
     nextSortOrder: number;
     createMutation: UseMutationResult<MutationResponse<ReviewDimensionCriteria>, Error, CriteriaCreate>;
     updateMutation: UseMutationResult<
@@ -45,7 +38,7 @@ export function ReviewCriteriaForm({
     updateMutation,
 }: Props) {
     const getString = useString();
-    const [text, setText] = useState(editing?.text ?? '');
+    const [text, setText] = useState(editing?.text ?? "");
     const [isActive, setIsActive] = useState(editing?.is_active ?? true);
 
     const isEdit = !!editing;
@@ -67,18 +60,12 @@ export function ReviewCriteriaForm({
     };
 
     return (
-        <Dialog
-            key={`${open}-${editing?.id ?? 'new'}`}
-            open={open}
-            onClose={onClose}
-            maxWidth="sm"
-            fullWidth
-        >
-            <DialogTitle>{getString(isEdit ? 'editCriterion' : 'addCriterion')}</DialogTitle>
+        <Dialog key={`${open}-${editing?.id ?? "new"}`} open={open} onClose={onClose} maxWidth="sm" fullWidth>
+            <DialogTitle>{getString(isEdit ? "editCriterion" : "addCriterion")}</DialogTitle>
             <DialogContent>
                 <Stack spacing={2} sx={{ mt: 1 }}>
                     <TextField
-                        label={getString('criterionText')}
+                        label={getString("criterionText")}
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         fullWidth
@@ -88,20 +75,15 @@ export function ReviewCriteriaForm({
                         autoFocus
                     />
                     <FormControlLabel
-                        control={
-                            <Switch
-                                checked={isActive}
-                                onChange={(e) => setIsActive(e.target.checked)}
-                            />
-                        }
-                        label={getString('active')}
+                        control={<Switch checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />}
+                        label={getString("active")}
                     />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>{getString('cancel')}</Button>
+                <Button onClick={onClose}>{getString("cancel")}</Button>
                 <Button variant="contained" onClick={handleSubmit} disabled={!text.trim() || pending}>
-                    {pending ? getString('saving') : getString(isEdit ? 'save' : 'create')}
+                    {pending ? getString("saving") : getString(isEdit ? "save" : "create")}
                 </Button>
             </DialogActions>
         </Dialog>

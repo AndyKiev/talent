@@ -1,8 +1,7 @@
-// src/components/admin/talent-status-period-links/TalentStatusPeriodLinkForm.tsx
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
-import { useQuery } from '@tanstack/react-query';
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
+import { useQuery } from "@tanstack/react-query";
 import {
     Dialog,
     DialogTitle,
@@ -15,26 +14,24 @@ import {
     FormControlLabel,
     Switch,
     Typography,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
 import type {
     TalentStatusPeriodLinkCreate,
     MutationResponse,
     TalentStatusPeriodLink,
-} from './talentStatusPeriodLinkApi';
-import { fetchTalentPeriods } from '../talent_periods/talentPeriodApi';
-import useString from '../../../hooks/useString';
-import cfl from '../../../utils/helpers.ts';
-import str from '../../../strings/str';
+} from "./talentStatusPeriodLinkApi";
+import { fetchTalentPeriods } from "../talent_periods/talentPeriodApi";
+import useString from "../../../hooks/useString";
+import cfl from "../../../utils/helpers.ts";
+import str from "../../../strings/str";
 
-// We fetch talent statuses from their own API endpoint.
-// Reuse the same base URL pattern used by other API files.
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-import {TALENT_PERIOD_QK} from "../../../utils/queryKeys.ts";
-import { CrudFormActions } from '../../ui/CrudFormActions';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
+import { TALENT_PERIOD_QK } from "../../../utils/queryKeys.ts";
+import { CrudFormActions } from "../../ui/CrudFormActions";
 
-const TALENT_STATUS_QK = ['talent_statuses'] as const;
+const TALENT_STATUS_QK = ["talent_statuses"] as const;
 
 interface TalentStatusOption {
     id: number;
@@ -48,26 +45,18 @@ const fetchTalentStatuses = async (): Promise<TalentStatusOption[]> => {
     return res.data ?? [];
 };
 
-// ── Schema ────────────────────────────────────────────────────────────────────
-
 const schema = z.object({
-    talent_period_id: z.number({ error: 'required' }).min(1, 'required'),
-    talent_status_id: z.number({ error: 'required' }).min(1, 'required'),
+    talent_period_id: z.number({ error: "required" }).min(1, "required"),
+    talent_status_id: z.number({ error: "required" }).min(1, "required"),
     is_active: z.boolean(),
 });
 
 type FormData = z.infer<typeof schema>;
 
-// ── Component ─────────────────────────────────────────────────────────────────
-
 interface Props {
     open: boolean;
     onClose: () => void;
-    createMutation: UseMutationResult<
-        MutationResponse<TalentStatusPeriodLink>,
-        Error,
-        TalentStatusPeriodLinkCreate
-    >;
+    createMutation: UseMutationResult<MutationResponse<TalentStatusPeriodLink>, Error, TalentStatusPeriodLinkCreate>;
 }
 
 export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Props) {
@@ -117,17 +106,12 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-            <DialogTitle>
-                {cfl(getString('createTalentStatusPeriodLink')) || 'Create Status–Period Link'}
-            </DialogTitle>
+            <DialogTitle>{cfl(getString("createTalentStatusPeriodLink")) || "Create Status-Period Link"}</DialogTitle>
 
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, mt: 1 }}>
-                    {createMutation.isError && (
-                        <Alert severity="error">{createMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, mt: 1 }}>
+                    {createMutation.isError && <Alert severity="error">{createMutation.error?.message}</Alert>}
 
-                    {/* Talent Period select */}
                     <Controller
                         name="talent_period_id"
                         control={control}
@@ -135,14 +119,13 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
                             <TextField
                                 select
                                 fullWidth
-                                label={cfl(getString('talentPeriod')) || 'Talent Period'}
+                                label={cfl(getString("talentPeriod")) || "Talent Period"}
                                 error={!!errors.talent_period_id}
                                 helperText={
                                     errors.talent_period_id?.message &&
-                                    (getString(errors.talent_period_id.message) ||
-                                        errors.talent_period_id.message)
+                                    (getString(errors.talent_period_id.message) || errors.talent_period_id.message)
                                 }
-                                value={field.value || ''}
+                                value={field.value || ""}
                                 onChange={(e) => field.onChange(Number(e.target.value))}
                                 disabled={periodsLoading}
                                 slotProps={{
@@ -152,12 +135,12 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
                                 {periodsLoading ? (
                                     <MenuItem value="" disabled>
                                         <CircularProgress size={16} sx={{ mr: 1 }} />
-                                        {getString('loading') || 'Loading…'}
+                                        {getString("loading") || "Loading..."}
                                     </MenuItem>
                                 ) : activePeriods.length === 0 ? (
                                     <MenuItem value="" disabled>
                                         <Typography variant="body2" color="text.secondary">
-                                            {getString('noActivePeriods') || 'No active periods'}
+                                            {getString("noActivePeriods") || "No active periods"}
                                         </Typography>
                                     </MenuItem>
                                 ) : (
@@ -171,7 +154,7 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
                                                     color="text.secondary"
                                                     sx={{ ml: 1 }}
                                                 >
-                                                    — {p.description}
+                                                    - {p.description}
                                                 </Typography>
                                             )}
                                         </MenuItem>
@@ -181,7 +164,6 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
                         )}
                     />
 
-                    {/* Talent Status select */}
                     <Controller
                         name="talent_status_id"
                         control={control}
@@ -189,14 +171,13 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
                             <TextField
                                 select
                                 fullWidth
-                                label={cfl(getString('talentStatus')) || 'Talent Status'}
+                                label={cfl(getString("talentStatus")) || "Talent Status"}
                                 error={!!errors.talent_status_id}
                                 helperText={
                                     errors.talent_status_id?.message &&
-                                    (getString(errors.talent_status_id.message) ||
-                                        errors.talent_status_id.message)
+                                    (getString(errors.talent_status_id.message) || errors.talent_status_id.message)
                                 }
-                                value={field.value || ''}
+                                value={field.value || ""}
                                 onChange={(e) => field.onChange(Number(e.target.value))}
                                 disabled={statusesLoading}
                                 slotProps={{
@@ -206,24 +187,21 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
                                 {statusesLoading ? (
                                     <MenuItem value="" disabled>
                                         <CircularProgress size={16} sx={{ mr: 1 }} />
-                                        {getString('loading') || 'Loading…'}
+                                        {getString("loading") || "Loading..."}
                                     </MenuItem>
                                 ) : activeStatuses.length === 0 ? (
                                     <MenuItem value="" disabled>
                                         <Typography variant="body2" color="text.secondary">
-                                            {getString('noActiveStatuses') || 'No active statuses'}
+                                            {getString("noActiveStatuses") || "No active statuses"}
                                         </Typography>
                                     </MenuItem>
                                 ) : (
                                     activeStatuses.map((s) => (
                                         <MenuItem key={s.id} value={s.id}>
-                                            <Typography
-                                                component="span"
-                                                sx={{ fontFamily: 'monospace', mr: 1 }}
-                                            >
+                                            <Typography component="span" sx={{ fontFamily: "monospace", mr: 1 }}>
                                                 {s.key}
                                             </Typography>
-                                            — {s.name}
+                                            - {s.name}
                                         </MenuItem>
                                     ))
                                 )}
@@ -231,19 +209,15 @@ export function TalentStatusPeriodLinkForm({ open, onClose, createMutation }: Pr
                         )}
                     />
 
-                    {/* is_active toggle */}
                     <Controller
                         name="is_active"
                         control={control}
                         render={({ field }) => (
                             <FormControlLabel
                                 control={
-                                    <Switch
-                                        checked={field.value}
-                                        onChange={(_, checked) => field.onChange(checked)}
-                                    />
+                                    <Switch checked={field.value} onChange={(_, checked) => field.onChange(checked)} />
                                 }
-                                label={cfl(getString('isActive')) || 'Active'}
+                                label={cfl(getString("isActive")) || "Active"}
                             />
                         )}
                     />

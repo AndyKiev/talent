@@ -62,9 +62,7 @@ async def create_review_session(
 async def update_review_session(
     rs_update: ReviewSessionUpdate,
     record: ReviewSessionSchema = Depends(review_session_by_id),
-    service: Annotated[
-        ReviewSessionService, Depends(get_review_session_service)
-    ] = None,
+    service: Annotated[ReviewSessionService, Depends(get_review_session_service)] = None,
 ):
     return await service.update_review_session(record.id, rs_update)
 

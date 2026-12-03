@@ -12,16 +12,6 @@ if TYPE_CHECKING:
 
 
 class PlanScopeDefault(IntIdPkMixin, TimestampMixin, Base):
-    """Default planning scope profiles used to build every new session.
-
-    Each row is one scope profile:
-      - talent_status_id IS NULL  -> Option 2: combined (all active statuses)
-      - talent_status_id set      -> Option 1: per-status
-
-    Copied into plan_scopes (multiplied by departments) at session creation.
-    Changes here affect future sessions only.
-    """
-
     __tablename__ = "plan_scope_defaults"
     __table_args__ = (
         UniqueConstraint(

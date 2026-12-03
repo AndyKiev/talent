@@ -22,7 +22,7 @@ from backend.utils.enums import EssenceName, OperationVerb
 
 router = APIRouter(
     prefix="/job_job_category_links",
-    tags=["Job ↔ Job Category Links"],
+    tags=["Job <-> Job Category Links"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
@@ -34,11 +34,8 @@ router = APIRouter(
 )
 async def get_link_for_job(
     job_id: int,
-    service: Annotated[
-        JobJobCategoryLinkService, Depends(get_job_job_category_link_service)
-    ],
+    service: Annotated[JobJobCategoryLinkService, Depends(get_job_job_category_link_service)],
 ):
-    """Return the job's category link (or null when it has none)."""
     return await service.get_for_job(job_id)
 
 
@@ -50,11 +47,8 @@ async def get_link_for_job(
 async def set_category_for_job(
     job_id: int,
     payload: JobJobCategoryLinkSet,
-    service: Annotated[
-        JobJobCategoryLinkService, Depends(get_job_job_category_link_service)
-    ],
+    service: Annotated[JobJobCategoryLinkService, Depends(get_job_job_category_link_service)],
 ):
-    """Set (upsert) the single category of a job — replaces any existing link."""
     return await service.set_category_for_job(job_id, payload.job_category_id)
 
 
@@ -64,9 +58,6 @@ async def set_category_for_job(
     dependencies=[Guard(OperationVerb.DELETE, EssenceName.JOB)],
 )
 async def clear_all_links(
-    service: Annotated[
-        JobJobCategoryLinkService, Depends(get_job_job_category_link_service)
-    ],
+    service: Annotated[JobJobCategoryLinkService, Depends(get_job_job_category_link_service)],
 ):
-    """Deliberate bulk removal of every job ↔ category link (confirm-gated on FE)."""
     return await service.clear_all()

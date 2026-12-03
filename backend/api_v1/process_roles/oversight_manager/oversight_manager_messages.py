@@ -16,9 +16,7 @@ class OversightHolderInvalid(DomainError):
 
     def __init__(self, holder_id: int) -> None:
         self.template_vars = {"id": holder_id}
-        self.fallback = (
-            f"The selected reviewer ({holder_id}) is not a valid oversight manager"
-        )
+        self.fallback = f"The selected reviewer ({holder_id}) is not a valid oversight manager"
         DomainError.__init__(self, self.fallback)
 
 

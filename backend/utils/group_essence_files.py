@@ -1,29 +1,10 @@
 #!/usr/bin/env python3
-"""
-Essence File Grouper
-Location: talent/backend/utils/group_essence_files.py
-
-Recursively scans api_v1 for essence files grouped by suffix type,
-then writes one combined .txt file per category into grouped_essence_files/.
-
-Supported suffixes:
-  _dependencies.py  →  joint_dependencies.txt
-  _messages.py      →  joint_messages.txt
-  _model.py         →  joint_model.txt
-  _schema.py        →  joint_schema.txt
-  _repository.py    →  joint_repository.txt
-  _service.py       →  joint_service.txt
-  _views.py         →  joint_views.txt
-"""
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
 
 SUFFIXES: list[str] = [
     "_dependencies",
@@ -41,22 +22,17 @@ SEPARATOR = "=" * 80
 
 
 def get_project_root() -> Path:
-    """Return talent/ root. Assumes this file lives in talent/backend/utils/."""
     return Path(__file__).resolve().parent.parent.parent
 
 
 def find_files_by_suffix(api_v1_dir: Path, suffix: str) -> list[Path]:
-    """Return all .py files ending with *<suffix>.py, sorted by relative path."""
     pattern = f"*{suffix}{FILE_EXTENSION}"
     return sorted(api_v1_dir.rglob(pattern))
 
 
 def build_header(file_path: Path, api_v1_dir: Path) -> str:
-    """Build a readable section header showing the file's relative path."""
     try:
-        rel = file_path.relative_to(
-            api_v1_dir.parent.parent
-        )  # relative to project root
+        rel = file_path.relative_to(api_v1_dir.parent.parent)
     except ValueError:
         rel = file_path
     return f"\n{SEPARATOR}\n# FILE: {rel}\n{SEPARATOR}\n"
@@ -71,9 +47,7 @@ def group_files(api_v1_dir: Path, output_dir: Path) -> None:
         files = find_files_by_suffix(api_v1_dir, suffix)
 
         if not files:
-            print(
-                f"  [WARN] No files found for suffix '{suffix}{FILE_EXTENSION}' — skipping."
-            )
+            print(f"  [WARN] No files found for suffix '{suffix}{FILE_EXTENSION}' - skipping.")
             continue
 
         output_file = output_dir / f"joint{suffix}.txt"
@@ -91,29 +65,20 @@ def group_files(api_v1_dir: Path, output_dir: Path) -> None:
                     out.write(f"# ERROR reading file: {exc}\n")
                 out.write("\n")
 
-        print(
-            f"  [OK] {output_file.name:35s}  ({len(files)} file{'s' if len(files) != 1 else ''})"
-        )
+        print(f"  [OK] {output_file.name:35s}  ({len(files)} file{'s' if len(files) != 1 else ''})")
         total_written += 1
 
-    print(f"\nDone — {total_written} joint file(s) written to: {output_dir}")
-
-
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
+    print(f"\nDone - {total_written} joint file(s) written to: {output_dir}")
 
 
 def main() -> None:
     project_root = get_project_root()
 
-    # Allow overriding api_v1 path as first CLI argument
     if len(sys.argv) > 1:
         api_v1_dir = Path(sys.argv[1]).resolve()
     else:
         api_v1_dir = project_root / "backend" / "api_v1"
 
-    # Allow overriding output dir as second CLI argument
     if len(sys.argv) > 2:
         output_dir = Path(sys.argv[2]).resolve()
     else:

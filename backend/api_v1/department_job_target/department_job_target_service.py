@@ -50,8 +50,6 @@ from backend.api_v1.employee.employee_schema import EmployeeSchema
 from backend.api_v1.employee_origin.employee_origin_model import HUMAN_ORIGIN_ID
 from backend.api_v1.employee_status.employee_status_model import EmployeeStatus
 
-# Employee status NAME that marks an employee as counted in the fact
-# (mirrors planning/plan_report_repository.py).
 WORKING_EMPLOYEE_STATUS_NAME = "working"
 
 
@@ -64,15 +62,8 @@ class DepartmentJobTargetService(BaseService):
     ):
         super().__init__(repository, user=user, session=session)
 
-    # ------------------------------------------------------------------
-    # Feature gate + HRM scope
-    # ------------------------------------------------------------------
-
     async def ensure_feature_enabled(self) -> None:
-        """Router-level gate: 403 while the headcount-plan switch is off."""
-        if not await get_bool_setting(
-            self.session, HEADCOUNT_PLAN_ENABLED_KEY, default=False
-        ):
+        if not await get_bool_setting(self.session, HEADCOUNT_PLAN_ENABLED_KEY, default=False):
             await self._raise_error(
                 "departmentJobTargetFeatureDisabled",
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -80,13 +71,6 @@ class DepartmentJobTargetService(BaseService):
             )
 
     async def _resolve_allowed_department_ids(self) -> set[int] | None:
-        """
-        Departments the current user may plan for:
-          - bypass (admin / HRS / dev) -> None (all departments)
-          - HRM                        -> ACTIVE scope roots + all descendants
-          - neither                    -> empty set (none)
-        Mirrors EmployeeService._resolve_visible_main_department_ids.
-        """
         from backend.api_v1.hrm_scope.hrm_scope_constants import has_bypass, is_hrm
         from backend.api_v1.hrm_scope.hrm_scope_repository import HrmScopeRepository
 
@@ -99,9 +83,7 @@ class DepartmentJobTargetService(BaseService):
             return set()
 
         hrm_repo = HrmScopeRepository(session=self.repository.session)
-        roots = await hrm_repo.get_active_scope_department_ids(
-            self.user.id, date.today()
-        )
+        roots = await hrm_repo.get_active_scope_department_ids(self.user.id, date.today())
         if not roots:
             return set()
         dept_repo = DepartmentRepository(session=self.repository.session)
@@ -117,19 +99,13 @@ class DepartmentJobTargetService(BaseService):
             fallback="This department is outside your scope.",
         )
 
-    # ------------------------------------------------------------------
-    # Read
-    # ------------------------------------------------------------------
-
     @staticmethod
     def _schema_from_record(record) -> DepartmentJobTargetSchema:
         schema = DepartmentJobTargetSchema.model_validate(record)
         schema.created_by_name = record.author.name if record.author else None
         return schema
 
-    async def get_targets(
-        self, department_id: int, link_id: int | None = None
-    ) -> list[DepartmentJobTargetSchema]:
+    async def get_targets(self, department_id: int, link_id: int | None = None) -> list[DepartmentJobTargetSchema]:
         await self._ensure_department_allowed(department_id)
         records = await self.repository.get_targets(department_id, link_id)
         return [self._schema_from_record(r) for r in records]
@@ -137,10 +113,7 @@ class DepartmentJobTargetService(BaseService):
     async def count_by_link(self, link_id: int) -> TargetCountByLink:
         return TargetCountByLink(count=await self.repository.count_by_link(link_id))
 
-    async def calculate(
-        self, department_id: int, on_date: date
-    ) -> list[HeadcountCalcRow]:
-        """Plan-vs-fact rows for every job linked to the department's type."""
+    async def calculate(self, department_id: int, on_date: date) -> list[HeadcountCalcRow]:
         await self._ensure_department_allowed(department_id)
 
         dept_repo = DepartmentRepository(session=self.repository.session)
@@ -172,20 +145,11 @@ class DepartmentJobTargetService(BaseService):
         rows.sort(key=lambda r: r.job_name.lower())
         return rows
 
-    async def _get_candidate_change_rows(
-        self, department_ids: set[int], on_date: date
-    ) -> list[tuple]:
-        """Flattened change rows for every employee whose state COULD place
-        them in one of these departments (applied + ready events due by the
-        date, in replay order)."""
-        candidate_ids = await self.repository.get_candidate_employee_ids(
-            department_ids
-        )
+    async def _get_candidate_change_rows(self, department_ids: set[int], on_date: date) -> list[tuple]:
+        candidate_ids = await self.repository.get_candidate_employee_ids(department_ids)
         if not candidate_ids:
             return []
-        humans_only = await get_effective_bool_setting(
-            self.session, HEADCOUNT_FACT_HUMANS_ONLY_KEY, default=True
-        )
+        humans_only = await get_effective_bool_setting(self.session, HEADCOUNT_FACT_HUMANS_ONLY_KEY, default=True)
         return await self.repository.get_event_change_rows(
             candidate_ids,
             on_date,
@@ -194,19 +158,7 @@ class DepartmentJobTargetService(BaseService):
         )
 
     @staticmethod
-    def _fold_change_rows(
-        change_rows: list[tuple], only_applied: bool = False
-    ) -> dict[int, dict[str, int | None]]:
-        """
-        Fold change rows into an as-of state per employee (job / status / main
-        dept); the rows arrive pre-ordered, the last change of each direction
-        wins. Mirrors EmployeeEventService._reproject_employee_projection.
-
-        Each determinant carries a ``*_pending`` flag: True when the LAST event
-        that set it is still ``ready`` (not applied). ``only_applied=True``
-        skips ready events entirely — the CONFIRMED state before any pending
-        move.
-        """
+    def _fold_change_rows(change_rows: list[tuple], only_applied: bool = False) -> dict[int, dict[str, int | None]]:
         state: dict[int, dict[str, int | None]] = defaultdict(
             lambda: {
                 "job": None,
@@ -245,18 +197,13 @@ class DepartmentJobTargetService(BaseService):
     async def _replay_employee_states(
         self, department_ids: set[int], on_date: date
     ) -> dict[int, dict[str, int | None]]:
-        """As-of state per candidate employee, replayed from applied + ready
-        events (drafts ignored) — future dates already reflect approved
-        transfers/leaves."""
         rows = await self._get_candidate_change_rows(department_ids, on_date)
         return self._fold_change_rows(rows)
 
     async def _working_status_id(self) -> int | None:
         return (
             await self.session.execute(
-                select(EmployeeStatus.id).where(
-                    EmployeeStatus.name == WORKING_EMPLOYEE_STATUS_NAME
-                )
+                select(EmployeeStatus.id).where(EmployeeStatus.name == WORKING_EMPLOYEE_STATUS_NAME)
             )
         ).scalar_one_or_none()
 
@@ -266,26 +213,13 @@ class DepartmentJobTargetService(BaseService):
         department_id: int,
         working_status_id: int,
     ) -> bool:
-        return (
-            st["dept"] == department_id  # exact instance, no tree rollup
-            and st["status"] == working_status_id
-            and st["job"] is not None
-        )
+        return st["dept"] == department_id and st["status"] == working_status_id and st["job"] is not None
 
     @staticmethod
     def _is_pending(st: dict[str, int | None]) -> bool:
-        """A counted placement is provisional when any of its three
-        determinants (job / status / dept) was set by a not-yet-applied
-        (ready) event."""
-        return bool(
-            st["job_pending"] or st["status_pending"] or st["dept_pending"]
-        )
+        return bool(st["job_pending"] or st["status_pending"] or st["dept_pending"])
 
-    async def _compute_fact_counts(
-        self, department_id: int, on_date: date
-    ) -> dict[int, tuple[int, int]]:
-        """Per job in this department INSTANCE as of a date: (total working
-        headcount, of which provisional — resting on a ready event)."""
+    async def _compute_fact_counts(self, department_id: int, on_date: date) -> dict[int, tuple[int, int]]:
         working_status_id = await self._working_status_id()
         if working_status_id is None:
             return {}
@@ -299,10 +233,7 @@ class DepartmentJobTargetService(BaseService):
                     pending[st["job"]] += 1
         return {job_id: (n, pending.get(job_id, 0)) for job_id, n in total.items()}
 
-    async def get_fact_employees(
-        self, department_id: int, on_date: date, job_id: int
-    ) -> list[FactEmployee]:
-        """The employees behind one fact qty: as-of state matches the row."""
+    async def get_fact_employees(self, department_id: int, on_date: date, job_id: int) -> list[FactEmployee]:
         await self._ensure_department_allowed(department_id)
         working_status_id = await self._working_status_id()
         if working_status_id is None:
@@ -311,8 +242,7 @@ class DepartmentJobTargetService(BaseService):
         pending_by_id = {
             emp_id: self._is_pending(st)
             for emp_id, st in state.items()
-            if self._is_fact(st, department_id, working_status_id)
-            and st["job"] == job_id
+            if self._is_fact(st, department_id, working_status_id) and st["job"] == job_id
         }
         if not pending_by_id:
             return []
@@ -330,8 +260,6 @@ class DepartmentJobTargetService(BaseService):
                 .where(Employee.id.in_(list(pending_by_id.keys())))
             )
         ).all()
-        # Sorted in Python: the name columns are encrypted, so ORDER BY would
-        # order ciphertext.
         out = [
             FactEmployee(
                 id=r[0],
@@ -344,15 +272,7 @@ class DepartmentJobTargetService(BaseService):
         out.sort(key=lambda e: e.name)
         return out
 
-    async def get_organigram(
-        self, department_id: int, on_date: date
-    ) -> OrganigramNode:
-        """
-        Top-down organigram of the department SUBTREE as of a date: every
-        active descendant department, its occupied jobs, and the working
-        employees holding each job (same as-of replay as the fact counts,
-        done ONCE for the whole subtree).
-        """
+    async def get_organigram(self, department_id: int, on_date: date) -> OrganigramNode:
         await self._ensure_department_allowed(department_id)
 
         from backend.api_v1.department.department_model import Department
@@ -407,8 +327,6 @@ class DepartmentJobTargetService(BaseService):
             )
         ).all()
 
-        # Every job linked to any department TYPE present in the subtree —
-        # vacant jobs render too (they are valid drop targets and carry a plan).
         type_ids = {r.department_type_id for r in dept_rows if r.department_type_id}
         link_rows = (
             (
@@ -433,19 +351,9 @@ class DepartmentJobTargetService(BaseService):
             links_by_type[lr.department_type_id].append(lr)
             link_by_type_job[(lr.department_type_id, lr.job_id)] = lr.id
 
-        # Plan qty per (department, link) as of the date — one query.
         plan_map = await self.repository.get_plan_as_of_multi(subtree_ids, on_date)
 
-        # One replay for the entire subtree, folded twice:
-        #  - full (applied + ready)  -> the provisional as-of placement;
-        #  - applied-only            -> the confirmed placement.
-        # A pending (ready-event) move shows the employee GHOSTED at the
-        # provisional spot AND normally at the confirmed spot; only the
-        # provisional placement is counted in fact (matches the calc grid).
-        # Entries: (emp_id, is_pending, counted).
-        placements: dict[int, dict[int, list[tuple[int, bool, bool]]]] = defaultdict(
-            lambda: defaultdict(list)
-        )
+        placements: dict[int, dict[int, list[tuple[int, bool, bool]]]] = defaultdict(lambda: defaultdict(list))
         working_status_id = await self._working_status_id()
         if working_status_id is not None:
             rows = await self._get_candidate_change_rows(subtree_ids, on_date)
@@ -472,15 +380,7 @@ class DepartmentJobTargetService(BaseService):
                     if conf is not None and conf != prov:
                         placements[conf[0]][conf[1]].append((emp_id, False, False))
 
-        emp_ids = {
-            e
-            for by_job in placements.values()
-            for emps in by_job.values()
-            for e, _, _ in emps
-        }
-        # Employees with ANY open (draft/ready) event — regardless of its
-        # effective date. The backend rejects a second event while one is
-        # open, so the FE disables dragging them.
+        emp_ids = {e for by_job in placements.values() for emps in by_job.values() for e, _, _ in emps}
         open_event_emp_ids: set[int] = set()
         if emp_ids:
             from backend.api_v1.employee_events.employee_event.employee_event_model import (
@@ -508,51 +408,40 @@ class DepartmentJobTargetService(BaseService):
                 .all()
             )
         occupied_job_ids = {j for by_job in placements.values() for j in by_job}
-        # Name composed in Python (encrypted columns); the consumer below reads
-        # .code / .name and already sorts in Python.
-        emp_by_id = {
-            r[0]: SimpleNamespace(code=r[1], name=compose_row_name(r[2], r[3]))
-            for r in (
-                await self.session.execute(
-                    select(Employee.id, Employee.code, *EMPLOYEE_NAME_COLUMNS)
-                    .join(Person, Person.id == Employee.person_id)
-                    .where(Employee.id.in_(emp_ids))
-                )
-            ).all()
-        } if emp_ids else {}
+        emp_by_id = (
+            {
+                r[0]: SimpleNamespace(code=r[1], name=compose_row_name(r[2], r[3]))
+                for r in (
+                    await self.session.execute(
+                        select(Employee.id, Employee.code, *EMPLOYEE_NAME_COLUMNS)
+                        .join(Person, Person.id == Employee.person_id)
+                        .where(Employee.id.in_(emp_ids))
+                    )
+                ).all()
+            }
+            if emp_ids
+            else {}
+        )
         job_name_by_id = {lr.job_id: lr.job_name for lr in link_rows}
         missing_job_ids = occupied_job_ids - set(job_name_by_id)
         if missing_job_ids:
             job_name_by_id.update(
-                dict(
-                    (
-                        await self.session.execute(
-                            select(Job.id, Job.name).where(Job.id.in_(missing_job_ids))
-                        )
-                    ).all()
-                )
+                dict((await self.session.execute(select(Job.id, Job.name).where(Job.id.in_(missing_job_ids)))).all())
             )
 
         def jobs_of(dept_id: int, type_id: int | None) -> list[OrganigramJob]:
-            # Active-link jobs (vacant included) plus any occupied job.
-            job_ids = {
-                lr.job_id for lr in links_by_type.get(type_id, []) if lr.is_active
-            } | set(placements.get(dept_id, {}).keys())
+            job_ids = {lr.job_id for lr in links_by_type.get(type_id, []) if lr.is_active} | set(
+                placements.get(dept_id, {}).keys()
+            )
             jobs = []
             for job_id in job_ids:
-                link_id = (
-                    link_by_type_job.get((type_id, job_id)) if type_id else None
-                )
+                link_id = link_by_type_job.get((type_id, job_id)) if type_id else None
                 entries = placements.get(dept_id, {}).get(job_id, [])
                 jobs.append(
                     OrganigramJob(
                         job_id=job_id,
                         job_name=job_name_by_id.get(job_id, str(job_id)),
-                        plan_qty=(
-                            plan_map.get((dept_id, link_id), 0)
-                            if link_id is not None
-                            else 0
-                        ),
+                        plan_qty=(plan_map.get((dept_id, link_id), 0) if link_id is not None else 0),
                         fact_qty=sum(1 for _, _, counted in entries if counted),
                         employees=sorted(
                             (
@@ -573,8 +462,6 @@ class DepartmentJobTargetService(BaseService):
             jobs.sort(key=lambda j: j.job_name.lower())
             return jobs
 
-        # Assemble the recursive tree from parent_id (root kept even if
-        # inactive; inactive descendants are dropped).
         node_by_id = {
             r.id: OrganigramNode(
                 department_id=r.id,
@@ -598,28 +485,18 @@ class DepartmentJobTargetService(BaseService):
             node.children.sort(key=lambda n: n.department_name.lower())
         return node_by_id[department_id]
 
-    # ------------------------------------------------------------------
-    # Write
-    # ------------------------------------------------------------------
-
-    async def create_target(
-        self, target_in: DepartmentJobTargetCreate
-    ) -> MutationResponse[DepartmentJobTargetSchema]:
+    async def create_target(self, target_in: DepartmentJobTargetCreate) -> MutationResponse[DepartmentJobTargetSchema]:
         await self._ensure_department_allowed(target_in.department_id)
 
         dept_repo = DepartmentRepository(session=self.repository.session)
         department = await dept_repo.get_by_id(target_in.department_id)
         if not department:
-            raise await self._resolve_domain_error(
-                DepartmentNotFound(target_in.department_id)
-            )
+            raise await self._resolve_domain_error(DepartmentNotFound(target_in.department_id))
 
         link_repo = DepartmentTypeJobLinkRepository(session=self.repository.session)
         link = await link_repo.get_by_id(target_in.department_type_job_link_id)
         if not link:
-            raise await self._resolve_domain_error(
-                DepartmentTypeJobLinkNotFound(target_in.department_type_job_link_id)
-            )
+            raise await self._resolve_domain_error(DepartmentTypeJobLinkNotFound(target_in.department_type_job_link_id))
         if link.department_type_id != department.department_type_id:
             raise await self._resolve_domain_error(
                 DepartmentJobTargetTypeMismatch(
@@ -634,9 +511,7 @@ class DepartmentJobTargetService(BaseService):
             target_in.effective_date,
         )
         if existing:
-            raise await self._resolve_domain_error(
-                DepartmentJobTargetAlreadyExists(str(target_in.effective_date))
-            )
+            raise await self._resolve_domain_error(DepartmentJobTargetAlreadyExists(str(target_in.effective_date)))
 
         try:
             record = await self.repository.create_from_dict(
@@ -646,16 +521,12 @@ class DepartmentJobTargetService(BaseService):
                 }
             )
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                DepartmentJobTargetAlreadyExists(str(target_in.effective_date))
-            )
+            raise await self._resolve_domain_error(DepartmentJobTargetAlreadyExists(str(target_in.effective_date)))
         schema = DepartmentJobTargetSchema.model_validate(record)
         schema.created_by_name = self.user.name if self.user else None
         job_name = link.job.name if link.job else str(link.job_id)
         detail = await self._resolve_domain_success(
-            DepartmentJobTargetCreateSuccess(
-                f"{job_name} — {target_in.effective_date}"
-            )
+            DepartmentJobTargetCreateSuccess(f"{job_name} - {target_in.effective_date}")
         )
         return MutationResponse(detail=detail, data=schema)
 
@@ -664,14 +535,9 @@ class DepartmentJobTargetService(BaseService):
     ) -> MutationResponse[DepartmentJobTargetSchema]:
         record = await self.repository.get_by_id(target_id)
         if not record:
-            raise await self._resolve_domain_error(
-                DepartmentJobTargetNotFound(target_id)
-            )
+            raise await self._resolve_domain_error(DepartmentJobTargetNotFound(target_id))
         await self._ensure_department_allowed(record.department_id)
 
-        # Moving the entry to a date that already has a target for this
-        # department + job would violate the unique triple — reject it with the
-        # same translated "already exists" message the create path uses.
         if target_update.effective_date != record.effective_date:
             clash = await self.repository.get_by_dept_link_date(
                 record.department_id,
@@ -683,7 +549,6 @@ class DepartmentJobTargetService(BaseService):
                     DepartmentJobTargetAlreadyExists(str(target_update.effective_date))
                 )
 
-        # The row keeps answering "who set this qty and when".
         record.qty = target_update.qty
         record.effective_date = target_update.effective_date
         record.created_by = self.user.id if self.user else None
@@ -692,28 +557,22 @@ class DepartmentJobTargetService(BaseService):
             await self.session.commit()
         except IntegrityError:
             await self.session.rollback()
-            raise await self._resolve_domain_error(
-                DepartmentJobTargetAlreadyExists(str(target_update.effective_date))
-            )
+            raise await self._resolve_domain_error(DepartmentJobTargetAlreadyExists(str(target_update.effective_date)))
 
         schema = DepartmentJobTargetSchema.model_validate(record)
         schema.created_by_name = self.user.name if self.user else None
         job = record.link.job if record.link else None
-        label = f"{job.name if job else record.department_type_job_link_id} — {record.effective_date}"
-        detail = await self._resolve_domain_success(
-            DepartmentJobTargetUpdateSuccess(label)
-        )
+        label = f"{job.name if job else record.department_type_job_link_id} - {record.effective_date}"
+        detail = await self._resolve_domain_success(DepartmentJobTargetUpdateSuccess(label))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_target(self, target_id: int) -> None:
         record = await self.repository.get_by_id(target_id)
         if not record:
-            raise await self._resolve_domain_error(
-                DepartmentJobTargetNotFound(target_id)
-            )
+            raise await self._resolve_domain_error(DepartmentJobTargetNotFound(target_id))
         await self._ensure_department_allowed(record.department_id)
         job = record.link.job if record.link else None
-        label = f"{job.name if job else record.department_type_job_link_id} — {record.effective_date}"
+        label = f"{job.name if job else record.department_type_job_link_id} - {record.effective_date}"
         await self.delete_by_id(
             target_id,
             name=label,

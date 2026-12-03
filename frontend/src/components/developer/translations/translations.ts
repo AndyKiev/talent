@@ -1,4 +1,3 @@
-// custom_types/translations.ts
 export interface Language {
     id: number;
     name: string;

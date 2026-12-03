@@ -1,12 +1,12 @@
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const TASK_BASE = `${BASE_URL}/recruitment_tasks`;
 const STATUS_BASE = `${BASE_URL}/recruitment_task_statuses`;
 
-export type RecruitmentStatusKey = 'created' | 'in_process' | 'fulfilled' | 'rejected';
+export type RecruitmentStatusKey = "created" | "in_process" | "fulfilled" | "rejected";
 
 export interface RecruitmentTaskJobMini {
     id: number;
@@ -59,7 +59,6 @@ export interface RecruitmentTask {
     requirement_group: RecruitmentTaskGroupMini | null;
     creator: RecruitmentTaskCreatorMini | null;
     department: RecruitmentTaskDepartmentMini | null;
-    // Derived server-side: the exact department's store / directorate / board.
     top_org_unit: TopOrgUnitMini | null;
 }
 

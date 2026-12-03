@@ -12,7 +12,6 @@ from sqlalchemy import select
 from backend.api_v1.training_link_type.training_link_type_model import TrainingLinkType
 from backend.database.db_helper import db_helper
 
-# Code-referenced keys — see TrainingTypeService.get_eligible_for_employee.
 TRAINING_LINK_TYPES = [
     {"key": "by_job_category", "description": "Applies to every employee holding a job of a given category"},
     {"key": "by_job", "description": "Applies to employees currently in, or with talent to, a specific job"},
@@ -23,9 +22,7 @@ TRAINING_LINK_TYPES = [
 async def seed_training_link_types():
     async with db_helper.session_factory() as session:
         for t in TRAINING_LINK_TYPES:
-            existing = await session.scalar(
-                select(TrainingLinkType).where(TrainingLinkType.key == t["key"])
-            )
+            existing = await session.scalar(select(TrainingLinkType).where(TrainingLinkType.key == t["key"]))
             if existing:
                 print(f"Training link type '{t['key']}' already seeded, skipping.")
                 continue

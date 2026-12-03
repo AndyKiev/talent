@@ -1,24 +1,8 @@
-// src/components/employees/EmployeeAddDeptJobDialog.tsx
-//
-// mode="add_department"  → pick exact department (tree) + job locked to current
-// mode="change_job"      → pick exact department (tree) + editable job (warns on change)
-//
-// Admin tool — bypasses employee events. Department is NEVER chosen as a flat
-// top-level select anymore: pick the top instance, then drill into the tree to
-// the exact node. The job list is derived from the picked node's department TYPE.
-//
-// onSubmit callback replaces the mutation prop — the parent decides whether to
-// show an extra confirmation before actually firing the mutation.
-//
-// The form body lives INSIDE the Dialog, so MUI unmounts it on close and mounts
-// it fresh on each open — no reset-on-open/close effects. Cascade resets happen
-// in the select/tree handlers (event-driven), not in effects.
-
-import { useEffect, useState } from 'react';
-import { useForm, useWatch, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from "react";
+import { useForm, useWatch, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
+import { useQuery } from "@tanstack/react-query";
 import {
     Dialog,
     DialogTitle,
@@ -38,26 +22,21 @@ import {
     Typography,
     Chip,
     Divider,
-} from '@mui/material';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
-import WorkIcon from '@mui/icons-material/Work';
-import ApartmentIcon from '@mui/icons-material/Apartment';
-import { fetchJobsByDepartmentType } from './jobsByDepartmentTypeApi';
-import {
-    fetchDepartmentsByCategory,
-    type DepartmentOption,
-} from './employee_events/employeeEventApi';
-import { DepartmentTreePicker } from './DepartmentTreePicker';
-import type { DepartmentNode } from '../admin/departments/departmentApi';
-import type { Employee } from './employeeApi';
-import useString from '../../hooks/useString';
-import str from '../../strings/str';
-import cfl from '../../utils/helpers.ts';
-import { fetchDepartmentCategories } from '../admin/department_categories/departmentCategoryApi';
+} from "@mui/material";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import WorkIcon from "@mui/icons-material/Work";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import { fetchJobsByDepartmentType } from "./jobsByDepartmentTypeApi";
+import { fetchDepartmentsByCategory, type DepartmentOption } from "./employee_events/employeeEventApi";
+import { DepartmentTreePicker } from "./DepartmentTreePicker";
+import type { DepartmentNode } from "../admin/departments/departmentApi";
+import type { Employee } from "./employeeApi";
+import useString from "../../hooks/useString";
+import str from "../../strings/str";
+import cfl from "../../utils/helpers.ts";
+import { fetchDepartmentCategories } from "../admin/department_categories/departmentCategoryApi";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-export type AddDeptJobMode = 'add_department' | 'change_job';
+export type AddDeptJobMode = "add_department" | "change_job";
 
 export interface AddDeptJobPayload {
     departmentId: number;
@@ -66,18 +45,14 @@ export interface AddDeptJobPayload {
     newJobId: number | null; // non-null only in change_job mode when job differs
 }
 
-// ── Zod schema ────────────────────────────────────────────────────────────────
-
 const schema = z.object({
-    department_category_id: z.number({ error: 'categoryRequired' }),
-    department_id: z.number({ error: 'departmentRequired' }),
-    job_id: z.number({ error: 'jobRequired' }),
+    department_category_id: z.number({ error: "categoryRequired" }),
+    department_id: z.number({ error: "departmentRequired" }),
+    job_id: z.number({ error: "jobRequired" }),
     is_main: z.boolean(),
 });
 
 type FormData = z.infer<typeof schema>;
-
-// ── Props ─────────────────────────────────────────────────────────────────────
 
 interface Props {
     open: boolean;
@@ -88,22 +63,13 @@ interface Props {
     onSubmit: (payload: AddDeptJobPayload) => void;
 }
 
-// ── Dialog shell ──────────────────────────────────────────────────────────────
-
-export function EmployeeAddDeptJobDialog({
-    open,
-    onClose,
-    employee,
-    mode,
-    isPending,
-    onSubmit,
-}: Props) {
+export function EmployeeAddDeptJobDialog({ open, onClose, employee, mode, isPending, onSubmit }: Props) {
     const getString = useString({ str });
 
     const title =
-        mode === 'add_department'
-            ? cfl(getString('addDepartment') || 'Add Department')
-            : cfl(getString('changeJobAndDepartment') || 'Change Job & Department');
+        mode === "add_department"
+            ? cfl(getString("addDepartment") || "Add Department")
+            : cfl(getString("changeJobAndDepartment") || "Change Job & Department");
 
     const handleClose = () => {
         (document.activeElement as HTMLElement | null)?.blur();
@@ -124,22 +90,19 @@ export function EmployeeAddDeptJobDialog({
     );
 }
 
-// ── Form body (mounts fresh on every dialog open) ─────────────────────────────
-
 function AddDeptJobForm({
     onClose,
     employee,
     mode,
     isPending,
     onSubmit,
-}: Omit<Props, 'open'> & { onClose: () => void }) {
+}: Omit<Props, "open"> & { onClose: () => void }) {
     const getString = useString({ str });
     const [jobChangeWarningAcknowledged, setJobChangeWarningAcknowledged] = useState(false);
 
-    // ── Tree-picker local state (department_id on the form is the exact node) ──
     const [topDeptId, setTopDeptId] = useState<number | null>(null);
     const [pickedTypeId, setPickedTypeId] = useState<number | null>(null);
-    const [pickedName, setPickedName] = useState<string>('');
+    const [pickedName, setPickedName] = useState<string>("");
 
     const {
         handleSubmit,
@@ -156,119 +119,90 @@ function AddDeptJobForm({
         },
     });
 
-    const categoryId = useWatch({ control, name: 'department_category_id' });
-    const departmentId = useWatch({ control, name: 'department_id' });
-    const selectedJobId = useWatch({ control, name: 'job_id' });
-    const isMain = useWatch({ control, name: 'is_main' });
+    const categoryId = useWatch({ control, name: "department_category_id" });
+    const departmentId = useWatch({ control, name: "department_id" });
+    const selectedJobId = useWatch({ control, name: "job_id" });
+    const isMain = useWatch({ control, name: "is_main" });
 
     const clearPicker = () => {
         setTopDeptId(null);
         setPickedTypeId(null);
-        setPickedName('');
+        setPickedName("");
     };
 
-    // ── Queries ───────────────────────────────────────────────────────────────
-
-    // Categories filtered by is_main — refetches when toggle changes
     const { data: categories = [] } = useQuery({
-        queryKey: ['department_categories', { is_main: isMain }],
+        queryKey: ["department_categories", { is_main: isMain }],
         queryFn: () => fetchDepartmentCategories({ is_main: isMain }),
         staleTime: 5 * 60 * 1000,
     });
 
-    // TOP department instances in the chosen category
     const { data: departments = [], isLoading: deptsLoading } = useQuery<DepartmentOption[]>({
-        queryKey: ['departments_by_category', categoryId],
+        queryKey: ["departments_by_category", categoryId],
         queryFn: () => fetchDepartmentsByCategory(categoryId!),
         enabled: categoryId != null,
         staleTime: 2 * 60 * 1000,
     });
 
-    // Jobs for the PICKED node's department type
     const { data: jobs = [], isLoading: jobsLoading } = useQuery({
-        queryKey: ['jobs_by_dept_type', pickedTypeId],
+        queryKey: ["jobs_by_dept_type", pickedTypeId],
         queryFn: () => fetchJobsByDepartmentType(pickedTypeId!),
         enabled: pickedTypeId != null,
         staleTime: 2 * 60 * 1000,
     });
 
-    // ── Cascade resets (event-driven, in the handlers below) ─────────────────
-
-    // Category change → reset department + job + picker.
     const handleCategoryChange = (id: number) => {
-        setValue('department_id', undefined as unknown as number);
-        setValue('job_id', undefined as unknown as number);
+        setValue("department_id", undefined as unknown as number);
+        setValue("job_id", undefined as unknown as number);
         setJobChangeWarningAcknowledged(false);
         clearPicker();
         return id;
     };
 
-    // ── Auto-select job in add_department mode ────────────────────────────────
-    // For is_main=false (extra departments) we skip the job check entirely —
-    // the employee keeps their current job regardless of department type links.
-    // Reacts to the async jobs lookup arriving, so it stays an effect.
     useEffect(() => {
-        if (mode === 'add_department' && employee) {
+        if (mode === "add_department" && employee) {
             if (!isMain) {
-                setValue('job_id', employee.job_id ?? (undefined as unknown as number));
+                setValue("job_id", employee.job_id ?? (undefined as unknown as number));
             } else if (jobs.length > 0) {
                 const match = jobs.find((j) => j.id === employee.job_id);
-                setValue('job_id', match ? match.id : (undefined as unknown as number));
+                setValue("job_id", match ? match.id : (undefined as unknown as number));
             }
         }
     }, [jobs, mode, employee, isMain, setValue]);
 
-    // ── Picker handlers ─────────────────────────────────────────────────────────
-
-    // Selecting a top instance seeds the picked department from the option
-    // (it already carries department_type_id); the subtree loads below.
     const handleTopDeptChange = (id: number) => {
         const opt = departments.find((d) => d.id === id);
         setTopDeptId(id);
         if (opt) {
             setPickedTypeId(opt.department_type_id);
             setPickedName(opt.name);
-            setValue('department_id', opt.id, { shouldValidate: true });
+            setValue("department_id", opt.id, { shouldValidate: true });
         }
-        setValue('job_id', undefined as unknown as number);
+        setValue("job_id", undefined as unknown as number);
         setJobChangeWarningAcknowledged(false);
     };
 
-    // Clicking any node in the tree overrides the picked department.
     const handleTreeSelect = (node: DepartmentNode) => {
         setPickedTypeId(node.department_type_id);
         setPickedName(node.name);
-        setValue('department_id', node.id, { shouldValidate: true });
-        setValue('job_id', undefined as unknown as number);
+        setValue("department_id", node.id, { shouldValidate: true });
+        setValue("job_id", undefined as unknown as number);
         setJobChangeWarningAcknowledged(false);
     };
 
-    // ── Derived flags ─────────────────────────────────────────────────────────
-
     const jobWillChange =
-        mode === 'change_job' &&
-        employee != null &&
-        selectedJobId != null &&
-        selectedJobId !== employee.job_id;
+        mode === "change_job" && employee != null && selectedJobId != null && selectedJobId !== employee.job_id;
 
-    // Job mismatch only matters for main departments
     const currentJobNotInList =
         isMain &&
-        mode === 'add_department' &&
+        mode === "add_department" &&
         jobs.length > 0 &&
         employee != null &&
         !jobs.find((j) => j.id === employee.job_id);
 
-    // No-jobs-for-type only blocks for main departments
     const noJobsForType = isMain && !!departmentId && !jobsLoading && jobs.length === 0;
 
     const canSubmit =
-        !isPending &&
-        !noJobsForType &&
-        !currentJobNotInList &&
-        (!jobWillChange || jobChangeWarningAcknowledged);
-
-    // ── Submit ────────────────────────────────────────────────────────────────
+        !isPending && !noJobsForType && !currentJobNotInList && (!jobWillChange || jobChangeWarningAcknowledged);
 
     const handleFormSubmit = (data: FormData) => {
         onSubmit({
@@ -279,27 +213,23 @@ function AddDeptJobForm({
         });
     };
 
-    // ── Render ────────────────────────────────────────────────────────────────
-
     return (
         <>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, mt: 1 }}>
-
-                    {/* Context chips */}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, mt: 1 }}>
                     {employee && (
-                        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
                             <Chip
                                 label={employee.code}
                                 size="small"
                                 variant="outlined"
-                                sx={{ fontFamily: 'monospace', fontWeight: 700 }}
+                                sx={{ fontFamily: "monospace", fontWeight: 700 }}
                             />
                             <Chip label={employee.name} size="small" variant="outlined" />
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <WorkIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                                <WorkIcon sx={{ fontSize: 14, color: "text.secondary" }} />
                                 <Typography variant="caption" color="text.secondary">
-                                    {getString('currentJob') || 'Current job'}:
+                                    {getString("currentJob") || "Current job"}:
                                 </Typography>
                                 <Chip
                                     label={employee.job?.name ?? `ID ${employee.job_id}`}
@@ -312,97 +242,89 @@ function AddDeptJobForm({
                     )}
 
                     <Typography variant="body2" color="text.secondary">
-                        {mode === 'add_department'
-                            ? getString('addDepartmentHint') ||
-                            'Select a department to assign. The job will remain unchanged.'
-                            : getString('changeJobHint') ||
-                            'Select the new department. The job will be determined by the department type.'}
+                        {mode === "add_department"
+                            ? getString("addDepartmentHint") ||
+                              "Select a department to assign. The job will remain unchanged."
+                            : getString("changeJobHint") ||
+                              "Select the new department. The job will be determined by the department type."}
                     </Typography>
 
                     <Divider />
 
-                    {/* MAIN department only — responsibility departments are
-                        TYPE-based and managed via the RESPONSIBILITY_DEPTS_CHANGE
-                        event, not this dialog. */}
-
-                    {/* Step 1 — Category (is_main=true) */}
                     <Controller
                         name="department_category_id"
                         control={control}
                         render={({ field }) => (
                             <FormControl fullWidth error={!!errors.department_category_id}>
                                 <InputLabel required>
-                                    {cfl(getString('departmentCategory') || 'Department Category')}
+                                    {cfl(getString("departmentCategory") || "Department Category")}
                                 </InputLabel>
                                 <Select
                                     {...field}
-                                    value={field.value ?? ''}
-                                    label={cfl(getString('departmentCategory') || 'Department Category')}
+                                    value={field.value ?? ""}
+                                    label={cfl(getString("departmentCategory") || "Department Category")}
                                     onChange={(e) => field.onChange(handleCategoryChange(Number(e.target.value)))}
                                 >
                                     {categories.map((c) => (
-                                        <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
+                                        <MenuItem key={c.id} value={c.id}>
+                                            {c.name}
+                                        </MenuItem>
                                     ))}
                                 </Select>
                                 {errors.department_category_id && (
                                     <FormHelperText>
-                                        {getString(errors.department_category_id.message ?? '') ||
+                                        {getString(errors.department_category_id.message ?? "") ||
                                             errors.department_category_id.message}
                                     </FormHelperText>
                                 )}
                                 {categories.length === 0 && (
                                     <FormHelperText>
                                         {isMain
-                                            ? getString('noMainCategories') || 'No main categories configured'
-                                            : getString('noCategories') || 'No categories available'}
+                                            ? getString("noMainCategories") || "No main categories configured"
+                                            : getString("noCategories") || "No categories available"}
                                     </FormHelperText>
                                 )}
                             </FormControl>
                         )}
                     />
 
-                    {/* Step 2 — Top department instance + tree drill-down */}
-                    <FormControl
-                        fullWidth
-                        error={!!errors.department_id}
-                        disabled={!categoryId || deptsLoading}
-                    >
-                        <InputLabel required>{cfl(getString('topDepartment') || 'Top department')}</InputLabel>
+                    <FormControl fullWidth error={!!errors.department_id} disabled={!categoryId || deptsLoading}>
+                        <InputLabel required>{cfl(getString("topDepartment") || "Top department")}</InputLabel>
                         <Select
                             variant={"outlined"}
-                            value={topDeptId ?? ''}
-                            label={cfl(getString('topDepartment') || 'Top department')}
+                            value={topDeptId ?? ""}
+                            label={cfl(getString("topDepartment") || "Top department")}
                             onChange={(e) => handleTopDeptChange(Number(e.target.value))}
-                            startAdornment={
-                                deptsLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : undefined
-                            }
+                            startAdornment={deptsLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : undefined}
                         >
                             {!categoryId && (
                                 <MenuItem disabled value="">
-                                    <em>{getString('firstSelectCategory') || 'First select a category'}</em>
+                                    <em>{getString("firstSelectCategory") || "First select a category"}</em>
                                 </MenuItem>
                             )}
                             {departments.map((d) => (
-                                <MenuItem key={d.id} value={d.id}>{d.name}</MenuItem>
+                                <MenuItem key={d.id} value={d.id}>
+                                    {d.name}
+                                </MenuItem>
                             ))}
                         </Select>
                         {categoryId && !deptsLoading && departments.length === 0 && (
                             <FormHelperText>
-                                {getString('noDepartmentsInCategory') || 'No departments in this category'}
+                                {getString("noDepartmentsInCategory") || "No departments in this category"}
                             </FormHelperText>
                         )}
                         {errors.department_id && (
                             <FormHelperText>
-                                {getString(errors.department_id.message ?? '') || errors.department_id.message}
+                                {getString(errors.department_id.message ?? "") || errors.department_id.message}
                             </FormHelperText>
                         )}
                     </FormControl>
 
                     {topDeptId != null && (
                         <Box>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                {getString('selectExactDepartmentHint') ||
-                                    'Select the exact department in the tree (or keep the top one)'}
+                            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+                                {getString("selectExactDepartmentHint") ||
+                                    "Select the exact department in the tree (or keep the top one)"}
                             </Typography>
                             <DepartmentTreePicker
                                 rootId={topDeptId}
@@ -410,33 +332,37 @@ function AddDeptJobForm({
                                 onSelect={handleTreeSelect}
                             />
                             {pickedName && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
-                                    <ApartmentIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 1 }}>
+                                    <ApartmentIcon sx={{ fontSize: 16, color: "text.secondary" }} />
                                     <Typography variant="caption" color="text.secondary">
                                         {pickedName}
                                     </Typography>
                                     {departmentId != null && (
-                                        <Chip size="small" label={`#${departmentId}`} sx={{ height: 20, fontSize: '0.7rem' }} />
+                                        <Chip
+                                            size="small"
+                                            label={`#${departmentId}`}
+                                            sx={{ height: 20, fontSize: "0.7rem" }}
+                                        />
                                     )}
                                 </Box>
                             )}
                         </Box>
                     )}
 
-                    {/* Step 3 — Job */}
-                    {mode === 'add_department' ? (
-                        // Locked — show resolved job or mismatch error (main only)
-                        departmentId != null && !jobsLoading && (
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {mode === "add_department" ? (
+                        departmentId != null &&
+                        !jobsLoading && (
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <WorkIcon fontSize="small" color="action" />
                                 <Typography variant="body2" color="text.secondary">
                                     {isMain
-                                        ? getString('jobFromDeptType') || 'Job from department type'
-                                        : getString('currentJobKept') || 'Current job (kept)'}:
+                                        ? getString("jobFromDeptType") || "Job from department type"
+                                        : getString("currentJobKept") || "Current job (kept)"}
+                                    :
                                 </Typography>
                                 {isMain && currentJobNotInList ? (
                                     <Alert severity="error" sx={{ flex: 1, py: 0 }}>
-                                        {getString('deptTypeJobMismatch') ||
+                                        {getString("deptTypeJobMismatch") ||
                                             "This department's type has no link to the employee's current job. Use 'Change Job' instead."}
                                     </Alert>
                                 ) : (
@@ -450,7 +376,6 @@ function AddDeptJobForm({
                             </Box>
                         )
                     ) : (
-                        // Editable job select
                         <Controller
                             name="job_id"
                             control={control}
@@ -460,11 +385,11 @@ function AddDeptJobForm({
                                     error={!!errors.job_id}
                                     disabled={pickedTypeId == null || jobsLoading}
                                 >
-                                    <InputLabel required>{cfl(getString('job') || 'Job')}</InputLabel>
+                                    <InputLabel required>{cfl(getString("job") || "Job")}</InputLabel>
                                     <Select
                                         {...field}
-                                        value={field.value ?? ''}
-                                        label={cfl(getString('job') || 'Job')}
+                                        value={field.value ?? ""}
+                                        label={cfl(getString("job") || "Job")}
                                         onChange={(e) => field.onChange(Number(e.target.value))}
                                         startAdornment={
                                             jobsLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : undefined
@@ -472,22 +397,26 @@ function AddDeptJobForm({
                                     >
                                         {pickedTypeId == null && (
                                             <MenuItem disabled value="">
-                                                <em>{getString('firstSelectDepartment') || 'First select a department'}</em>
+                                                <em>
+                                                    {getString("firstSelectDepartment") || "First select a department"}
+                                                </em>
                                             </MenuItem>
                                         )}
                                         {jobs.map((j) => (
-                                            <MenuItem key={j.id} value={j.id}>{j.name}</MenuItem>
+                                            <MenuItem key={j.id} value={j.id}>
+                                                {j.name}
+                                            </MenuItem>
                                         ))}
                                     </Select>
                                     {errors.job_id && (
                                         <FormHelperText>
-                                            {getString(errors.job_id.message ?? '') || errors.job_id.message}
+                                            {getString(errors.job_id.message ?? "") || errors.job_id.message}
                                         </FormHelperText>
                                     )}
                                     {pickedTypeId != null && !jobsLoading && jobs.length === 0 && (
                                         <FormHelperText error>
-                                            {getString('noJobsForDepartmentType') ||
-                                                'No jobs linked to this department type. Configure links first.'}
+                                            {getString("noJobsForDepartmentType") ||
+                                                "No jobs linked to this department type. Configure links first."}
                                         </FormHelperText>
                                     )}
                                 </FormControl>
@@ -495,11 +424,10 @@ function AddDeptJobForm({
                         />
                     )}
 
-                    {/* Job-change warning */}
                     {jobWillChange && (
                         <Alert severity="warning" icon={<WarningAmberIcon />}>
                             <Typography variant="body2" sx={{ mb: 1 }}>
-                                {getString('jobWillChange') ||
+                                {getString("jobWillChange") ||
                                     "This will change the employee's job. Normally done via employee events."}
                             </Typography>
                             <FormControlLabel
@@ -512,8 +440,7 @@ function AddDeptJobForm({
                                 }
                                 label={
                                     <Typography variant="caption">
-                                        {getString('iUnderstandJobChange') ||
-                                            'I understand — proceed with job change'}
+                                        {getString("iUnderstandJobChange") || "I understand - proceed with job change"}
                                     </Typography>
                                 }
                             />
@@ -523,7 +450,7 @@ function AddDeptJobForm({
             </DialogContent>
             <DialogActions>
                 <Button variant="outlined" onClick={onClose} disabled={isPending}>
-                    {getString('cancel') || 'Cancel'}
+                    {getString("cancel") || "Cancel"}
                 </Button>
                 <Button
                     variant="contained"
@@ -531,9 +458,9 @@ function AddDeptJobForm({
                     disabled={!canSubmit}
                     startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
                 >
-                    {mode === 'change_job'
-                        ? getString('applyChange') || 'Apply Change'
-                        : getString('addDepartment') || 'Add Department'}
+                    {mode === "change_job"
+                        ? getString("applyChange") || "Apply Change"
+                        : getString("addDepartment") || "Add Department"}
                 </Button>
             </DialogActions>
         </>

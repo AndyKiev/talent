@@ -4,8 +4,6 @@ from pydantic import BaseModel
 
 
 class LDAPUser(BaseModel):
-    """Schema for LDAP employee data"""
-
     user_ukr: str
     full_name: str
     group: list[str]
@@ -14,24 +12,18 @@ class LDAPUser(BaseModel):
 
 
 class TokenUser(BaseModel):
-    """Schema for JWT token payload - maps to your database fields"""
-
-    sub: str  # This will be the employee's code from your database
-    username: str  # This will be the employee's name from your database
+    sub: str
+    username: str
     user_ukr: str | None = None
     groups: list[str] | None = None
     operations: list[str] | None = None
 
 
 class AuthResponse(BaseModel):
-    """Schema for authentication response (login) — both tokens."""
-
     access_token: str
     refresh_token: str
     token_type: str = "Bearer"
 
 
 class RefreshRequest(BaseModel):
-    """Body of POST /jwt/refresh — the long-lived refresh token."""
-
     refresh_token: str

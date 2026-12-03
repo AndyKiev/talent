@@ -39,9 +39,7 @@ async def get_process_roles(
     is_active: bool | None = None,
     sort: str | None = Query(None, description='JSON sort, e.g. {"name": "asc"}'),
 ):
-    return await service.get_process_roles(
-        process_id=process_id, is_active=is_active, sort=sort
-    )
+    return await service.get_process_roles(process_id=process_id, is_active=is_active, sort=sort)
 
 
 @router.get(

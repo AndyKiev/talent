@@ -35,9 +35,7 @@ class TalentAuditInterviewStatusNameTaken(AlreadyExistsError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Talent audit interview status with name '{name}' already exists"
-        )
+        self.fallback = f"Talent audit interview status with name '{name}' already exists"
         super().__init__("TalentAuditInterviewStatus", "name", name)
 
 
@@ -47,8 +45,7 @@ class TalentAuditInterviewStatusDeleteError(DeleteError):
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
         self.fallback = (
-            f"Talent audit interview status '{name}' cannot be deleted "
-            f"because it is referenced by other records"
+            f"Talent audit interview status '{name}' cannot be deleted because it is referenced by other records"
         )
         DomainError.__init__(self, self.fallback)
 

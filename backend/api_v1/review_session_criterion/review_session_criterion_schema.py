@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict
 
 
@@ -16,8 +15,6 @@ class ReviewSessionCriterion(ReviewSessionCriterionBase):
 
 
 class FrozenCriterionSchema(BaseModel):
-    """Slim view of a frozen criterion as carried on an evaluation payload."""
-
     model_config = ConfigDict(from_attributes=True)
     id: int
     text: str

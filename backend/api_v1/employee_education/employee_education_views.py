@@ -28,12 +28,8 @@ router = APIRouter(
 
 @router.get("", response_model=list[EmployeeEducationSchema])
 async def get_employee_educations(
-    service: Annotated[
-        EmployeeEducationService, Depends(get_employee_education_service)
-    ],
-    employee_id: int = Query(
-        ..., description="List education records for this employee"
-    ),
+    service: Annotated[EmployeeEducationService, Depends(get_employee_education_service)],
+    employee_id: int = Query(..., description="List education records for this employee"),
 ):
     return await service.list_by_employee(employee_id)
 
@@ -45,9 +41,7 @@ async def get_employee_educations(
 )
 async def create_employee_education(
     education_in: EmployeeEducationCreate,
-    service: Annotated[
-        EmployeeEducationService, Depends(get_employee_education_service)
-    ],
+    service: Annotated[EmployeeEducationService, Depends(get_employee_education_service)],
 ):
     return await service.create_education(education_in)
 
@@ -59,9 +53,7 @@ async def create_employee_education(
 async def update_employee_education(
     education_update: EmployeeEducationUpdate,
     record: EmployeeEducationSchema = Depends(employee_education_by_id),
-    service: Annotated[
-        EmployeeEducationService, Depends(get_employee_education_service)
-    ] = None,
+    service: Annotated[EmployeeEducationService, Depends(get_employee_education_service)] = None,
 ):
     return await service.update_education(record.id, education_update)
 
@@ -69,8 +61,6 @@ async def update_employee_education(
 @router.delete("/{employee_education_id}", status_code=status.HTTP_200_OK)
 async def delete_employee_education(
     employee_education_id: int,
-    service: Annotated[
-        EmployeeEducationService, Depends(get_employee_education_service)
-    ],
+    service: Annotated[EmployeeEducationService, Depends(get_employee_education_service)],
 ):
     await service.delete_education(employee_education_id)

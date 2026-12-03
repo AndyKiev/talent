@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -45,7 +44,6 @@ class PlanScopeService(BaseService):
         session: AsyncSession | None = None,
     ):
         super().__init__(repository, user=user, session=session)
-        # Sibling repositories share the same AsyncSession
         self.session_repo = PlanSessionRepository(session=session)
         self.status_repo = PlanSessionStatusRepository(session=session)
 
@@ -55,9 +53,7 @@ class PlanScopeService(BaseService):
             raise await self._resolve_domain_error(PlanScopeNotFound(id))
         return result
 
-    async def get_scopes_by_session(
-        self, plan_session_id: int
-    ) -> list[PlanScopeSchema]:
+    async def get_scopes_by_session(self, plan_session_id: int) -> list[PlanScopeSchema]:
         records = await self.repository.get_by_session(plan_session_id)
         dept_ids = {r.department_id for r in records}
         region_map = await self.repository.get_region_map(dept_ids)
@@ -71,16 +67,11 @@ class PlanScopeService(BaseService):
         return out
 
     async def _guard_session_open(self, plan_session_id: int) -> None:
-        """Allow edits only when the parent session status key == 'open'."""
         session_row = await self.session_repo.get_by_id(plan_session_id)
-        status_row = await self.status_repo.get_by_id(
-            session_row.plan_session_status_id
-        )
+        status_row = await self.status_repo.get_by_id(session_row.plan_session_status_id)
         session_name = session_row.name
         if status_row.key == PlanSessionStatusKey.PENDING.value:
-            raise await self._resolve_domain_error(
-                PlanScopeSessionPending(session_name)
-            )
+            raise await self._resolve_domain_error(PlanScopeSessionPending(session_name))
         if status_row.key == PlanSessionStatusKey.CLOSED.value:
             raise await self._resolve_domain_error(PlanScopeSessionClosed(session_name))
 
@@ -91,20 +82,14 @@ class PlanScopeService(BaseService):
         await self._guard_session_open(orm_record.plan_session_id)
         if not orm_record.is_active:
             raise await self._resolve_domain_error(
-                PlanScopeInactive(
-                    _scope_label(PlanScopeSchema.model_validate(orm_record))
-                )
+                PlanScopeInactive(_scope_label(PlanScopeSchema.model_validate(orm_record)))
             )
         updated = await self.update(orm_record, scope_update, partial=True)
         schema = PlanScopeSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            PlanScopeUpdateSuccess(_scope_label(schema))
-        )
+        detail = await self._resolve_domain_success(PlanScopeUpdateSuccess(_scope_label(schema)))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_plan_scope(self, scope_id: int) -> None:
-        """Hard-delete a single scope row (open sessions only). If it still
-        matches the config, a later re-sync will recreate it fresh."""
         orm_record = await self.get_by_id(scope_id)
         await self._guard_session_open(orm_record.plan_session_id)
         schema = PlanScopeSchema.model_validate(orm_record)

@@ -19,8 +19,6 @@ from backend.api_v1.review_session_level.review_session_level_schema import (
 )
 from backend.auth.jwt_auth import get_current_active_auth_user
 
-# Mounted under the review_session_employees namespace: the proposed level is a
-# sub-resource of a single per-employee review record (rse_id).
 router = APIRouter(
     prefix="/review_session_employees",
     tags=["Review Session Employee Level"],
@@ -39,8 +37,6 @@ async def get_available_levels(
         Depends(get_review_session_employee_level_service),
     ],
 ):
-    """The session's frozen competency levels (+ requirements) selectable for this
-    employee review — falls back to live active levels for pre-freeze sessions."""
     return await service.get_session_levels(rse_id)
 
 

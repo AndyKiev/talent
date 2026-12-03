@@ -10,14 +10,10 @@ from backend.utils.person_names import normalize_name_part, split_employee_full_
 
 async def seed_employee():
     async with db_helper.session_factory() as session:
-        result = await session.execute(
-            select(Employee).where(Employee.code == "UKR7101004")
-        )
+        result = await session.execute(select(Employee).where(Employee.code == "UKR7101004"))
         existing = result.scalar_one_or_none()
         if not existing:
-            last_raw, first_raw, patronymic_raw = split_employee_full_name(
-                "БАКУЛІН АНДРІЙ"
-            )
+            last_raw, first_raw, patronymic_raw = split_employee_full_name("БАКУЛІН АНДРІЙ")
             person = Person(
                 first_name=normalize_name_part(first_raw),
                 last_name=normalize_name_part(last_raw),

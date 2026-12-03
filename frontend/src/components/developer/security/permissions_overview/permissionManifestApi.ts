@@ -1,10 +1,9 @@
-// src/components/developer/security/permissions_overview/permissionManifestApi.ts
-import { axiosInstance } from '../../../../api/axiosInstance';
-import { BASE_URL } from '../../../../utils/eNums';
+import { axiosInstance } from "../../../../api/axiosInstance";
+import { BASE_URL } from "../../../../utils/eNums";
 
 const BASE = `${BASE_URL}/admin/permission_manifest`;
 
-export const PERMISSION_MANIFEST_QK = ['permission_manifest'];
+export const PERMISSION_MANIFEST_QK = ["permission_manifest"];
 
 export interface PermissionRef {
     operation: string;

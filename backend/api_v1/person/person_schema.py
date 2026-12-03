@@ -14,8 +14,6 @@ class PersonBase(BaseModel):
 
 
 class PersonCreate(PersonBase):
-    # True = caller confirmed the namesake conflict; the service assigns the
-    # next name_dedupe_no instead of raising PersonNameExists.
     allow_duplicate: bool = False
 
 
@@ -30,8 +28,6 @@ class PersonUpdate(BaseModel):
 
 
 class PersonEmployeeSlim(BaseModel):
-    """Slim employee info nested in person responses (grid + duplicate modal)."""
-
     model_config = ConfigDict(from_attributes=True)
     id: int
     code: str
@@ -51,8 +47,6 @@ class PersonSchema(PersonBase):
 
 
 class PersonNameMatch(BaseModel):
-    """One existing person matching a checked (last, first) pair."""
-
     person_id: int
     first_name: str | None = None
     last_name: str | None = None

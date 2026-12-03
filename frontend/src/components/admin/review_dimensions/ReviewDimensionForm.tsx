@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -10,17 +10,16 @@ import {
     Switch,
     FormControlLabel,
     Box,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import useString from '../../../hooks/useString';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import useString from "../../../hooks/useString";
 import type {
     ReviewDimensionCreate,
     ReviewDimensionUpdate,
     ReviewDimension,
     MutationResponse,
-} from './reviewDimensionApi';
+} from "./reviewDimensionApi";
 
-/** A 6-digit hex color (e.g. #2E7D32) — matches the picker output + DB column. */
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
 interface Props {
@@ -36,13 +35,19 @@ interface Props {
     >;
 }
 
-function ReviewDimensionFields({ onClose, editing, nextSortOrder, createMutation, updateMutation }: Omit<Props, 'open'>) {
+function ReviewDimensionFields({
+    onClose,
+    editing,
+    nextSortOrder,
+    createMutation,
+    updateMutation,
+}: Omit<Props, "open">) {
     const getString = useString();
-    const [name, setName] = useState(editing?.name ?? '');
-    const [key, setKey] = useState(editing?.key ?? '');
-    const [description, setDescription] = useState(editing?.description ?? '');
+    const [name, setName] = useState(editing?.name ?? "");
+    const [key, setKey] = useState(editing?.key ?? "");
+    const [description, setDescription] = useState(editing?.description ?? "");
     const [isActive, setIsActive] = useState(editing?.is_active ?? true);
-    const [color, setColor] = useState(editing?.color ?? '#1565C0');
+    const [color, setColor] = useState(editing?.color ?? "#1565C0");
     const colorValid = HEX_COLOR_RE.test(color);
 
     const isEdit = !!editing;
@@ -66,81 +71,81 @@ function ReviewDimensionFields({ onClose, editing, nextSortOrder, createMutation
 
     return (
         <>
-            <DialogTitle>{getString(isEdit ? 'editReviewDimension' : 'addReviewDimension')}</DialogTitle>
+            <DialogTitle>{getString(isEdit ? "editReviewDimension" : "addReviewDimension")}</DialogTitle>
             <DialogContent>
                 <Stack spacing={2} sx={{ mt: 1 }}>
                     <TextField
-                        label={getString('name')}
+                        label={getString("name")}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         fullWidth
                         required
-                        inputProps={{ name: 'name' }}
+                        inputProps={{ name: "name" }}
                     />
                     <TextField
-                        label={getString('keyLabel')}
+                        label={getString("keyLabel")}
                         value={key}
                         onChange={(e) => setKey(e.target.value)}
                         fullWidth
                         required
-                        helperText={getString('reviewDimensionKeyHint')}
-                        inputProps={{ name: 'key' }}
+                        helperText={getString("reviewDimensionKeyHint")}
+                        inputProps={{ name: "key" }}
                     />
                     <TextField
-                        label={getString('descriptionCol')}
+                        label={getString("descriptionCol")}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         fullWidth
                         multiline
                         rows={3}
-                        inputProps={{ name: 'description' }}
+                        inputProps={{ name: "description" }}
                     />
                     <Stack direction="row" alignItems="flex-start" spacing={1.5}>
                         <Box
                             component="input"
                             type="color"
-                            value={colorValid ? color : '#000000'}
+                            value={colorValid ? color : "#000000"}
                             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setColor(e.target.value)}
                             sx={{
                                 width: 48,
                                 height: 56,
                                 p: 0,
-                                border: '1px solid',
-                                borderColor: 'divider',
+                                border: "1px solid",
+                                borderColor: "divider",
                                 borderRadius: 1,
-                                cursor: 'pointer',
-                                background: 'none',
+                                cursor: "pointer",
+                                background: "none",
                                 flexShrink: 0,
                             }}
                         />
                         <TextField
-                            label={getString('dimensionColor')}
+                            label={getString("dimensionColor")}
                             value={color}
                             onChange={(e) => setColor(e.target.value)}
                             fullWidth
                             error={!colorValid}
                             helperText={
                                 colorValid
-                                    ? getString('colorHexHint')
-                                    : getString('reviewDimensionInvalidColor', { color })
+                                    ? getString("colorHexHint")
+                                    : getString("reviewDimensionInvalidColor", { color })
                             }
                             placeholder="#2E7D32"
                         />
                     </Stack>
                     <FormControlLabel
                         control={<Switch checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />}
-                        label={getString('isActiveCol')}
+                        label={getString("isActiveCol")}
                     />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>{getString('cancel')}</Button>
+                <Button onClick={onClose}>{getString("cancel")}</Button>
                 <Button
                     variant="contained"
                     onClick={handleSubmit}
                     disabled={!name.trim() || !key.trim() || !colorValid || pending}
                 >
-                    {pending ? getString('saving') : getString(isEdit ? 'save' : 'create')}
+                    {pending ? getString("saving") : getString(isEdit ? "save" : "create")}
                 </Button>
             </DialogActions>
         </>
@@ -152,7 +157,7 @@ export function ReviewDimensionForm({ open, onClose, editing, nextSortOrder, cre
         <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
             {open && (
                 <ReviewDimensionFields
-                    key={editing?.id ?? 'new'}
+                    key={editing?.id ?? "new"}
                     onClose={onClose}
                     editing={editing}
                     nextSortOrder={nextSortOrder}

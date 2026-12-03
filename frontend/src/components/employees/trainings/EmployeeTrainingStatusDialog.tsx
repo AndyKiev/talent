@@ -1,5 +1,4 @@
-// src/components/employees/trainings/EmployeeTrainingStatusDialog.tsx
-import { useState } from 'react';
+import { useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -13,19 +12,23 @@ import {
     InputLabel,
     Select,
     MenuItem,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import type { EmployeeTrainingStatus } from '../../training/employee_training_statuses/employeeTrainingStatusApi';
-import type { EmployeeTraining, EmployeeTrainingUpdate, MutationResponse } from './employeeTrainingApi';
-import useString from '../../../hooks/useString';
-import cfl, { snakeToCamel } from '../../../utils/helpers.ts';
-import str from '../../../strings/str';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { EmployeeTrainingStatus } from "../../training/employee_training_statuses/employeeTrainingStatusApi";
+import type { EmployeeTraining, EmployeeTrainingUpdate, MutationResponse } from "./employeeTrainingApi";
+import useString from "../../../hooks/useString";
+import cfl, { snakeToCamel } from "../../../utils/helpers.ts";
+import str from "../../../strings/str";
 
 interface Props {
     open: boolean;
     employeeTraining: EmployeeTraining | null;
     trainingStatuses: EmployeeTrainingStatus[];
-    updateMutation: UseMutationResult<MutationResponse<EmployeeTraining>, Error, { id: number; data: EmployeeTrainingUpdate }>;
+    updateMutation: UseMutationResult<
+        MutationResponse<EmployeeTraining>,
+        Error,
+        { id: number; data: EmployeeTrainingUpdate }
+    >;
     onClose: () => void;
 }
 
@@ -52,18 +55,16 @@ export function EmployeeTrainingStatusDialog({
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-            <DialogTitle>{cfl(getString('changeTrainingStatus')) || 'Change Training Status'}</DialogTitle>
+            <DialogTitle>{cfl(getString("changeTrainingStatus")) || "Change Training Status"}</DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {updateMutation.isError && (
-                        <Alert severity="error">{updateMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+                    {updateMutation.isError && <Alert severity="error">{updateMutation.error?.message}</Alert>}
                     <FormControl fullWidth>
-                        <InputLabel>{cfl(getString('status')) || 'Status'}</InputLabel>
+                        <InputLabel>{cfl(getString("status")) || "Status"}</InputLabel>
                         <Select
                             variant="outlined"
-                            label={cfl(getString('status')) || 'Status'}
-                            value={statusId || ''}
+                            label={cfl(getString("status")) || "Status"}
+                            value={statusId || ""}
                             onChange={(e) => setStatusId(Number(e.target.value))}
                         >
                             {trainingStatuses.map((s) => {
@@ -81,7 +82,7 @@ export function EmployeeTrainingStatusDialog({
             </DialogContent>
             <DialogActions>
                 <Button variant="outlined" onClick={onClose} disabled={updateMutation.isPending}>
-                    {getString('cancel') || 'Cancel'}
+                    {getString("cancel") || "Cancel"}
                 </Button>
                 <Button
                     variant="contained"
@@ -89,7 +90,7 @@ export function EmployeeTrainingStatusDialog({
                     disabled={!statusId || updateMutation.isPending}
                     startIcon={updateMutation.isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
                 >
-                    {getString('save') || 'Save'}
+                    {getString("save") || "Save"}
                 </Button>
             </DialogActions>
         </Dialog>

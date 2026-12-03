@@ -31,22 +31,12 @@ class DepartmentTypeJobLink(DepartmentTypeJobLinkBase):
 
 
 class JobWithLinkId(JobSchema):
-    """
-    Job schema enriched with link metadata.
-    Used by the /by-department-type/{id}/jobs endpoint so the caller
-    has the link_id needed to delete the relationship.
-    """
-
     model_config = ConfigDict(from_attributes=True)
     link_id: int
     link_is_active: bool
 
 
 class DepartmentTypeJobLinkBulkSync(BaseModel):
-    """Batch payload: the department type's links become EXACTLY job_ids —
-    missing links are created (active), links absent from the list are
-    deleted. Used by the drag-and-drop linking board's batch mode."""
-
     department_type_id: int
     job_ids: list[int] = Field(default_factory=list)
 

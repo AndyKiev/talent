@@ -34,9 +34,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.SETTING_VALUE_TYPE)],
 )
 async def get_setting_value_types(
-    service: Annotated[
-        SettingValueTypeService, Depends(get_setting_value_type_service)
-    ],
+    service: Annotated[SettingValueTypeService, Depends(get_setting_value_type_service)],
     sort: str | None = Query(
         None,
         description='JSON for sorting: {"field": "asc|desc"} or [{"field1": "asc"}, "field2"]',
@@ -64,9 +62,7 @@ async def get_setting_value_type(
 )
 async def create_setting_value_type(
     type_in: SettingValueTypeCreate,
-    service: Annotated[
-        SettingValueTypeService, Depends(get_setting_value_type_service)
-    ],
+    service: Annotated[SettingValueTypeService, Depends(get_setting_value_type_service)],
 ):
     return await service.create_setting_value_type(type_in)
 
@@ -79,9 +75,7 @@ async def create_setting_value_type(
 async def update_setting_value_type(
     type_update: SettingValueTypeUpdate,
     record: SettingValueTypeSchema = Depends(setting_value_type_by_id),
-    service: Annotated[
-        SettingValueTypeService, Depends(get_setting_value_type_service)
-    ] = None,
+    service: Annotated[SettingValueTypeService, Depends(get_setting_value_type_service)] = None,
 ):
     return await service.update_setting_value_type(record.id, type_update)
 
@@ -93,8 +87,6 @@ async def update_setting_value_type(
 )
 async def delete_setting_value_type(
     setting_value_type_id: int,
-    service: Annotated[
-        SettingValueTypeService, Depends(get_setting_value_type_service)
-    ],
+    service: Annotated[SettingValueTypeService, Depends(get_setting_value_type_service)],
 ):
     await service.delete_setting_value_type(setting_value_type_id)

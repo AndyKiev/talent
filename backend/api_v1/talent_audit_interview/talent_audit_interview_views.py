@@ -34,18 +34,13 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT_INTERVIEW)],
 )
 async def get_talent_audit_interviews(
-    service: Annotated[
-        TalentAuditInterviewService, Depends(get_talent_audit_interview_service)
-    ],
+    service: Annotated[TalentAuditInterviewService, Depends(get_talent_audit_interview_service)],
     sort: str | None = Query(
         None,
         description='JSON for sorting: {"field": "asc|desc"} or [{"field1": "asc"}, "field2"]',
     ),
 ):
     return await service.get_talent_audit_interviews(sort=sort)
-
-
-# ── Static path segments before dynamic /{id} ────────────────────────────────
 
 
 @router.get(
@@ -55,9 +50,7 @@ async def get_talent_audit_interviews(
 )
 async def get_interviews_by_audit(
     talent_audit_id: int,
-    service: Annotated[
-        TalentAuditInterviewService, Depends(get_talent_audit_interview_service)
-    ],
+    service: Annotated[TalentAuditInterviewService, Depends(get_talent_audit_interview_service)],
 ):
     return await service.get_by_talent_audit_id(talent_audit_id)
 
@@ -67,16 +60,13 @@ async def get_interviews_by_audit(
     response_model=list[dict],
     summary="Get audit jobs eligible for a new interview",
     description=(
-        "Returns talent_audit_job records that have 'created' status "
-        "and are not yet linked to any interview."
+        "Returns talent_audit_job records that have 'created' status and are not yet linked to any interview."
     ),
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT_INTERVIEW)],
 )
 async def get_free_audit_jobs(
     talent_audit_id: int,
-    service: Annotated[
-        TalentAuditInterviewService, Depends(get_talent_audit_interview_service)
-    ],
+    service: Annotated[TalentAuditInterviewService, Depends(get_talent_audit_interview_service)],
 ):
     return await service.get_free_audit_jobs_for_audit(talent_audit_id)
 
@@ -100,9 +90,7 @@ async def get_talent_audit_interview(
 )
 async def create_talent_audit_interview(
     interview_in: TalentAuditInterviewCreate,
-    service: Annotated[
-        TalentAuditInterviewService, Depends(get_talent_audit_interview_service)
-    ],
+    service: Annotated[TalentAuditInterviewService, Depends(get_talent_audit_interview_service)],
 ):
     return await service.create_talent_audit_interview(interview_in)
 
@@ -115,9 +103,7 @@ async def create_talent_audit_interview(
 async def update_talent_audit_interview(
     interview_update: TalentAuditInterviewUpdate,
     record: TalentAuditInterviewSchema = Depends(talent_audit_interview_by_id),
-    service: Annotated[
-        TalentAuditInterviewService, Depends(get_talent_audit_interview_service)
-    ] = None,
+    service: Annotated[TalentAuditInterviewService, Depends(get_talent_audit_interview_service)] = None,
 ):
     return await service.update_talent_audit_interview(record.id, interview_update)
 
@@ -129,8 +115,6 @@ async def update_talent_audit_interview(
 )
 async def delete_talent_audit_interview(
     talent_audit_interview_id: int,
-    service: Annotated[
-        TalentAuditInterviewService, Depends(get_talent_audit_interview_service)
-    ],
+    service: Annotated[TalentAuditInterviewService, Depends(get_talent_audit_interview_service)],
 ):
     await service.delete_talent_audit_interview(talent_audit_interview_id)

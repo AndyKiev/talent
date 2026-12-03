@@ -27,12 +27,6 @@ if TYPE_CHECKING:
 
 
 class RecruitmentApplication(IntIdPkMixin, Base):
-    """A candidate's participation in one recruitment task's pipeline.
-
-    Status is per-application, so a candidate considered for several tasks sits
-    at an independent stage in each.
-    """
-
     __tablename__ = "recruitment_applications"
     __table_args__ = (
         UniqueConstraint(
@@ -55,26 +49,12 @@ class RecruitmentApplication(IntIdPkMixin, Base):
         ForeignKey("recruitment_application_statuses.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    created_by: Mapped[int] = mapped_column(
-        Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_by: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
-    # Relationships
-    # candidate / recruitment_task are NOLOAD on purpose: eagerly loading them
-    # drags huge object graphs (candidate → its whole tree; task → job/creator/
-    # department …). The service enriches the slim minis the API exposes via
-    # cheap column queries instead. `status` and `status_history` stay eager —
-    # they are tiny lookups the pipeline logic reads on every move.
-    candidate: Mapped["RecruitmentCandidate"] = relationship(
-        back_populates="applications", lazy="noload"
-    )
+    candidate: Mapped["RecruitmentCandidate"] = relationship(back_populates="applications", lazy="noload")
     recruitment_task: Mapped["RecruitmentTask"] = relationship(lazy="noload")
-    status: Mapped["RecruitmentApplicationStatus"] = relationship(
-        back_populates="applications", lazy="selectin"
-    )
+    status: Mapped["RecruitmentApplicationStatus"] = relationship(back_populates="applications", lazy="selectin")
     status_history: Mapped[list["RecruitmentApplicationStatusChange"]] = relationship(
         back_populates="application",
         lazy="selectin",

@@ -1,5 +1,3 @@
-"""RabbitMQ connection helper + publish/consume utilities."""
-
 import asyncio
 import json
 import logging
@@ -10,13 +8,9 @@ import aio_pika
 
 logger = logging.getLogger(__name__)
 
-# Native run → localhost:5672 (broker container maps the port to host).
-# In-container run → set RABBITMQ_URL=amqp://admin:admin12345@rabbitmq:5672/
 RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://admin:admin12345@localhost:5672/")
 QUEUE_NAME = "notifications"
 
-# Toggle the whole RabbitMQ stack off for local dev where no broker runs.
-# Set RABBITMQ_ENABLED=false in .env to skip publish + consumer entirely.
 RABBITMQ_ENABLED = os.getenv("RABBITMQ_ENABLED", "true").strip().lower() not in (
     "false",
     "0",
@@ -30,7 +24,6 @@ async def _get_connection() -> aio_pika.abc.AbstractRobustConnection:
 
 
 async def publish_notification(user_code: str, message: str) -> None:
-    """Publish a notification message to the notifications queue."""
     if not RABBITMQ_ENABLED:
         logger.debug("RabbitMQ disabled; skipping publish for %s.", user_code)
         return
@@ -49,10 +42,6 @@ async def publish_notification(user_code: str, message: str) -> None:
 
 
 async def start_consumer(on_message: Callable[[dict], Awaitable[None]]) -> None:
-    """
-    Long-running consumer. Calls on_message(payload_dict) for each message.
-    Intended to run as a background asyncio task for the lifetime of the app.
-    """
     if not RABBITMQ_ENABLED:
         logger.info("RabbitMQ disabled; consumer not started.")
         return
@@ -73,7 +62,5 @@ async def start_consumer(on_message: Callable[[dict], Awaitable[None]]) -> None:
                             except Exception as exc:
                                 logger.error("Error processing notification: %s", exc)
         except Exception as exc:
-            logger.warning(
-                "RabbitMQ consumer disconnected (%s), retrying in 5s...", exc
-            )
+            logger.warning("RabbitMQ consumer disconnected (%s), retrying in 5s...", exc)
             await asyncio.sleep(5)

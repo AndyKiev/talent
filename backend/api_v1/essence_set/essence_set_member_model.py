@@ -1,12 +1,3 @@
-# backend/api_v1/essence_set/essence_set_member_model.py
-#
-# Junction: which essences belong to which EssenceSet.
-#
-# The EssenceSet.fingerprint column is what establishes set *identity* and
-# enables O(1) order-independent lookup. This member table is what lets us
-# read back *which* essences a set actually contains — for display, joins,
-# and referential integrity (FK to essences).
-#
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Integer, UniqueConstraint
@@ -21,8 +12,6 @@ if TYPE_CHECKING:
 
 
 class EssenceSetMember(IntIdPkMixin, Base):
-    """One (essence_set, essence) membership row."""
-
     __table_args__ = (
         UniqueConstraint(
             "essence_set_id",
@@ -42,7 +31,6 @@ class EssenceSetMember(IntIdPkMixin, Base):
         nullable=False,
     )
 
-    # ── Relationships ─────────────────────────────────────────────────────────
     essence_set: Mapped["EssenceSet"] = relationship(
         back_populates="members",
         lazy="selectin",
@@ -52,7 +40,4 @@ class EssenceSetMember(IntIdPkMixin, Base):
     )
 
     def __repr__(self) -> str:
-        return (
-            f"<EssenceSetMember(essence_set_id={self.essence_set_id}, "
-            f"essence_id={self.essence_id})>"
-        )
+        return f"<EssenceSetMember(essence_set_id={self.essence_set_id}, essence_id={self.essence_id})>"

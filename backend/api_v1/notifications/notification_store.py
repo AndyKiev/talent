@@ -1,5 +1,3 @@
-"""In-memory notification store + WebSocket connection manager."""
-
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,10 +15,8 @@ class Notification:
     created_at: str
 
 
-# user_code -> list of notifications
 _store: dict[str, list[Notification]] = {}
 
-# user_code -> set of active WebSocket connections
 _connections: dict[str, set[WebSocket]] = {}
 _lock = asyncio.Lock()
 

@@ -18,9 +18,6 @@ class AccessTestContextRepository(BaseRepository):
         return await self.session.scalar(stmt)
 
     async def get_authorisation_groups(self) -> Sequence[UserGroup]:
-        """Selectable groups: authorisation-type, excluding bypass groups
-        (impersonating a bypass group would be pointless — bypass is forced off
-        during testing, leaving only that group's explicit grants)."""
         stmt = (
             select(UserGroup)
             .join(UserGroupType, UserGroup.user_group_type_id == UserGroupType.id)
@@ -52,7 +49,5 @@ class AccessTestContextRepository(BaseRepository):
         return record
 
     async def delete_for_employee(self, employee_id: int) -> None:
-        await self.session.execute(
-            delete(self.model).where(self.model.employee_id == employee_id)
-        )
+        await self.session.execute(delete(self.model).where(self.model.employee_id == employee_id))
         await self.session.commit()

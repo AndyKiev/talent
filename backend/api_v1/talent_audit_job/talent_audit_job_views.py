@@ -43,7 +43,6 @@ async def get_talent_audit_jobs(
     return await service.get_talent_audit_jobs(sort=sort)
 
 
-# Static path before dynamic
 @router.get(
     "/by_talent_audit/{talent_audit_id}",
     response_model=list[TalentAuditJobSchema],
@@ -88,9 +87,7 @@ async def create_talent_audit_job(
 async def update_talent_audit_job(
     job_update: TalentAuditJobUpdate,
     record: TalentAuditJobSchema = Depends(talent_audit_job_by_id),
-    service: Annotated[
-        TalentAuditJobService, Depends(get_talent_audit_job_service)
-    ] = None,
+    service: Annotated[TalentAuditJobService, Depends(get_talent_audit_job_service)] = None,
 ):
     return await service.update_talent_audit_job(record.id, job_update)
 

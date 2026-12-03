@@ -1,38 +1,6 @@
-// src/components/admin/departments/organigram/DepartmentOrganigram.tsx
-//
-// Organigram of department INSTANCES (the real structure) вЂ” same look and
-// navigation as the department-TYPES organigram, no people. Instances start
-// from the type structure (generate subtree) but may deviate from it: a
-// department can be re-parented anywhere (no cycles). Whether a department
-// still follows the type structure is decided by the BACKEND
-// (`matches_type_structure` on every tree node; `move_check` before a move)
-// and only shown here вЂ” never computed on the frontend.
-//
-// Header filters: a MAIN department category (default key 'store' = the
-// hypermarkets) and the jump-to list of its instances (resettable). Picking
-// a category alone changes nothing; picking an instance FOCUSES it (it
-// becomes the top of the tree) вЂ” the same as a double-click. The list obeys
-// the "hide inactive" switch (on by default).
-//
-// Top view: every root department heads its tree, N rows deep (N = app
-// setting `department_type_organigram_depth`, overridable per browser).
-// Double-click a card to FOCUS it (?focus=<id> in the URL, so Back works);
-// the breadcrumb is its parent chain, the up strip its parent.
-//
-// Modes: VIEW / STRUCTURE (blue) / JOBS (green).
-//   STRUCTURE: drag a card onto another card = move it there (confirm dialog
-//          with the backend type check); card icons add a child, edit,
-//          generate the subtree, delete.
-//   JOBS:  exactly like the type organigram (useOrganigramJobs): job box rows
-//          drag, drop on a card = move the job link to that card's TYPE,
-//          Ctrl = link it there too, Unlink bay = remove; a jobs-panel chip
-//          always ADDS. Job links live on the TYPE, so a change applies to
-//          every department of that type (the confirm dialog says how many).
-// Job boxes (the jobs of the department's TYPE) open from the job chip in
-// any mode.
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
     Alert,
     Autocomplete,
@@ -53,71 +21,64 @@ import {
     ToggleButtonGroup,
     Tooltip,
     Typography,
-} from '@mui/material';
-import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
-import AlignHorizontalLeftIcon from '@mui/icons-material/AlignHorizontalLeft';
-import AlignVerticalTopIcon from '@mui/icons-material/AlignVerticalTop';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import EditNoteIcon from '@mui/icons-material/EditNote';
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
-import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import WorkOutlineIcon from '@mui/icons-material/WorkOutline';
+} from "@mui/material";
+import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
+import AlignHorizontalLeftIcon from "@mui/icons-material/AlignHorizontalLeft";
+import AlignVerticalTopIcon from "@mui/icons-material/AlignVerticalTop";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import EditNoteIcon from "@mui/icons-material/EditNote";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
+import VerticalAlignTopIcon from "@mui/icons-material/VerticalAlignTop";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
 
-import { fetchDepartmentTree, type DepartmentNode } from '../departmentApi';
-import { useDepartmentMutations } from '../useDepartmentMutations';
-import { DepartmentForm } from '../DepartmentForm';
-import { DepartmentEditDialog } from '../DepartmentEditDialog';
-import { DepartmentDeleteDialog } from '../DepartmentDeleteDialog';
-import { DepartmentGenerateSubtreeDialog } from '../DepartmentGenerateSubtreeDialog';
-import { fetchDepartmentTypes } from '../../department_types/departmentTypeApi';
-import {
-    fetchDepartmentCategories,
-    type DepartmentCategory,
-} from '../../department_categories/departmentCategoryApi';
+import { fetchDepartmentTree, type DepartmentNode } from "../departmentApi";
+import { useDepartmentMutations } from "../useDepartmentMutations";
+import { DepartmentForm } from "../DepartmentForm";
+import { DepartmentEditDialog } from "../DepartmentEditDialog";
+import { DepartmentDeleteDialog } from "../DepartmentDeleteDialog";
+import { DepartmentGenerateSubtreeDialog } from "../DepartmentGenerateSubtreeDialog";
+import { fetchDepartmentTypes } from "../../department_types/departmentTypeApi";
+import { fetchDepartmentCategories, type DepartmentCategory } from "../../department_categories/departmentCategoryApi";
 import {
     OrganigramPalette,
     type FindState,
     type PaletteItem,
-} from '../../department_types/organigram/OrganigramPalette';
-import { OrganigramDragHint } from '../../department_types/organigram/OrganigramDragOverlays';
-import { useOrganigramJobs } from '../../department_types/organigram/useOrganigramJobs';
-import { JobBoxPlacement, jobBoxPlacementLabel } from '../../department_types/organigram/jobBoxPlacement';
-import { MAX_DEPTH, MIN_DEPTH } from '../../department_types/organigram/useDeptTypeOrganigramDepth';
-import { OrganigramTree } from '../../../organigram/OrganigramTree';
-import {
-    OrganigramOrientation,
-    organigramOrientationLabel,
-} from '../../../organigram/organigramOrientation';
-import { useDepartmentOrganigramStore } from '../../../../store/departmentOrganigramStore';
-import { useIntegerSetting } from '../../../../hooks/useAppSetting';
-import useString from '../../../../hooks/useString';
-import { DEPARTMENT_CATEGORY_QK, DEPARTMENT_TREE_QK, DEPARTMENT_TYPE_QK } from '../../../../utils/queryKeys';
-import cfl from '../../../../utils/helpers.ts';
+} from "../../department_types/organigram/OrganigramPalette";
+import { OrganigramDragHint } from "../../department_types/organigram/OrganigramDragOverlays";
+import { useOrganigramJobs } from "../../department_types/organigram/useOrganigramJobs";
+import { JobBoxPlacement, jobBoxPlacementLabel } from "../../department_types/organigram/jobBoxPlacement";
+import { MAX_DEPTH, MIN_DEPTH } from "../../department_types/organigram/useDeptTypeOrganigramDepth";
+import { OrganigramTree } from "../../../organigram/OrganigramTree";
+import { OrganigramOrientation, organigramOrientationLabel } from "../../../organigram/organigramOrientation";
+import { useDepartmentOrganigramStore } from "../../../../store/departmentOrganigramStore";
+import { useIntegerSetting } from "../../../../hooks/useAppSetting";
+import useString from "../../../../hooks/useString";
+import { DEPARTMENT_CATEGORY_QK, DEPARTMENT_TREE_QK, DEPARTMENT_TYPE_QK } from "../../../../utils/queryKeys";
+import cfl from "../../../../utils/helpers.ts";
 import {
     buildDepartmentGraph,
     buildDeptSubtree,
     deptChain,
     isInSubtree,
     type DeptTreeNode,
-} from './buildDepartmentGraph';
-import { DepartmentOrganigramCard, type DeptOrgCtx } from './DepartmentOrganigramCard';
-import { DepartmentMoveDialog } from './DepartmentMoveDialog';
-import { DEPT_MODE_COLOR, DeptOrganigramMode, deptOrganigramModeLabel } from './deptOrganigramMode';
+} from "./buildDepartmentGraph";
+import { DepartmentOrganigramCard, type DeptOrgCtx } from "./DepartmentOrganigramCard";
+import { DepartmentMoveDialog } from "./DepartmentMoveDialog";
+import { DEPT_MODE_COLOR, DeptOrganigramMode, deptOrganigramModeLabel } from "./deptOrganigramMode";
 
-const ROUTE_ID = '/admin/departments_group/structure/organigram/';
-const ROUTE_PATH = '/admin/departments_group/structure/organigram';
+const ROUTE_ID = "/admin/departments_group/structure/organigram/";
+const ROUTE_PATH = "/admin/departments_group/structure/organigram";
 const DEFAULT_DEPTH = 3;
-// Default category of the header filter (category key = code contract).
-const DEFAULT_CATEGORY_KEY = 'store';
+const DEFAULT_CATEGORY_KEY = "store";
 
 const MODE_BUTTONS = [
-    { value: DeptOrganigramMode.VIEW, Icon: VisibilityOutlinedIcon, color: 'standard' },
-    { value: DeptOrganigramMode.STRUCTURE, Icon: EditNoteIcon, color: 'info' },
-    { value: DeptOrganigramMode.JOBS, Icon: WorkOutlineIcon, color: 'success' },
+    { value: DeptOrganigramMode.VIEW, Icon: VisibilityOutlinedIcon, color: "standard" },
+    { value: DeptOrganigramMode.STRUCTURE, Icon: EditNoteIcon, color: "info" },
+    { value: DeptOrganigramMode.JOBS, Icon: WorkOutlineIcon, color: "success" },
 ] as const;
 
 const typeIdOfNode = (n: DeptTreeNode) => n.dept.department_type_id;
@@ -136,7 +97,7 @@ export function DepartmentOrganigram() {
     const navigate = useNavigate();
     const search = useSearch({ from: ROUTE_ID });
 
-    const { value: settingDepth } = useIntegerSetting('department_type_organigram_depth', DEFAULT_DEPTH);
+    const { value: settingDepth } = useIntegerSetting("department_type_organigram_depth", DEFAULT_DEPTH);
     const depthOverride = useDepartmentOrganigramStore((s) => s.depth);
     const setDepth = useDepartmentOrganigramStore((s) => s.setDepth);
     const depth = clampDepth(depthOverride ?? settingDepth);
@@ -173,11 +134,10 @@ export function DepartmentOrganigram() {
     const [generating, setGenerating] = useState<DepartmentNode | null>(null);
     const [snackbar, setSnackbar] = useState({
         open: false,
-        message: '',
-        severity: 'success' as 'success' | 'error',
+        message: "",
+        severity: "success" as "success" | "error",
     });
 
-    // в”Ђв”Ђ Data в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
     const treeQuery = useQuery({
         queryKey: DEPARTMENT_TREE_QK,
         queryFn: fetchDepartmentTree,
@@ -195,32 +155,28 @@ export function DepartmentOrganigram() {
         staleTime: 5 * 60 * 1000,
     });
 
-    const { createMutation, updateMutation, deleteMutation, generateSubtreeMutation } =
-        useDepartmentMutations({
-            setSnackbar,
-            onCreateSuccess: () => setCreateParent(null),
-            onUpdateSuccess: () => {
-                setEditing(null);
-                setPendingMove(null);
-            },
-            onDeleteSuccess: () => setDeleting(null),
-            onDeleteError: () => setDeleting(null),
-            onGenerateSuccess: () => setGenerating(null),
-            onGenerateError: () => setGenerating(null),
-        });
+    const { createMutation, updateMutation, deleteMutation, generateSubtreeMutation } = useDepartmentMutations({
+        setSnackbar,
+        onCreateSuccess: () => setCreateParent(null),
+        onUpdateSuccess: () => {
+            setEditing(null);
+            setPendingMove(null);
+        },
+        onDeleteSuccess: () => setDeleting(null),
+        onDeleteError: () => setDeleting(null),
+        onGenerateSuccess: () => setGenerating(null),
+        onGenerateError: () => setGenerating(null),
+    });
 
     const graph = useMemo(
         () => buildDepartmentGraph(treeQuery.data ?? [], hideInactive),
         [treeQuery.data, hideInactive],
     );
 
-    // в”Ђв”Ђ Focus (single parent: the breadcrumb is the parent chain) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
     const focusDept = search.focus != null ? (graph.deptById.get(search.focus) ?? null) : null;
     const chain = useMemo(() => (focusDept ? deptChain(graph, focusDept.id) : []), [graph, focusDept]);
-    const focusParent =
-        focusDept?.parent_id != null ? (graph.deptById.get(focusDept.parent_id) ?? null) : null;
+    const focusParent = focusDept?.parent_id != null ? (graph.deptById.get(focusDept.parent_id) ?? null) : null;
 
-    // в”Ђв”Ђ Header filters: main category в†’ jump-to instance в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
     const mainCategories = useMemo(
         () =>
             (categoriesQuery.data ?? [])
@@ -237,14 +193,10 @@ export function DepartmentOrganigram() {
             category == null
                 ? []
                 : [...graph.deptById.values()]
-                      .filter(
-                          (d) =>
-                              d.department_category_id === category.id && (!hideInactive || d.is_active),
-                      )
+                      .filter((d) => d.department_category_id === category.id && (!hideInactive || d.is_active))
                       .sort((a, b) => a.name.localeCompare(b.name)),
         [graph, category, hideInactive],
     );
-    // The jump-to value mirrors the focus while it is one of the listed ones.
     const pickedInstance = categoryInstances.find((d) => d.id === focusDept?.id) ?? null;
 
     const setFocus = (id: number | null) => {
@@ -261,7 +213,6 @@ export function DepartmentOrganigram() {
         [graph, focusDept, depth],
     );
 
-    // в”Ђв”Ђ Types panel: find every drawn department of a type в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
     const occurrences = useMemo(() => {
         const map = new Map<number, string[]>();
         const walk = (n: DeptTreeNode) => {
@@ -288,11 +239,7 @@ export function DepartmentOrganigram() {
                 : { id: typeId, index: step === 1 ? 0 : n - 1 },
         );
     };
-    // в”Ђв”Ђ Jobs layer (links live on the TYPE of each card) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
-    const typeNameById = useMemo(
-        () => new Map((typesQuery.data ?? []).map((t) => [t.id, t.name])),
-        [typesQuery.data],
-    );
+    const typeNameById = useMemo(() => new Map((typesQuery.data ?? []).map((t) => [t.id, t.name])), [typesQuery.data]);
     const deptCountByType = useMemo(() => {
         const map = new Map<number, number>();
         for (const d of graph.deptById.values())
@@ -307,7 +254,7 @@ export function DepartmentOrganigram() {
         typeIdOf: typeIdOfNode,
         typeName,
         scopeNote: (typeId) =>
-            getString('deptOrgJobScopeNote', {
+            getString("deptOrgJobScopeNote", {
                 type: typeName(typeId),
                 count: deptCountByType.get(typeId) ?? 0,
             }),
@@ -315,14 +262,12 @@ export function DepartmentOrganigram() {
         setSnackbar,
     });
 
-    // The panel on screen follows the mode, and so does the find highlight.
     const highlightKey = jobsMode
         ? jobsLayer.highlightKey
         : find
           ? (occurrences.get(find.id)?.[find.index] ?? null)
           : null;
 
-    // в”Ђв”Ђ Drag в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
     const resetDrag = () => {
         setDragging(null);
         setHoverKey(null);
@@ -336,25 +281,20 @@ export function DepartmentOrganigram() {
         dragging,
         hoverKey,
         highlightKey,
-        // Never onto itself / its own subtree (cycle) or its current parent.
         canDrop: (target) =>
-            dragging != null &&
-            target.id !== dragging.parent_id &&
-            !isInSubtree(graph, dragging.id, target.id),
+            dragging != null && target.id !== dragging.parent_id && !isInSubtree(graph, dragging.id, target.id),
         onFocus: (id) => setFocus(id),
         onDragStart: setDragging,
         onDragEnd: resetDrag,
         onHover: (key) => {
             setHoverKey(key);
-            const id = key ? Number(key.split('/').pop()) : null;
+            const id = key ? Number(key.split("/").pop()) : null;
             setHoverName(id != null ? (graph.deptById.get(id)?.name ?? null) : null);
         },
         onDrop: (target) => {
             if (dragging) setPendingMove({ dept: dragging, to: target });
             resetDrag();
         },
-        // The ORIGINAL backend nodes: a depth-cut drawn node has no children,
-        // and the delete dialog blocks on the real child count.
         onAddChild: (d) => setCreateParent(graph.deptById.get(d.id) ?? d),
         onEdit: (d) => setEditing(graph.deptById.get(d.id) ?? d),
         onGenerate: (d) => setGenerating(graph.deptById.get(d.id) ?? d),
@@ -363,7 +303,7 @@ export function DepartmentOrganigram() {
         boxPlacement,
     };
 
-    const nameOf = (id: number | null) => (id != null ? (graph.deptById.get(id)?.name ?? `#${id}`) : '');
+    const nameOf = (id: number | null) => (id != null ? (graph.deptById.get(id)?.name ?? `#${id}`) : "");
     const parentTypeOf = (d: DepartmentNode) =>
         d.parent_id != null ? (graph.deptById.get(d.parent_id)?.department_type_id ?? null) : null;
 
@@ -375,16 +315,15 @@ export function DepartmentOrganigram() {
         <Paper
             elevation={0}
             sx={{
-                border: '1px solid',
-                borderColor: modeColor === 'inherit' ? 'divider' : `${modeColor}.main`,
+                border: "1px solid",
+                borderColor: modeColor === "inherit" ? "divider" : `${modeColor}.main`,
                 p: 1.5,
             }}
         >
-            {/* в”Ђв”Ђ Header в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1, flexWrap: 'wrap' }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1, flexWrap: "wrap" }}>
                 <AccountTreeOutlinedIcon color="action" sx={{ fontSize: 18 }} />
                 <Typography variant="subtitle2" fontWeight={600}>
-                    {getString('deptOrgTitle')}
+                    {getString("deptOrgTitle")}
                 </Typography>
                 <Autocomplete
                     size="small"
@@ -395,9 +334,7 @@ export function DepartmentOrganigram() {
                     isOptionEqualToValue={(a, b) => a.id === b.id}
                     disableClearable={category != null}
                     sx={{ width: 190 }}
-                    renderInput={(params) => (
-                        <TextField {...params} label={cfl(getString('departmentCategory'))} />
-                    )}
+                    renderInput={(params) => <TextField {...params} label={cfl(getString("departmentCategory"))} />}
                 />
                 <Autocomplete
                     size="small"
@@ -409,7 +346,7 @@ export function DepartmentOrganigram() {
                     isOptionEqualToValue={(a, b) => a.id === b.id}
                     disabled={category == null}
                     sx={{ width: 240 }}
-                    renderInput={(params) => <TextField {...params} label={cfl(getString('department'))} />}
+                    renderInput={(params) => <TextField {...params} label={cfl(getString("department"))} />}
                 />
                 <Box sx={{ flex: 1 }} />
                 <ToggleButtonGroup
@@ -442,8 +379,8 @@ export function DepartmentOrganigram() {
                         </ToggleButton>
                     ))}
                 </ToggleButtonGroup>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="body2">{getString('deptTypeOrgDepth')}</Typography>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Typography variant="body2">{getString("deptTypeOrgDepth")}</Typography>
                     <Select
                         variant="outlined"
                         size="small"
@@ -466,7 +403,7 @@ export function DepartmentOrganigram() {
                             onChange={(e) => setHideInactive(e.target.checked)}
                         />
                     }
-                    label={<Typography variant="body2">{getString('deptTypeOrgHideInactive')}</Typography>}
+                    label={<Typography variant="body2">{getString("deptTypeOrgHideInactive")}</Typography>}
                 />
                 <ToggleButtonGroup
                     size="small"
@@ -482,7 +419,7 @@ export function DepartmentOrganigram() {
                     {MODE_BUTTONS.map(({ value, Icon, color }) => (
                         <ToggleButton key={value} value={value} color={color} sx={{ py: 0.5, gap: 0.5 }}>
                             <Icon fontSize="small" />
-                            <Typography variant="caption" sx={{ textTransform: 'none' }}>
+                            <Typography variant="caption" sx={{ textTransform: "none" }}>
                                 {deptOrganigramModeLabel(value, getString)}
                             </Typography>
                         </ToggleButton>
@@ -490,13 +427,12 @@ export function DepartmentOrganigram() {
                 </ToggleButtonGroup>
             </Box>
 
-            {/* в”Ђв”Ђ Breadcrumb: the focused department's parent chain в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, minHeight: 32 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, minHeight: 32 }}>
                 <Breadcrumbs sx={{ flex: 1 }}>
                     {focusDept == null ? (
-                        <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <Typography variant="body2" sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                             <HomeOutlinedIcon sx={{ fontSize: 16 }} />
-                            {getString('deptTypeOrgTop')}
+                            {getString("deptTypeOrgTop")}
                         </Typography>
                     ) : (
                         <Link
@@ -504,10 +440,10 @@ export function DepartmentOrganigram() {
                             variant="body2"
                             underline="hover"
                             onClick={() => setFocus(null)}
-                            sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                            sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
                         >
                             <HomeOutlinedIcon sx={{ fontSize: 16 }} />
-                            {getString('deptTypeOrgTop')}
+                            {getString("deptTypeOrgTop")}
                         </Link>
                     )}
                     {chain.map((d, i) =>
@@ -530,38 +466,37 @@ export function DepartmentOrganigram() {
                 </Breadcrumbs>
                 {focusDept != null && (
                     <Button size="small" startIcon={<VerticalAlignTopIcon />} onClick={() => setFocus(null)}>
-                        {getString('deptTypeOrgToTop')}
+                        {getString("deptTypeOrgToTop")}
                     </Button>
                 )}
             </Box>
 
-            {/* в”Ђв”Ђ Up strip: the focused department's parent в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */}
             {focusDept != null && (
                 <Box
                     sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
                         gap: 1,
                         mb: 1,
                         p: 1,
                         borderRadius: 1,
-                        bgcolor: 'action.hover',
+                        bgcolor: "action.hover",
                     }}
                 >
                     <ArrowUpwardIcon color="action" sx={{ fontSize: 18 }} />
                     <Typography variant="body2" color="text.secondary">
-                        {getString('deptTypeOrgParents')}
+                        {getString("deptTypeOrgParents")}
                     </Typography>
                     {focusParent == null ? (
                         <Chip
                             size="small"
                             icon={<HomeOutlinedIcon />}
-                            label={getString('deptTypeOrgTopLevel')}
+                            label={getString("deptTypeOrgTopLevel")}
                             onClick={() => setFocus(null)}
                         />
                     ) : (
-                        <Tooltip title={getString('deptOrgGoUpHint')}>
+                        <Tooltip title={getString("deptOrgGoUpHint")}>
                             <Chip
                                 size="small"
                                 icon={<ArrowUpwardIcon />}
@@ -574,7 +509,6 @@ export function DepartmentOrganigram() {
                 </Box>
             )}
 
-            {/* в”Ђв”Ђ Panel: jobs in JOBS mode, otherwise types (find) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */}
             {jobsMode ? (
                 <OrganigramPalette
                     items={jobsLayer.items}
@@ -586,14 +520,14 @@ export function DepartmentOrganigram() {
                     accent="success"
                     title={
                         jobsLayer.jobsLoading
-                            ? getString('deptTypeOrgJobsLoading')
-                            : getString('deptTypeOrgJobsPanel', { count: jobsLayer.items.length })
+                            ? getString("deptTypeOrgJobsLoading")
+                            : getString("deptTypeOrgJobsPanel", { count: jobsLayer.items.length })
                     }
-                    filterPlaceholder={getString('deptTypeOrgFilterJobs')}
-                    emptyText={getString('deptTypeOrgNoMatchingJobs')}
-                    hint={getString('deptOrgJobPalette')}
-                    usedHint={(count) => getString('deptTypeOrgJobUsedHint', { count })}
-                    unusedHint={getString('deptTypeOrgJobUnusedHint')}
+                    filterPlaceholder={getString("deptTypeOrgFilterJobs")}
+                    emptyText={getString("deptTypeOrgNoMatchingJobs")}
+                    hint={getString("deptOrgJobPalette")}
+                    usedHint={(count) => getString("deptTypeOrgJobUsedHint", { count })}
+                    unusedHint={getString("deptTypeOrgJobUnusedHint")}
                     draggable
                     find={jobsLayer.find}
                     onFind={jobsLayer.onFind}
@@ -602,38 +536,38 @@ export function DepartmentOrganigram() {
                     getString={getString}
                 />
             ) : (
-            <OrganigramPalette
-                items={typeItems}
-                occurrences={occurrences}
-                usage={paletteUsage}
-                onUsageChange={setPaletteUsage}
-                sort={paletteSort}
-                onSortChange={setPaletteSort}
-                accent="info"
-                title={getString('deptTypeOrgTypesPanel', { count: typeItems.length })}
-                filterPlaceholder={getString('filterByDepartmentTypeName')}
-                emptyText={getString('noMatchingDepartmentTypes')}
-                hint={getString('deptTypeOrgFindHint')}
-                usedHint={(count) => getString('deptOrgTypeUsedHint', { count })}
-                unusedHint={getString('deptOrgTypeUnusedHint')}
-                draggable={false}
-                find={find}
-                onFind={onFind}
-                onItemDragStart={() => undefined}
-                onDragEnd={() => undefined}
-                getString={getString}
-            />
+                <OrganigramPalette
+                    items={typeItems}
+                    occurrences={occurrences}
+                    usage={paletteUsage}
+                    onUsageChange={setPaletteUsage}
+                    sort={paletteSort}
+                    onSortChange={setPaletteSort}
+                    accent="info"
+                    title={getString("deptTypeOrgTypesPanel", { count: typeItems.length })}
+                    filterPlaceholder={getString("filterByDepartmentTypeName")}
+                    emptyText={getString("noMatchingDepartmentTypes")}
+                    hint={getString("deptTypeOrgFindHint")}
+                    usedHint={(count) => getString("deptOrgTypeUsedHint", { count })}
+                    unusedHint={getString("deptOrgTypeUnusedHint")}
+                    draggable={false}
+                    find={find}
+                    onFind={onFind}
+                    onItemDragStart={() => undefined}
+                    onDragEnd={() => undefined}
+                    getString={getString}
+                />
             )}
 
             {isLoading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
                     <CircularProgress size={24} />
                 </Box>
             ) : error ? (
                 <Alert severity="error">{(error as Error).message}</Alert>
             ) : tops.length === 0 ? (
                 <Typography variant="body2" color="text.secondary" align="center" sx={{ p: 4 }}>
-                    {getString('deptOrgEmpty')}
+                    {getString("deptOrgEmpty")}
                 </Typography>
             ) : (
                 <OrganigramTree<DeptTreeNode>
@@ -652,17 +586,15 @@ export function DepartmentOrganigram() {
             {editMode && dragging && (
                 <OrganigramDragHint
                     title={dragging.name}
-                    action={hoverName ? getString('deptTypeOrgActionMove') : null}
+                    action={hoverName ? getString("deptTypeOrgActionMove") : null}
                     actionColor="info"
-                    text={hoverName ?? getString('deptOrgDropHintIdle')}
+                    text={hoverName ?? getString("deptOrgDropHintIdle")}
                     muted={!hoverName}
                 />
             )}
 
-            {/* в”Ђв”Ђ JOBS drag overlays + job drop dialog в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */}
             {jobsLayer.overlays}
 
-            {/* в”Ђв”Ђ Dialogs (mounted only while open) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */}
             {pendingMove && (
                 <DepartmentMoveDialog
                     dept={pendingMove.dept}
@@ -712,12 +644,12 @@ export function DepartmentOrganigram() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
                 <Alert
                     severity={snackbar.severity}
                     onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                    sx={{ width: '100%' }}
+                    sx={{ width: "100%" }}
                 >
                     {snackbar.message}
                 </Alert>

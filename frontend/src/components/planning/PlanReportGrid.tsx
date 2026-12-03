@@ -1,40 +1,24 @@
-// src/components/planning/PlanReportGrid.tsx
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-    Alert,
-    Autocomplete,
-    Box,
-    Button,
-    CircularProgress,
-    Paper,
-    TextField,
-    Typography,
-} from '@mui/material';
-import AssessmentIcon from '@mui/icons-material/Assessment';
-import GridOnIcon from '@mui/icons-material/GridOn';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { DataGrid } from '@mui/x-data-grid';
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Autocomplete, Box, Button, CircularProgress, Paper, TextField, Typography } from "@mui/material";
+import AssessmentIcon from "@mui/icons-material/Assessment";
+import GridOnIcon from "@mui/icons-material/GridOn";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { DataGrid } from "@mui/x-data-grid";
 
-import {
-    fetchPlanReportBySession,
-    type PlanReportRow,
-    type PlanSession,
-} from './planningApi';
-import { fetchPlanMatrixBySession } from './planMatrixApi';
-import PlanMatrixGrid from './PlanMatrixGrid';
-import { usePlanReportColumns } from './usePlanReportColumns';
-import { useDataGridLocale } from '../../hooks/useDataGridLocale';
-import useString from '../../hooks/useString';
-import str from '../../strings/str';
-import cfl from '../../utils/helpers.ts';
-import { AsyncContent } from '../ui/AsyncContent';
+import { fetchPlanReportBySession, type PlanReportRow, type PlanSession } from "./planningApi";
+import { fetchPlanMatrixBySession } from "./planMatrixApi";
+import PlanMatrixGrid from "./PlanMatrixGrid";
+import { usePlanReportColumns } from "./usePlanReportColumns";
+import { useDataGridLocale } from "../../hooks/useDataGridLocale";
+import useString from "../../hooks/useString";
+import str from "../../strings/str";
+import cfl from "../../utils/helpers.ts";
+import { AsyncContent } from "../ui/AsyncContent";
 
-// Local query keys — keep report/matrix caches separate from the scope grid.
-const PLAN_REPORT_QK = ['plan_report'] as const;
-const PLAN_MATRIX_QK = ['plan_matrix'] as const;
+const PLAN_REPORT_QK = ["plan_report"] as const;
+const PLAN_MATRIX_QK = ["plan_matrix"] as const;
 
-// Sentinel id for the combined (talent_status = NULL) rows in the status filter.
 const COMBINED_TS_ID = -1;
 
 interface Props {
@@ -83,9 +67,7 @@ export function PlanReportGrid({ session }: Props) {
                 map.set(r.department_id, r.department?.name ?? `#${r.department_id}`);
             }
         }
-        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) =>
-            a.label.localeCompare(b.label),
-        );
+        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label));
     }, [rows]);
 
     const jobGroupOptions = useMemo<DeptOption[]>(() => {
@@ -95,26 +77,21 @@ export function PlanReportGrid({ session }: Props) {
                 map.set(r.job_group_id, r.job_group?.name ?? `#${r.job_group_id}`);
             }
         }
-        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) =>
-            a.label.localeCompare(b.label),
-        );
+        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label));
     }, [rows]);
 
-    // Talent statuses present, including the combined (NULL) row → sentinel -1.
     const talentStatusOptions = useMemo<DeptOption[]>(() => {
         const map = new Map<number, string>();
         for (const r of rows) {
             if (r.talent_status_id == null) {
                 if (!map.has(COMBINED_TS_ID)) {
-                    map.set(COMBINED_TS_ID, getString('allTalentStatuses') || 'All (combined)');
+                    map.set(COMBINED_TS_ID, getString("allTalentStatuses") || "All (combined)");
                 }
             } else if (!map.has(r.talent_status_id)) {
                 map.set(r.talent_status_id, r.talent_status?.key ?? `#${r.talent_status_id}`);
             }
         }
-        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) =>
-            a.label.localeCompare(b.label),
-        );
+        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label));
     }, [rows, getString]);
 
     const filteredRows = useMemo(() => {
@@ -139,18 +116,14 @@ export function PlanReportGrid({ session }: Props) {
                 map.set(r.region.id, r.region.name);
             }
         }
-        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) =>
-            a.label.localeCompare(b.label),
-        );
+        return Array.from(map, ([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label));
     }, [rows]);
 
     const columns = usePlanReportColumns({ getString });
 
-    // Pivot matrix view (store departments) — temporary back button until the
-    // breadcrumb is wired to this sub-view.
     if (showMatrix) {
         return (
-            <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+            <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
                 <Box sx={{ mb: 1 }}>
                     <Button
                         variant="text"
@@ -158,11 +131,11 @@ export function PlanReportGrid({ session }: Props) {
                         startIcon={<ArrowBackIcon />}
                         onClick={() => setShowMatrix(false)}
                     >
-                        {getString('backToReportGrid') || 'Back to grid'}
+                        {getString("backToReportGrid") || "Back to grid"}
                     </Button>
                 </Box>
                 {matrixLoading && (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                    <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
                         <CircularProgress />
                     </Box>
                 )}
@@ -171,34 +144,35 @@ export function PlanReportGrid({ session }: Props) {
                         {(matrixError as Error).message}
                     </Alert>
                 )}
-                {!matrixLoading && !matrixError && matrix && (
-                    matrix.data.length === 0 ? (
-                        <Box sx={{ p: 4, textAlign: 'center' }}>
+                {!matrixLoading &&
+                    !matrixError &&
+                    matrix &&
+                    (matrix.data.length === 0 ? (
+                        <Box sx={{ p: 4, textAlign: "center" }}>
                             <Typography variant="body2" color="text.secondary">
-                                {getString('noStoreMatrixRows') ||
-                                    'No store departments with plan values for this session.'}
+                                {getString("noStoreMatrixRows") ||
+                                    "No store departments with plan values for this session."}
                             </Typography>
                         </Box>
                     ) : (
-                        <Box sx={{ width: '100%' }}>
+                        <Box sx={{ width: "100%" }}>
                             <PlanMatrixGrid matrix={matrix} />
                         </Box>
-                    )
-                )}
+                    ))}
             </Box>
         );
     }
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2, flexWrap: "wrap" }}>
                 <AssessmentIcon color="action" />
                 <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>
-                    {cfl(getString('planVsFact')) || 'Plan vs Fact'} — {session.name}
+                    {cfl(getString("planVsFact")) || "Plan vs Fact"} - {session.name}
                 </Typography>
             </Box>
 
-            <Box sx={{ mb: 2, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Box sx={{ mb: 2, display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
                 <Autocomplete<DeptOption>
                     options={departmentOptions}
                     value={deptFilter}
@@ -211,8 +185,8 @@ export function PlanReportGrid({ session }: Props) {
                     renderInput={(params) => (
                         <TextField
                             {...params}
-                            label={cfl(getString('filterByDepartment')) || 'Filter by department'}
-                            placeholder={getString('allDepartments') || 'All departments'}
+                            label={cfl(getString("filterByDepartment")) || "Filter by department"}
+                            placeholder={getString("allDepartments") || "All departments"}
                         />
                     )}
                 />
@@ -228,8 +202,8 @@ export function PlanReportGrid({ session }: Props) {
                     renderInput={(params) => (
                         <TextField
                             {...params}
-                            label={cfl(getString('filterByJobGroup')) || 'Filter by job group'}
-                            placeholder={getString('allJobGroups') || 'All job groups'}
+                            label={cfl(getString("filterByJobGroup")) || "Filter by job group"}
+                            placeholder={getString("allJobGroups") || "All job groups"}
                         />
                     )}
                 />
@@ -245,8 +219,8 @@ export function PlanReportGrid({ session }: Props) {
                     renderInput={(params) => (
                         <TextField
                             {...params}
-                            label={cfl(getString('filterByTalentStatus')) || 'Filter by talent status'}
-                            placeholder={getString('allTalentStatusesFilter') || 'All statuses'}
+                            label={cfl(getString("filterByTalentStatus")) || "Filter by talent status"}
+                            placeholder={getString("allTalentStatusesFilter") || "All statuses"}
                         />
                     )}
                 />
@@ -263,8 +237,8 @@ export function PlanReportGrid({ session }: Props) {
                     renderInput={(params) => (
                         <TextField
                             {...params}
-                            label={cfl(getString('filterByRegion')) || 'Filter by region'}
-                            placeholder={getString('allRegions') || 'All regions'}
+                            label={cfl(getString("filterByRegion")) || "Filter by region"}
+                            placeholder={getString("allRegions") || "All regions"}
                         />
                     )}
                 />
@@ -274,19 +248,19 @@ export function PlanReportGrid({ session }: Props) {
                     size="small"
                     startIcon={<GridOnIcon />}
                     onClick={() => setShowMatrix(true)}
-                    sx={{ ml: 'auto' }}
+                    sx={{ ml: "auto" }}
                 >
-                    {getString('storePivotReport') || 'Store pivot'}
+                    {getString("storePivotReport") || "Store pivot"}
                 </Button>
             </Box>
 
             <AsyncContent isLoading={isLoading} error={error}>
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', flex: 1, minHeight: 0 }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider", flex: 1, minHeight: 0 }}>
                     {rows.length === 0 ? (
-                        <Box sx={{ p: 4, textAlign: 'center' }}>
+                        <Box sx={{ p: 4, textAlign: "center" }}>
                             <Typography variant="body2" color="text.secondary">
-                                {getString('noPlanReportRows') ||
-                                    'No plan rows with values yet. Set plan values to see plan vs fact.'}
+                                {getString("noPlanReportRows") ||
+                                    "No plan rows with values yet. Set plan values to see plan vs fact."}
                             </Typography>
                         </Box>
                     ) : (
@@ -298,10 +272,10 @@ export function PlanReportGrid({ session }: Props) {
                             pageSizeOptions={[10, 25, 50, 100]}
                             disableRowSelectionOnClick
                             getRowId={(row) => row.plan_scope_id}
-                            getRowHeight={() => 'auto'}
+                            getRowHeight={() => "auto"}
                             localeText={localeText}
                             hideFooterSelectedRowCount
-                            sx={{ height: '100%', '& .MuiDataGrid-cell': { alignItems: 'center', py: 1 } }}
+                            sx={{ height: "100%", "& .MuiDataGrid-cell": { alignItems: "center", py: 1 } }}
                         />
                     )}
                 </Paper>

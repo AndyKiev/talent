@@ -1,23 +1,5 @@
-// src/components/admin/department_types/DepartmentTypeJobLinkBoard.tsx
-//
-// Drag-and-drop linking board — the fast alternative to the row-based
-// job-links tab. Pick a department type, then move jobs between two panels
-// (a transfer-list hybrid):
-//   - LEFT: every job (compact chips: name, tooltip = key; searchable).
-//     Jobs stay listed forever — one job can link to several types.
-//   - RIGHT: a big box with the chips of the jobs linked to the picked type;
-//     the chip's ✕ unlinks, dragging a chip back to the left panel too.
-// Move jobs by DRAGGING a chip across, or click-select chips (multi) and use
-// the → / ← arrows (the classic MUI transfer-list pattern).
-//
-// Switches:
-//   - confirm add / confirm remove — per-action confirmation dialogs
-//     (remove defaults ON: deleting a link cascades its headcount targets);
-//   - BATCH mode — drops just edit the box locally with no requests or
-//     dialogs; a pending "+N / −N" summary appears and the Apply button
-//     syncs the whole box in ONE bulk call (create missing, delete absent).
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Alert,
     Autocomplete,
@@ -39,72 +21,55 @@ import {
     TextField,
     Tooltip,
     Typography,
-} from '@mui/material';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import ClearIcon from '@mui/icons-material/Clear';
-import SearchIcon from '@mui/icons-material/Search';
-import WorkOutlineIcon from '@mui/icons-material/WorkOutline';
-import { fetchDepartmentTypes } from './departmentTypeApi';
-import { fetchDepartmentTypeChildMap } from '../departments/departmentApi';
-import {
-    bulkSyncDepartmentTypeJobLinks,
-    fetchJobsByDepartmentType,
-} from './departmentTypeJobLinkApi';
-import {
-    deptTypeJobsQK,
-    useDepartmentTypeJobLinkMutations,
-} from './useDepartmentTypeJobLinkMutations';
-import { DepartmentTypeJobLinkDeleteDialog } from './DepartmentTypeJobLinkDeleteDialog';
-import { fetchJobs, type Job } from '../jobs/jobApi';
-import useString from '../../../hooks/useString';
-import cfl from '../../../utils/helpers.ts';
-import {
-    DEPARTMENT_TYPE_CHILD_MAP_QK,
-    DEPARTMENT_TYPE_QK,
-    JOB_QK,
-} from '../../../utils/queryKeys.ts';
+} from "@mui/material";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import ClearIcon from "@mui/icons-material/Clear";
+import SearchIcon from "@mui/icons-material/Search";
+import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
+import { fetchDepartmentTypes } from "./departmentTypeApi";
+import { fetchDepartmentTypeChildMap } from "../departments/departmentApi";
+import { bulkSyncDepartmentTypeJobLinks, fetchJobsByDepartmentType } from "./departmentTypeJobLinkApi";
+import { deptTypeJobsQK, useDepartmentTypeJobLinkMutations } from "./useDepartmentTypeJobLinkMutations";
+import { DepartmentTypeJobLinkDeleteDialog } from "./DepartmentTypeJobLinkDeleteDialog";
+import { fetchJobs, type Job } from "../jobs/jobApi";
+import useString from "../../../hooks/useString";
+import cfl from "../../../utils/helpers.ts";
+import { DEPARTMENT_TYPE_CHILD_MAP_QK, DEPARTMENT_TYPE_QK, JOB_QK } from "../../../utils/queryKeys.ts";
 
-type Side = 'available' | 'linked';
+type Side = "available" | "linked";
 
 export function DepartmentTypeJobLinkBoard() {
     const getString = useString();
     const qc = useQueryClient();
 
-    const [typeId, setTypeId] = useState<number | ''>('');
-    const [search, setSearch] = useState('');
-    // Controlled text of the department-type search combobox.
-    const [typeInput, setTypeInput] = useState('');
+    const [typeId, setTypeId] = useState<number | "">("");
+    const [search, setSearch] = useState("");
+    const [typeInput, setTypeInput] = useState("");
 
-    // Confirmation switches (batch mode silences both).
     const [confirmAdd, setConfirmAdd] = useState(false);
     const [confirmRemove, setConfirmRemove] = useState(true);
     const [batchMode, setBatchMode] = useState(false);
 
-    // Batch mode: the locally edited box (null = mirror the server state).
     const [boxIds, setBoxIds] = useState<Set<number> | null>(null);
 
-    // Click-to-select (multi) per side — powers the transfer arrows.
     const [selected, setSelected] = useState<{ side: Side; ids: Set<number> }>({
-        side: 'available',
+        side: "available",
         ids: new Set(),
     });
 
-    // Chip being dragged: id + which side it came from.
     const [drag, setDrag] = useState<{ side: Side; jobId: number } | null>(null);
     const [dragOverSide, setDragOverSide] = useState<Side | null>(null);
 
-    // Immediate-mode confirmation targets.
     const [addConfirm, setAddConfirm] = useState<number[] | null>(null);
     const [removeConfirm, setRemoveConfirm] = useState<number[] | null>(null);
 
     const [snackbar, setSnackbar] = useState({
         open: false,
-        message: '',
-        severity: 'success' as 'success' | 'error',
+        message: "",
+        severity: "success" as "success" | "error",
     });
 
-    // ── Data ─────────────────────────────────────────────────────────────────
     const { data: allTypes = [], isLoading: typesLoading } = useQuery({
         queryKey: DEPARTMENT_TYPE_QK,
         queryFn: () => fetchDepartmentTypes(),
@@ -116,44 +81,34 @@ export function DepartmentTypeJobLinkBoard() {
         staleTime: 2 * 60 * 1000,
     });
     const { data: linkedJobs = [], isFetching: linksFetching } = useQuery({
-        queryKey: typeId === '' ? ['department_type_jobs', 'idle'] : deptTypeJobsQK(typeId),
+        queryKey: typeId === "" ? ["department_type_jobs", "idle"] : deptTypeJobsQK(typeId),
         queryFn: () => fetchJobsByDepartmentType(typeId as number),
-        enabled: typeId !== '',
+        enabled: typeId !== "",
     });
-    // Parent-type graph ({parent: [children]}, one request) — powers the
-    // hierarchy chips inside the type select.
     const { data: typeChildMap = {} } = useQuery({
         queryKey: DEPARTMENT_TYPE_CHILD_MAP_QK,
         queryFn: fetchDepartmentTypeChildMap,
         staleTime: 5 * 60 * 1000,
     });
 
-    const { createLinkMutation, deleteLinkMutation } =
-        useDepartmentTypeJobLinkMutations({ setSnackbar });
+    const { createLinkMutation, deleteLinkMutation } = useDepartmentTypeJobLinkMutations({ setSnackbar });
 
     const bulkSyncMutation = useMutation({
-        mutationFn: (jobIds: number[]) =>
-            bulkSyncDepartmentTypeJobLinks(typeId as number, jobIds),
+        mutationFn: (jobIds: number[]) => bulkSyncDepartmentTypeJobLinks(typeId as number, jobIds),
         onSuccess: async (res) => {
             await Promise.all([
                 qc.invalidateQueries({ queryKey: deptTypeJobsQK(typeId as number) }),
                 qc.invalidateQueries({ queryKey: DEPARTMENT_TYPE_QK }),
-                // Deleted links cascade their headcount targets away.
-                qc.invalidateQueries({ queryKey: ['headcount_calc'] }),
-                qc.invalidateQueries({ queryKey: ['headcount_targets'] }),
-                qc.invalidateQueries({ queryKey: ['headcount_organigram'] }),
+                qc.invalidateQueries({ queryKey: ["headcount_calc"] }),
+                qc.invalidateQueries({ queryKey: ["headcount_targets"] }),
+                qc.invalidateQueries({ queryKey: ["headcount_organigram"] }),
             ]);
             setBoxIds(null);
-            setSnackbar({ open: true, message: res.detail, severity: 'success' });
+            setSnackbar({ open: true, message: res.detail, severity: "success" });
         },
-        onError: (err: Error) =>
-            setSnackbar({ open: true, message: err.message, severity: 'error' }),
+        onError: (err: Error) => setSnackbar({ open: true, message: err.message, severity: "error" }),
     });
 
-    // ── Type hierarchy chips ─────────────────────────────────────────────────
-    // For every type: its CLOSEST parent type (color1) and its TOP ancestor
-    // type below the root (color2), the parentless root itself never shown.
-    // When the parent IS that top ancestor, one chip only, in color2.
     const typeAncestors = useMemo(() => {
         const parentByChild = new Map<number, number>();
         for (const [parent, children] of Object.entries(typeChildMap)) {
@@ -171,7 +126,6 @@ export function DepartmentTypeJobLinkBoard() {
                 seen.add(cur);
                 cur = parentByChild.get(cur);
             }
-            // chain = [closest parent, …, parentless root]; drop the root.
             const candidates = chain.slice(0, -1);
             if (candidates.length === 0) {
                 result.set(t.id, []);
@@ -187,19 +141,11 @@ export function DepartmentTypeJobLinkBoard() {
         return result;
     }, [allTypes, typeChildMap]);
 
-    const typeNameById = useMemo(
-        () => new Map(allTypes.map((t) => [t.id, t.name])),
-        [allTypes],
-    );
+    const typeNameById = useMemo(() => new Map(allTypes.map((t) => [t.id, t.name])), [allTypes]);
 
-    // ── Derived state ────────────────────────────────────────────────────────
     const jobById = useMemo(() => new Map(allJobs.map((j) => [j.id, j])), [allJobs]);
     const serverIds = useMemo(() => new Set(linkedJobs.map((j) => j.id)), [linkedJobs]);
-    const linkByJobId = useMemo(
-        () => new Map(linkedJobs.map((j) => [j.id, j])),
-        [linkedJobs],
-    );
-    // The box: local edit in batch mode, server truth otherwise.
+    const linkByJobId = useMemo(() => new Map(linkedJobs.map((j) => [j.id, j])), [linkedJobs]);
     const effectiveIds = batchMode && boxIds != null ? boxIds : serverIds;
 
     const boxJobs = useMemo(
@@ -214,12 +160,7 @@ export function DepartmentTypeJobLinkBoard() {
         const q = search.trim().toLowerCase();
         return allJobs
             .filter((j) => !effectiveIds.has(j.id))
-            .filter(
-                (j) =>
-                    !q ||
-                    j.name.toLowerCase().includes(q) ||
-                    (j.key ?? '').toLowerCase().includes(q),
-            )
+            .filter((j) => !q || j.name.toLowerCase().includes(q) || (j.key ?? "").toLowerCase().includes(q))
             .sort((a, b) => a.name.localeCompare(b.name));
     }, [allJobs, effectiveIds, search]);
 
@@ -233,12 +174,11 @@ export function DepartmentTypeJobLinkBoard() {
     );
     const dirty = pendingAdded > 0 || pendingRemoved > 0;
 
-    const typeName = allTypes.find((t) => t.id === typeId)?.name ?? '';
+    const typeName = allTypes.find((t) => t.id === typeId)?.name ?? "";
 
-    // ── Actions ──────────────────────────────────────────────────────────────
     const resetLocal = () => {
         setBoxIds(null);
-        setSelected({ side: 'available', ids: new Set() });
+        setSelected({ side: "available", ids: new Set() });
     };
 
     const doAdd = (ids: number[]) => {
@@ -262,7 +202,7 @@ export function DepartmentTypeJobLinkBoard() {
     };
 
     const addJobs = (ids: number[]) => {
-        if (typeId === '' || ids.length === 0) return;
+        if (typeId === "" || ids.length === 0) return;
         if (batchMode) {
             setBoxIds((prev) => {
                 const next = new Set(prev ?? serverIds);
@@ -274,11 +214,11 @@ export function DepartmentTypeJobLinkBoard() {
         } else {
             doAdd(ids);
         }
-        setSelected({ side: 'available', ids: new Set() });
+        setSelected({ side: "available", ids: new Set() });
     };
 
     const removeJobs = (ids: number[]) => {
-        if (typeId === '' || ids.length === 0) return;
+        if (typeId === "" || ids.length === 0) return;
         if (batchMode) {
             setBoxIds((prev) => {
                 const next = new Set(prev ?? serverIds);
@@ -290,7 +230,7 @@ export function DepartmentTypeJobLinkBoard() {
         } else {
             doRemove(ids);
         }
-        setSelected({ side: 'linked', ids: new Set() });
+        setSelected({ side: "linked", ids: new Set() });
     };
 
     const toggleSelect = (side: Side, jobId: number) => {
@@ -302,27 +242,25 @@ export function DepartmentTypeJobLinkBoard() {
         });
     };
 
-    const jobLabel = (ids: number[]) =>
-        ids.map((id) => jobById.get(id)?.name ?? id).join(', ');
+    const jobLabel = (ids: number[]) => ids.map((id) => jobById.get(id)?.name ?? id).join(", ");
 
-    // ── Chip renderers ───────────────────────────────────────────────────────
     const renderChip = (job: Job, side: Side) => {
         const isSelected = selected.side === side && selected.ids.has(job.id);
-        const link = side === 'linked' ? linkByJobId.get(job.id) : undefined;
-        const pendingNew = side === 'linked' && batchMode && !serverIds.has(job.id);
+        const link = side === "linked" ? linkByJobId.get(job.id) : undefined;
+        const pendingNew = side === "linked" && batchMode && !serverIds.has(job.id);
         const inactiveLink = link != null && !link.link_is_active;
         const chip = (
             <Chip
                 label={job.name}
                 size="small"
-                color={pendingNew ? 'success' : isSelected ? 'primary' : 'default'}
-                variant={inactiveLink ? 'outlined' : 'filled'}
+                color={pendingNew ? "success" : isSelected ? "primary" : "default"}
+                variant={inactiveLink ? "outlined" : "filled"}
                 onClick={() => toggleSelect(side, job.id)}
-                onDelete={side === 'linked' ? () => removeJobs([job.id]) : undefined}
+                onDelete={side === "linked" ? () => removeJobs([job.id]) : undefined}
                 draggable
                 onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = 'move';
-                    e.dataTransfer.setData('text/plain', String(job.id));
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(job.id));
                     setDrag({ side, jobId: job.id });
                 }}
                 onDragEnd={() => {
@@ -331,7 +269,7 @@ export function DepartmentTypeJobLinkBoard() {
                 }}
                 sx={{
                     m: 0.25,
-                    cursor: 'grab',
+                    cursor: "grab",
                     ...(inactiveLink && { opacity: 0.55 }),
                 }}
             />
@@ -351,7 +289,7 @@ export function DepartmentTypeJobLinkBoard() {
         onDragOver: (e: React.DragEvent) => {
             if (drag && drag.side !== side) {
                 e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
+                e.dataTransfer.dropEffect = "move";
                 if (dragOverSide !== side) setDragOverSide(side);
             }
         },
@@ -361,7 +299,7 @@ export function DepartmentTypeJobLinkBoard() {
         onDrop: (e: React.DragEvent) => {
             e.preventDefault();
             if (drag && drag.side !== side) {
-                if (side === 'linked') addJobs([drag.jobId]);
+                if (side === "linked") addJobs([drag.jobId]);
                 else removeJobs([drag.jobId]);
             }
             setDrag(null);
@@ -369,27 +307,20 @@ export function DepartmentTypeJobLinkBoard() {
         },
     });
 
-    // ── Render ───────────────────────────────────────────────────────────────
     if (typesLoading || jobsLoading) {
         return (
-            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
                 <CircularProgress />
             </Box>
         );
     }
 
-    const selectedAvailable =
-        selected.side === 'available' ? [...selected.ids] : [];
-    const selectedLinked = selected.side === 'linked' ? [...selected.ids] : [];
+    const selectedAvailable = selected.side === "available" ? [...selected.ids] : [];
+    const selectedLinked = selected.side === "linked" ? [...selected.ids] : [];
 
     return (
         <Box>
-            {/* ── Controls row ──────────────────────────────────────────────── */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-                {/* Type-to-search combobox: typing in the control itself
-                    filters by department-type name. Each option also carries
-                    the closest-parent (info) + top-ancestor (warning) chips;
-                    the parentless root type is never chipped. */}
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2, flexWrap: "wrap" }}>
                 <Autocomplete
                     size="small"
                     sx={{ minWidth: 340 }}
@@ -398,28 +329,21 @@ export function DepartmentTypeJobLinkBoard() {
                     getOptionLabel={(t) => t.name}
                     isOptionEqualToValue={(o, v) => o.id === v.id}
                     onChange={(_e, val) => {
-                        setTypeId(val ? val.id : '');
+                        setTypeId(val ? val.id : "");
                         resetLocal();
                     }}
-                    // Controlled input text so we can add our own clear ✕ while
-                    // typing a filter (MUI's own ✕ handles the selected state).
                     inputValue={typeInput}
                     onInputChange={(_e, val) => setTypeInput(val)}
-                    noOptionsText={getString('noMatchingDepartmentTypes') || 'No matches'}
-                    // Tall + wide dropdown so long DT names are fully visible
-                    // and the list isn't cut to a few rows.
+                    noOptionsText={getString("noMatchingDepartmentTypes") || "No matches"}
                     slotProps={{ paper: { sx: { minWidth: 560 } } }}
-                    ListboxProps={{ style: { maxHeight: '70vh' } }}
+                    ListboxProps={{ style: { maxHeight: "70vh" } }}
                     renderInput={(params) => (
                         <TextField
                             {...params}
-                            label={cfl(getString('departmentType'))}
-                            placeholder={getString('dtjlBoardFilterTypes')}
-                            // Home/End/Ctrl+Home/Ctrl+End must move the text
-                            // caret, not the option highlight — stop the
-                            // Autocomplete root handler from hijacking them.
+                            label={cfl(getString("departmentType"))}
+                            placeholder={getString("dtjlBoardFilterTypes")}
                             onKeyDown={(e) => {
-                                if (e.key === 'Home' || e.key === 'End') {
+                                if (e.key === "Home" || e.key === "End") {
                                     e.stopPropagation();
                                 }
                             }}
@@ -427,14 +351,11 @@ export function DepartmentTypeJobLinkBoard() {
                                 ...params.InputProps,
                                 endAdornment: (
                                     <>
-                                        {/* Typing a filter with nothing selected:
-                                            our ✕ wipes the search. Once a type is
-                                            selected, MUI's built-in ✕ takes over. */}
-                                        {typeInput && typeId === '' ? (
+                                        {typeInput && typeId === "" ? (
                                             <IconButton
                                                 size="small"
-                                                aria-label={getString('clear') || 'Clear'}
-                                                onClick={() => setTypeInput('')}
+                                                aria-label={getString("clear") || "Clear"}
+                                                onClick={() => setTypeInput("")}
                                                 sx={{ p: 0.25 }}
                                             >
                                                 <ClearIcon fontSize="small" />
@@ -452,14 +373,14 @@ export function DepartmentTypeJobLinkBoard() {
                             <Box component="li" key={key} {...liProps}>
                                 <Box
                                     sx={{
-                                        display: 'flex',
-                                        alignItems: 'center',
+                                        display: "flex",
+                                        alignItems: "center",
                                         gap: 0.75,
                                         minWidth: 0,
-                                        width: '100%',
+                                        width: "100%",
                                     }}
                                 >
-                                    <Typography variant="body2" sx={{ flex: '1 1 auto' }}>
+                                    <Typography variant="body2" sx={{ flex: "1 1 auto" }}>
                                         {t.name}
                                     </Typography>
                                     {(typeAncestors.get(t.id) ?? []).map((a) => (
@@ -467,12 +388,12 @@ export function DepartmentTypeJobLinkBoard() {
                                             key={a.id}
                                             label={typeNameById.get(a.id) ?? a.id}
                                             size="small"
-                                            color={a.top ? 'warning' : 'info'}
+                                            color={a.top ? "warning" : "info"}
                                             variant="outlined"
                                             sx={{
                                                 height: 18,
-                                                fontSize: '0.65rem',
-                                                '& .MuiChip-label': { px: 0.75 },
+                                                fontSize: "0.65rem",
+                                                "& .MuiChip-label": { px: 0.75 },
                                             }}
                                         />
                                     ))}
@@ -491,11 +412,7 @@ export function DepartmentTypeJobLinkBoard() {
                             onChange={(e) => setConfirmAdd(e.target.checked)}
                         />
                     }
-                    label={
-                        <Typography variant="body2">
-                            {getString('dtjlBoardConfirmAdd')}
-                        </Typography>
-                    }
+                    label={<Typography variant="body2">{getString("dtjlBoardConfirmAdd")}</Typography>}
                 />
                 <FormControlLabel
                     control={
@@ -506,11 +423,7 @@ export function DepartmentTypeJobLinkBoard() {
                             onChange={(e) => setConfirmRemove(e.target.checked)}
                         />
                     }
-                    label={
-                        <Typography variant="body2">
-                            {getString('dtjlBoardConfirmRemove')}
-                        </Typography>
-                    }
+                    label={<Typography variant="body2">{getString("dtjlBoardConfirmRemove")}</Typography>}
                 />
                 <FormControlLabel
                     control={
@@ -525,76 +438,69 @@ export function DepartmentTypeJobLinkBoard() {
                     }
                     label={
                         <Typography variant="body2" fontWeight={600}>
-                            {getString('dtjlBoardBatchMode')}
+                            {getString("dtjlBoardBatchMode")}
                         </Typography>
                     }
                 />
             </Box>
 
-            {typeId === '' ? (
-                <Paper
-                    elevation={0}
-                    sx={{ border: '1px dashed', borderColor: 'divider', p: 6, textAlign: 'center' }}
-                >
+            {typeId === "" ? (
+                <Paper elevation={0} sx={{ border: "1px dashed", borderColor: "divider", p: 6, textAlign: "center" }}>
                     <Typography variant="body2" color="text.secondary">
-                        {getString('dtjlBoardSelectTypeFirst')}
+                        {getString("dtjlBoardSelectTypeFirst")}
                     </Typography>
                 </Paper>
             ) : (
                 <>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                        {getString('dtjlBoardDragHint')}
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+                        {getString("dtjlBoardDragHint")}
                     </Typography>
-                    <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'stretch' }}>
-                        {/* ── LEFT: all jobs ─────────────────────────────── */}
+                    <Box sx={{ display: "flex", gap: 1.5, alignItems: "stretch" }}>
                         <Paper
                             elevation={0}
-                            {...dropProps('available')}
+                            {...dropProps("available")}
                             sx={{
                                 flex: 1,
-                                border: '1px solid',
-                                borderColor:
-                                    dragOverSide === 'available' ? 'error.main' : 'divider',
-                                bgcolor:
-                                    dragOverSide === 'available' ? 'action.hover' : undefined,
+                                border: "1px solid",
+                                borderColor: dragOverSide === "available" ? "error.main" : "divider",
+                                bgcolor: dragOverSide === "available" ? "action.hover" : undefined,
                                 borderRadius: 2,
                                 p: 1.5,
-                                display: 'flex',
-                                flexDirection: 'column',
+                                display: "flex",
+                                flexDirection: "column",
                             }}
                         >
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                                <WorkOutlineIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+                                <WorkOutlineIcon sx={{ fontSize: 16, color: "text.secondary" }} />
                                 <Typography variant="subtitle2" sx={{ flex: 1 }}>
-                                    {cfl(getString('dtjlBoardAvailableJobs'))} ({availableJobs.length})
+                                    {cfl(getString("dtjlBoardAvailableJobs"))} ({availableJobs.length})
                                 </Typography>
                             </Box>
                             <TextField
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                placeholder={getString('dtjlBoardFilterJobs')}
+                                placeholder={getString("dtjlBoardFilterJobs")}
                                 size="small"
                                 fullWidth
                                 sx={{ mb: 1 }}
                                 InputProps={{
                                     startAdornment: (
                                         <InputAdornment position="start">
-                                            <SearchIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                                            <SearchIcon sx={{ fontSize: 16, color: "text.secondary" }} />
                                         </InputAdornment>
                                     ),
                                 }}
                             />
-                            <Box sx={{ overflowY: 'auto', maxHeight: 420, minHeight: 280 }}>
-                                {availableJobs.map((j) => renderChip(j, 'available'))}
+                            <Box sx={{ overflowY: "auto", maxHeight: 420, minHeight: 280 }}>
+                                {availableJobs.map((j) => renderChip(j, "available"))}
                             </Box>
                         </Paper>
 
-                        {/* ── Transfer arrows ────────────────────────────── */}
                         <Box
                             sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                justifyContent: 'center',
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "center",
                                 gap: 1,
                             }}
                         >
@@ -602,7 +508,7 @@ export function DepartmentTypeJobLinkBoard() {
                                 size="small"
                                 disabled={selectedAvailable.length === 0}
                                 onClick={() => addJobs(selectedAvailable)}
-                                sx={{ border: '1px solid', borderColor: 'divider' }}
+                                sx={{ border: "1px solid", borderColor: "divider" }}
                             >
                                 <ChevronRightIcon />
                             </IconButton>
@@ -610,37 +516,34 @@ export function DepartmentTypeJobLinkBoard() {
                                 size="small"
                                 disabled={selectedLinked.length === 0}
                                 onClick={() => removeJobs(selectedLinked)}
-                                sx={{ border: '1px solid', borderColor: 'divider' }}
+                                sx={{ border: "1px solid", borderColor: "divider" }}
                             >
                                 <ChevronLeftIcon />
                             </IconButton>
                         </Box>
 
-                        {/* ── RIGHT: the linked-jobs box ─────────────────── */}
                         <Paper
                             elevation={0}
-                            {...dropProps('linked')}
+                            {...dropProps("linked")}
                             sx={{
                                 flex: 1.3,
-                                border: '2px dashed',
-                                borderColor:
-                                    dragOverSide === 'linked' ? 'primary.main' : 'divider',
-                                bgcolor:
-                                    dragOverSide === 'linked' ? 'action.hover' : undefined,
+                                border: "2px dashed",
+                                borderColor: dragOverSide === "linked" ? "primary.main" : "divider",
+                                bgcolor: dragOverSide === "linked" ? "action.hover" : undefined,
                                 borderRadius: 2,
                                 p: 1.5,
-                                display: 'flex',
-                                flexDirection: 'column',
+                                display: "flex",
+                                flexDirection: "column",
                             }}
                         >
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                                 <Typography variant="subtitle2" sx={{ flex: 1 }}>
-                                    {getString('dtjlBoardLinkedJobs', { type: typeName })} ({boxJobs.length})
+                                    {getString("dtjlBoardLinkedJobs", { type: typeName })} ({boxJobs.length})
                                 </Typography>
                                 {linksFetching && <CircularProgress size={14} />}
                                 {batchMode && dirty && (
                                     <Chip
-                                        label={getString('dtjlBoardPending', {
+                                        label={getString("dtjlBoardPending", {
                                             added: pendingAdded,
                                             removed: pendingRemoved,
                                         })}
@@ -650,17 +553,17 @@ export function DepartmentTypeJobLinkBoard() {
                                     />
                                 )}
                             </Box>
-                            <Box sx={{ overflowY: 'auto', maxHeight: 420, minHeight: 320, flex: 1 }}>
-                                {boxJobs.map((j) => renderChip(j, 'linked'))}
+                            <Box sx={{ overflowY: "auto", maxHeight: 420, minHeight: 320, flex: 1 }}>
+                                {boxJobs.map((j) => renderChip(j, "linked"))}
                             </Box>
                             {batchMode && (
-                                <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 1 }}>
+                                <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 1 }}>
                                     <Button
                                         size="small"
                                         disabled={!dirty || bulkSyncMutation.isPending}
                                         onClick={resetLocal}
                                     >
-                                        {cfl(getString('dtjlBoardReset'))}
+                                        {cfl(getString("dtjlBoardReset"))}
                                     </Button>
                                     <Button
                                         size="small"
@@ -668,7 +571,7 @@ export function DepartmentTypeJobLinkBoard() {
                                         disabled={!dirty || bulkSyncMutation.isPending}
                                         onClick={() => bulkSyncMutation.mutate([...effectiveIds])}
                                     >
-                                        {cfl(getString('dtjlBoardApply'))}
+                                        {cfl(getString("dtjlBoardApply"))}
                                     </Button>
                                 </Box>
                             )}
@@ -677,19 +580,18 @@ export function DepartmentTypeJobLinkBoard() {
                 </>
             )}
 
-            {/* ── Confirm ADD (immediate mode) ──────────────────────────────── */}
             <Dialog open={addConfirm != null} onClose={() => setAddConfirm(null)} maxWidth="xs" fullWidth>
-                <DialogTitle>{cfl(getString('confirm'))}</DialogTitle>
+                <DialogTitle>{cfl(getString("confirm"))}</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        {getString('dtjlBoardAddConfirm', {
+                        {getString("dtjlBoardAddConfirm", {
                             jobs: jobLabel(addConfirm ?? []),
                             type: typeName,
                         })}
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setAddConfirm(null)}>{getString('cancel')}</Button>
+                    <Button onClick={() => setAddConfirm(null)}>{getString("cancel")}</Button>
                     <Button
                         variant="contained"
                         onClick={() => {
@@ -697,19 +599,16 @@ export function DepartmentTypeJobLinkBoard() {
                             setAddConfirm(null);
                         }}
                     >
-                        {getString('confirm')}
+                        {getString("confirm")}
                     </Button>
                 </DialogActions>
             </Dialog>
 
-            {/* ── Confirm REMOVE (immediate mode) ───────────────────────────
-                Single job → the standard dialog (warns about cascading
-                headcount targets); several jobs → a plain list confirm. */}
             {removeConfirm != null && removeConfirm.length === 1 && (
                 <DepartmentTypeJobLinkDeleteDialog
                     open
                     linkId={linkByJobId.get(removeConfirm[0])?.link_id ?? 0}
-                    jobName={jobById.get(removeConfirm[0])?.name ?? ''}
+                    jobName={jobById.get(removeConfirm[0])?.name ?? ""}
                     getString={getString}
                     onClose={() => setRemoveConfirm(null)}
                     onConfirm={() => {
@@ -725,17 +624,17 @@ export function DepartmentTypeJobLinkBoard() {
                 maxWidth="xs"
                 fullWidth
             >
-                <DialogTitle>{cfl(getString('confirmDelete'))}</DialogTitle>
+                <DialogTitle>{cfl(getString("confirmDelete"))}</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        {getString('dtjlBoardRemoveConfirm', {
+                        {getString("dtjlBoardRemoveConfirm", {
                             jobs: jobLabel(removeConfirm ?? []),
                             type: typeName,
                         })}
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setRemoveConfirm(null)}>{getString('cancel')}</Button>
+                    <Button onClick={() => setRemoveConfirm(null)}>{getString("cancel")}</Button>
                     <Button
                         color="error"
                         variant="contained"
@@ -744,7 +643,7 @@ export function DepartmentTypeJobLinkBoard() {
                             setRemoveConfirm(null);
                         }}
                     >
-                        {getString('confirm')}
+                        {getString("confirm")}
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -753,12 +652,12 @@ export function DepartmentTypeJobLinkBoard() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
                 <Alert
                     severity={snackbar.severity}
                     onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                    sx={{ width: '100%' }}
+                    sx={{ width: "100%" }}
                 >
                     {snackbar.message}
                 </Alert>

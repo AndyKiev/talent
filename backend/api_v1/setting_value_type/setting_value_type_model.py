@@ -11,11 +11,6 @@ if TYPE_CHECKING:
 
 
 class SettingValueType(IntIdPkMixin, TimestampMixin, Base):
-    """
-    Catalog of value types an app setting can hold (boolean / integer / date /
-    json). The `key` tells the reader how to cast the JSON `value` of a setting.
-    """
-
     __tablename__ = "setting_value_types"
 
     key: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)

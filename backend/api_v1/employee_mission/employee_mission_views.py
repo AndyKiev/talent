@@ -32,15 +32,12 @@ router = APIRouter(
 @router.get(
     "/employee/{employee_id}",
     response_model=list[EmployeeMissionSchema],
-    dependencies=[
-        PeopleReviewScopedGuard(OperationVerb.VIEW, EssenceName.EMPLOYEE_MISSION)
-    ],
+    dependencies=[PeopleReviewScopedGuard(OperationVerb.VIEW, EssenceName.EMPLOYEE_MISSION)],
 )
 async def get_missions_for_employee(
     employee_id: int,
     service: Annotated[EmployeeMissionService, Depends(get_employee_mission_service)],
 ):
-    """An employee's development missions, newest first."""
     return await service.get_missions_for_employee(employee_id)
 
 
@@ -53,8 +50,6 @@ async def get_employee_mission_history(
     employee_id: int,
     service: Annotated[EmployeeMissionService, Depends(get_employee_mission_service)],
 ):
-    """All mission/KPI changes for one employee, INCLUDING deleted missions —
-    the only place a removed mission remains visible (HRM, HRS, admin, dev)."""
     return await service.get_employee_history(employee_id)
 
 
@@ -67,12 +62,6 @@ async def create_mission(
     payload: EmployeeMissionCreate,
     service: Annotated[EmployeeMissionService, Depends(get_employee_mission_service)],
 ):
-    """Create a mission with at least one KPI and an optional competence.
-
-    No route Guard: the write rule is roster-scoped (only the employee's oversight
-    manager, or admin) and lives in EmployeeMissionAccess.assert_can_manage, which
-    the service calls first.
-    """
     return await service.create_mission(employee_id, payload)
 
 
@@ -96,11 +85,6 @@ async def revert_mission_progress(
     mission_id: int,
     service: Annotated[EmployeeMissionService, Depends(get_employee_mission_service)],
 ):
-    """Roll every KPI back one recorded step (admin/dev only).
-
-    No route Guard: the admin-only rule lives in the service alongside the
-    roster-scoped rules, so all mission permissions read from one place.
-    """
     return await service.revert_progress(mission_id)
 
 
@@ -121,5 +105,4 @@ async def get_mission_history(
     mission_id: int,
     service: Annotated[EmployeeMissionService, Depends(get_employee_mission_service)],
 ):
-    """Mission + KPI change trail, newest first (HRM, HRS, admin, dev)."""
     return await service.get_mission_history(mission_id)

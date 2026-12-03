@@ -1,19 +1,19 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
-import EducationFormDialog from './EducationFormDialog';
-import ConfirmDeleteDialog from '../../ui/ConfirmDeleteDialog';
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
+import EducationFormDialog from "./EducationFormDialog";
+import ConfirmDeleteDialog from "../../ui/ConfirmDeleteDialog";
 import {
     fetchEducationDegrees,
     fetchEmployeeEducations,
     deleteEmployeeEducation,
     type EmployeeEducation,
-} from '../peopleReviewApi';
-import type { GetStringFn } from '../../../types/getStringFn';
+} from "../peopleReviewApi";
+import type { GetStringFn } from "../../../types/getStringFn";
 
 export default function EducationBlock({
     employeeId,
@@ -26,7 +26,6 @@ export default function EducationBlock({
     getString: GetStringFn;
     onError?: (message: string) => void;
     onSuccess?: (message: string) => void;
-    /** When false, the add / edit / delete affordances are hidden (read-only view). */
     isEditable?: boolean;
 }) {
     const qc = useQueryClient();
@@ -37,12 +36,12 @@ export default function EducationBlock({
     const [pendingDelete, setPendingDelete] = useState<EmployeeEducation | null>(null);
 
     const { data: degrees = [] } = useQuery({
-        queryKey: ['education_degrees'],
+        queryKey: ["education_degrees"],
         queryFn: fetchEducationDegrees,
         staleTime: 5 * 60_000,
     });
     const { data: educations = [] } = useQuery({
-        queryKey: ['employee_educations', employeeId],
+        queryKey: ["employee_educations", employeeId],
         queryFn: () => fetchEmployeeEducations(employeeId),
         staleTime: 30_000,
     });
@@ -56,8 +55,8 @@ export default function EducationBlock({
     const delMut = useMutation({
         mutationFn: (edu: EmployeeEducation) => deleteEmployeeEducation(edu.id),
         onSuccess: async (_data, edu) => {
-            await qc.invalidateQueries({ queryKey: ['employee_educations', employeeId] });
-            onSuccess?.(getString('employeeEducationDeleteSuccess', { name: edu.institution }));
+            await qc.invalidateQueries({ queryKey: ["employee_educations", employeeId] });
+            onSuccess?.(getString("employeeEducationDeleteSuccess", { name: edu.institution }));
         },
         onError: (err: Error) => onError?.(err.message),
         onSettled: () => setPendingDelete(null),
@@ -68,10 +67,10 @@ export default function EducationBlock({
             <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.5 }}>
                 <SchoolOutlinedIcon sx={{ fontSize: 17 }} />
                 <Typography variant="subtitle2" fontWeight={700}>
-                    {getString('education')}
+                    {getString("education")}
                 </Typography>
                 {isEditable && (
-                    <Tooltip title={getString('addEducation')} placement="top">
+                    <Tooltip title={getString("addEducation")} placement="top">
                         <IconButton
                             size="small"
                             onClick={() => setDialog({ open: true, editing: null })}
@@ -85,7 +84,7 @@ export default function EducationBlock({
 
             {educations.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">
-                    {getString('noEducation')}
+                    {getString("noEducation")}
                 </Typography>
             ) : (
                 <Stack spacing={0.25}>
@@ -102,37 +101,37 @@ export default function EducationBlock({
                                 direction="row"
                                 alignItems="flex-start"
                                 spacing={0.5}
-                                sx={{ minWidth: 0, '&:hover .edu-actions': { opacity: 1 } }}
+                                sx={{ minWidth: 0, "&:hover .edu-actions": { opacity: 1 } }}
                             >
-                                <Typography variant="body2" sx={{ minWidth: 0, wordBreak: 'break-word' }}>
-                                    {parts.join(' · ')}
+                                <Typography variant="body2" sx={{ minWidth: 0, wordBreak: "break-word" }}>
+                                    {parts.join(" - ")}
                                 </Typography>
                                 {isEditable && (
-                                <Stack
-                                    direction="row"
-                                    className="edu-actions"
-                                    sx={{ opacity: 0, transition: 'opacity .15s' }}
-                                >
-                                    <Tooltip title={getString('editEducation')} placement="top">
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => setDialog({ open: true, editing: e })}
-                                            sx={{ p: 0.25 }}
-                                        >
-                                            <EditIcon sx={{ fontSize: 15 }} />
-                                        </IconButton>
-                                    </Tooltip>
-                                    <Tooltip title={getString('delete')} placement="top">
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => setPendingDelete(e)}
-                                            disabled={delMut.isPending}
-                                            sx={{ p: 0.25 }}
-                                        >
-                                            <DeleteOutlineIcon sx={{ fontSize: 15 }} />
-                                        </IconButton>
-                                    </Tooltip>
-                                </Stack>
+                                    <Stack
+                                        direction="row"
+                                        className="edu-actions"
+                                        sx={{ opacity: 0, transition: "opacity .15s" }}
+                                    >
+                                        <Tooltip title={getString("editEducation")} placement="top">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => setDialog({ open: true, editing: e })}
+                                                sx={{ p: 0.25 }}
+                                            >
+                                                <EditIcon sx={{ fontSize: 15 }} />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip title={getString("delete")} placement="top">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => setPendingDelete(e)}
+                                                disabled={delMut.isPending}
+                                                sx={{ p: 0.25 }}
+                                            >
+                                                <DeleteOutlineIcon sx={{ fontSize: 15 }} />
+                                            </IconButton>
+                                        </Tooltip>
+                                    </Stack>
                                 )}
                             </Stack>
                         );
@@ -153,10 +152,12 @@ export default function EducationBlock({
 
             <ConfirmDeleteDialog
                 open={pendingDelete !== null}
-                message={getString('confirmDeleteEducationMessage')}
+                message={getString("confirmDeleteEducationMessage")}
                 itemLabel={pendingDelete?.institution}
                 isDeleting={delMut.isPending}
-                onConfirm={() => { if (pendingDelete) delMut.mutate(pendingDelete); }}
+                onConfirm={() => {
+                    if (pendingDelete) delMut.mutate(pendingDelete);
+                }}
                 onClose={() => setPendingDelete(null)}
             />
         </Box>

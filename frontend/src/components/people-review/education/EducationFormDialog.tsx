@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Box,
     Button,
@@ -15,16 +15,16 @@ import {
     Stack,
     TextField,
     Typography,
-} from '@mui/material';
-import YearWheelPicker from './YearWheelPicker';
+} from "@mui/material";
+import YearWheelPicker from "./YearWheelPicker";
 import {
     createEmployeeEducation,
     updateEmployeeEducation,
     type EducationDegree,
     type EmployeeEducation,
     type EmployeeEducationInput,
-} from '../peopleReviewApi';
-import type { GetStringFn } from '../../../types/getStringFn';
+} from "../peopleReviewApi";
+import type { GetStringFn } from "../../../types/getStringFn";
 
 interface FormValues {
     institution: string;
@@ -34,9 +34,9 @@ interface FormValues {
 }
 
 const toForm = (e: EmployeeEducation | null): FormValues => ({
-    institution: e?.institution ?? '',
+    institution: e?.institution ?? "",
     degree_id: e?.degree_id ?? null,
-    speciality: e?.speciality ?? '',
+    speciality: e?.speciality ?? "",
     graduation_year: e?.graduation_year ?? null,
 });
 
@@ -81,7 +81,7 @@ export default function EducationFormDialog({
                 : createEmployeeEducation(employeeId, payload);
         },
         onSuccess: async (res) => {
-            await qc.invalidateQueries({ queryKey: ['employee_educations', employeeId] });
+            await qc.invalidateQueries({ queryKey: ["employee_educations", employeeId] });
             onSuccess?.(res.detail);
             onClose();
         },
@@ -90,7 +90,7 @@ export default function EducationFormDialog({
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-            <DialogTitle>{getString(editing ? 'editEducation' : 'addEducation')}</DialogTitle>
+            <DialogTitle>{getString(editing ? "editEducation" : "addEducation")}</DialogTitle>
             <DialogContent>
                 <Stack spacing={2} sx={{ mt: 0.5 }}>
                     <Controller
@@ -100,7 +100,7 @@ export default function EducationFormDialog({
                         render={({ field, fieldState }) => (
                             <TextField
                                 {...field}
-                                label={getString('institution')}
+                                label={getString("institution")}
                                 size="small"
                                 fullWidth
                                 error={!!fieldState.error}
@@ -112,13 +112,13 @@ export default function EducationFormDialog({
                         control={control}
                         render={({ field }) => (
                             <FormControl size="small" fullWidth>
-                                <InputLabel>{getString('degree')}</InputLabel>
+                                <InputLabel>{getString("degree")}</InputLabel>
                                 <Select
                                     variant="outlined"
-                                    label={getString('degree')}
-                                    value={field.value != null ? String(field.value) : ''}
+                                    label={getString("degree")}
+                                    value={field.value != null ? String(field.value) : ""}
                                     onChange={(e) =>
-                                        field.onChange(e.target.value === '' ? null : Number(e.target.value))
+                                        field.onChange(e.target.value === "" ? null : Number(e.target.value))
                                     }
                                 >
                                     {degrees.map((d) => (
@@ -134,38 +134,27 @@ export default function EducationFormDialog({
                         name="speciality"
                         control={control}
                         render={({ field }) => (
-                            <TextField
-                                {...field}
-                                label={getString('speciality')}
-                                size="small"
-                                fullWidth
-                            />
+                            <TextField {...field} label={getString("speciality")} size="small" fullWidth />
                         )}
                     />
                     <Box>
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                            {getString('graduationYear')}
+                            {getString("graduationYear")}
                         </Typography>
                         <Controller
                             name="graduation_year"
                             control={control}
-                            render={({ field }) => (
-                                <YearWheelPicker value={field.value} onChange={field.onChange} />
-                            )}
+                            render={({ field }) => <YearWheelPicker value={field.value} onChange={field.onChange} />}
                         />
                     </Box>
                 </Stack>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose} disabled={mut.isPending}>
-                    {getString('cancel')}
+                    {getString("cancel")}
                 </Button>
-                <Button
-                    variant="contained"
-                    onClick={handleSubmit((v) => mut.mutate(v))}
-                    disabled={mut.isPending}
-                >
-                    {getString('save')}
+                <Button variant="contained" onClick={handleSubmit((v) => mut.mutate(v))} disabled={mut.isPending}>
+                    {getString("save")}
                 </Button>
             </DialogActions>
         </Dialog>

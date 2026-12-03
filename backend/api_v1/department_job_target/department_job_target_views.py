@@ -42,13 +42,10 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.DEPARTMENT_JOB_TARGET)],
 )
 async def calculate_headcount(
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
     department_id: int = Query(...),
     on_date: date = Query(...),
 ):
-    """Plan-vs-fact per job for a department instance as of a date."""
     return await service.calculate(department_id, on_date)
 
 
@@ -58,14 +55,11 @@ async def calculate_headcount(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.DEPARTMENT_JOB_TARGET)],
 )
 async def get_fact_employees(
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
     department_id: int = Query(...),
     on_date: date = Query(...),
     job_id: int = Query(...),
 ):
-    """The employees behind one fact qty (dept + job + date, as-of replay)."""
     return await service.get_fact_employees(department_id, on_date, job_id)
 
 
@@ -75,30 +69,22 @@ async def get_fact_employees(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.DEPARTMENT_JOB_TARGET)],
 )
 async def get_organigram(
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
     department_id: int = Query(...),
     on_date: date = Query(...),
 ):
-    """Top-down department/job/employee tree for the subtree as of a date."""
     return await service.get_organigram(department_id, on_date)
 
 
 @router.get(
     "/count_by_link/{link_id}",
     response_model=TargetCountByLink,
-    dependencies=[
-        Guard(OperationVerb.VIEW, EssenceName.DEPARTMENT_TYPE, EssenceName.JOB)
-    ],
+    dependencies=[Guard(OperationVerb.VIEW, EssenceName.DEPARTMENT_TYPE, EssenceName.JOB)],
 )
 async def count_targets_by_link(
     link_id: int,
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
 ):
-    """How many target rows a link delete would cascade away (FE warning)."""
     return await service.count_by_link(link_id)
 
 
@@ -108,13 +94,10 @@ async def count_targets_by_link(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.DEPARTMENT_JOB_TARGET)],
 )
 async def get_department_job_targets(
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
     department_id: int = Query(...),
     department_type_job_link_id: int | None = Query(None),
 ):
-    """Dated target history for a department (optionally one job link)."""
     return await service.get_targets(department_id, department_type_job_link_id)
 
 
@@ -126,11 +109,8 @@ async def get_department_job_targets(
 )
 async def create_department_job_target(
     target_in: DepartmentJobTargetCreate,
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
 ):
-    """Add an effective-dated target qty for a department + job link."""
     return await service.create_target(target_in)
 
 
@@ -142,11 +122,8 @@ async def create_department_job_target(
 async def update_department_job_target(
     department_job_target_id: int,
     target_update: DepartmentJobTargetUpdate,
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
 ):
-    """Change the qty of one dated entry (author/set-at refreshed)."""
     return await service.update_target(department_job_target_id, target_update)
 
 
@@ -157,9 +134,6 @@ async def update_department_job_target(
 )
 async def delete_department_job_target(
     department_job_target_id: int,
-    service: Annotated[
-        DepartmentJobTargetService, Depends(get_department_job_target_service)
-    ],
+    service: Annotated[DepartmentJobTargetService, Depends(get_department_job_target_service)],
 ):
-    """Remove one dated target entry."""
     await service.delete_target(department_job_target_id)

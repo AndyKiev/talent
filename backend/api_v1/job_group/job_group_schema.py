@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -23,6 +22,5 @@ class JobGroupUpdate(BaseModel):
 class JobGroup(JobGroupBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    # Denormalised from the loaded relationship — populated in service
     job_group_type_name: str | None = None
     allow_multiple: bool | None = None

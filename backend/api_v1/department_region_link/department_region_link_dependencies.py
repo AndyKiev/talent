@@ -22,15 +22,11 @@ def get_department_region_link_repository(
 
 
 def get_department_region_link_service(
-    repository: DepartmentRegionLinkRepository = Depends(
-        get_department_region_link_repository
-    ),
+    repository: DepartmentRegionLinkRepository = Depends(get_department_region_link_repository),
     user: EmployeeSchema = Depends(get_current_active_auth_user),
     session: AsyncSession = Depends(db_helper.session_getter),
 ) -> DepartmentRegionLinkService:
-    return DepartmentRegionLinkService(
-        repository=repository, user=user, session=session
-    )
+    return DepartmentRegionLinkService(repository=repository, user=user, session=session)
 
 
 async def department_region_link_by_id(

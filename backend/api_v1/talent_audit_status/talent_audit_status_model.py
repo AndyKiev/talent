@@ -16,7 +16,6 @@ class TalentAuditStatus(IntIdPkMixin, Base):
     name: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     description: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
-    # Relationships
     talent_audits: Mapped[list["TalentAudit"]] = relationship(
         back_populates="status",
         lazy="selectin",

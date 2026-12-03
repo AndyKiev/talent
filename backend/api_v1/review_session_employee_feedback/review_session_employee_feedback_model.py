@@ -16,21 +16,6 @@ if TYPE_CHECKING:
 
 
 class ReviewSessionEmployeeFeedback(IntIdPkMixin, TimestampMixin, Base):
-    """
-    One piece of free-text feedback on a review, attributed to a voice
-    (employee / manager) rather than to a column name.
-
-    Replaces the nullable `employee_feedback` + `manager_feedback` pair on the
-    review record. Two consequences worth knowing:
-
-    - **UNIQUE (review_session_employee_id, feedback_type_id)** — at most one
-      text per voice per review, which is exactly what the two columns enforced
-      by existing at all. The write path upserts on that pair.
-    - **Absence means "not written"**, so there is no nullable column: an empty
-      box simply has no row. Deleting the row is how feedback is cleared, which
-      also means the table never stores a meaningless empty string.
-    """
-
     __tablename__ = "review_session_employee_feedbacks"
     __table_args__ = (
         UniqueConstraint(
@@ -53,9 +38,7 @@ class ReviewSessionEmployeeFeedback(IntIdPkMixin, TimestampMixin, Base):
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
 
-    review_session_employee: Mapped["ReviewSessionEmployee"] = relationship(
-        back_populates="feedbacks"
-    )
+    review_session_employee: Mapped["ReviewSessionEmployee"] = relationship(back_populates="feedbacks")
     feedback_type: Mapped["ReviewSessionEmployeeFeedbackType"] = relationship(
         back_populates="feedbacks",
         lazy="selectin",

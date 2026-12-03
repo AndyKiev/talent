@@ -21,7 +21,7 @@ from fastapi.security import HTTPBearer
 
 router = APIRouter(
     prefix="/training_type_job_links",
-    tags=["Training Type ↔ Job Links"],
+    tags=["Training Type <-> Job Links"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
@@ -33,11 +33,8 @@ router = APIRouter(
 )
 async def get_links_for_training_type(
     training_type_id: int,
-    service: Annotated[
-        TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)
-    ],
+    service: Annotated[TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)],
 ):
-    """Return all job links for a given training type."""
     return await service.get_links_for_training_type(training_type_id)
 
 
@@ -48,11 +45,8 @@ async def get_links_for_training_type(
 )
 async def get_links_for_job(
     job_id: int,
-    service: Annotated[
-        TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)
-    ],
+    service: Annotated[TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)],
 ):
-    """Return all training types that recommend a given job."""
     return await service.get_links_for_job(job_id)
 
 
@@ -64,11 +58,8 @@ async def get_links_for_job(
 async def set_links(
     training_type_id: int,
     payload: TrainingTypeJobLinkBulkSet,
-    service: Annotated[
-        TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)
-    ],
+    service: Annotated[TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)],
 ):
-    """Replace all job links for a training type atomically."""
     return await service.set_links(training_type_id, payload)
 
 
@@ -80,9 +71,6 @@ async def set_links(
 async def set_links_for_job(
     job_id: int,
     payload: TrainingTypeJobLinkBulkSetForJob,
-    service: Annotated[
-        TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)
-    ],
+    service: Annotated[TrainingTypeJobLinkService, Depends(get_training_type_job_link_service)],
 ):
-    """Replace all training types recommending a job atomically (reverse side)."""
     return await service.set_links_for_job(job_id, payload)

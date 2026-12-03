@@ -24,8 +24,6 @@ class PlanScopeBase(BaseModel):
 
 
 class PlanScopeUpdate(BaseModel):
-    """Only the plan value is user-editable (when session is 'open')."""
-
     value: int | None = Field(None, ge=0, le=100)
 
 

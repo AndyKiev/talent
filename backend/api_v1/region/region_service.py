@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,7 +26,6 @@ from backend.api_v1.region.region_schema import (
 )
 from backend.utils.enums import MoveDirection
 
-# Gap-10 manual ordering applied to the `sort_order` column.
 SORT_FIELD = "sort_order"
 SORT_STEP = 10
 SORT_START = 10
@@ -60,8 +58,6 @@ class RegionService(BaseService):
         filters = {}
         if is_active is not None:
             filters["is_active"] = is_active
-        # Default ordering is by sort_order ascending; a client-supplied
-        # sort_json (if any) takes precedence.
         records = await self.get_all(
             params=filters or None,
             sort=None if sort else {SORT_FIELD: "asc"},
@@ -69,29 +65,20 @@ class RegionService(BaseService):
         )
         return [RegionSchema.model_validate(r) for r in records]
 
-    async def create_region(
-        self, region_in: RegionCreate
-    ) -> MutationResponse[RegionSchema]:
+    async def create_region(self, region_in: RegionCreate) -> MutationResponse[RegionSchema]:
         await self.exists_by_name(region_in.name, already_exists_exc=RegionNameTaken)
         if await self.get_by_field("key", region_in.key):
             raise await self._resolve_domain_error(RegionKeyTaken(region_in.key))
-        # Append to the end of the ordered list: max(sort_order) + 10.
         next_order = await self.get_max_sort_value(SORT_FIELD) + SORT_STEP
         try:
-            record = await self.create_from_dict(
-                {**region_in.model_dump(), SORT_FIELD: next_order}
-            )
+            record = await self.create_from_dict({**region_in.model_dump(), SORT_FIELD: next_order})
             schema = RegionSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                RegionCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(RegionCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(RegionNameTaken(region_in.name))
 
-    async def update_region(
-        self, region_id: int, region_update: RegionUpdate
-    ) -> MutationResponse[RegionSchema]:
+    async def update_region(self, region_id: int, region_update: RegionUpdate) -> MutationResponse[RegionSchema]:
         if region_update.name:
             await self.exists_by_name_excluding(
                 region_update.name,
@@ -109,20 +96,13 @@ class RegionService(BaseService):
             orm_record = await self.get_by_id(region_id)
             updated = await self.update(orm_record, region_update, partial=True)
             schema = RegionSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                RegionUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(RegionUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(RegionNameTaken(region_update.name))
 
-    async def move_region(
-        self, region_id: int, direction: MoveDirection
-    ) -> MutationResponse[RegionSchema]:
-        # Ensures the region exists (translated 404 if not).
+    async def move_region(self, region_id: int, direction: MoveDirection) -> MutationResponse[RegionSchema]:
         await self.get_by_id(region_id)
-        # Reorders the whole sequence with gap-10 renumbering; raises a
-        # translated RegionMoveError on invalid moves (already top/bottom, etc).
         await self.move_item_with_errors(
             item_id=region_id,
             direction=direction,

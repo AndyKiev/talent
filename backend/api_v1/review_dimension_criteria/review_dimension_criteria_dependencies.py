@@ -28,9 +28,7 @@ async def get_review_dimension_criteria_service(
 
 async def review_dimension_criteria_by_id(
     criteria_id: int,
-    service: ReviewDimensionCriteriaService = Depends(
-        get_review_dimension_criteria_service
-    ),
+    service: ReviewDimensionCriteriaService = Depends(get_review_dimension_criteria_service),
 ) -> ReviewDimensionCriteriaSchema:
     record = await service.get_by_id(criteria_id)
     return ReviewDimensionCriteriaSchema.model_validate(record)

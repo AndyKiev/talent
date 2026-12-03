@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,15 +26,12 @@ from backend.api_v1.department_region_link.department_region_link_schema import 
 )
 from backend.api_v1.employee.employee_schema import EmployeeSchema
 
-# Only departments whose category KEY is one of these may be assigned a region.
-# NOTE: matched against DepartmentCategory.key (English), case-insensitively,
-# because category names are localized (e.g. Ukrainian).
 ALLOWED_CATEGORY_KEYS = {"board", "store", "directorate"}
 
 
 def _link_label(link: DepartmentRegionLinkSchema) -> str:
     region_name = link.region.name if link.region else str(link.region_id)
-    return f"dept {link.department_id} – {region_name}"
+    return f"dept {link.department_id} - {region_name}"
 
 
 class DepartmentRegionLinkService(BaseService):
@@ -46,19 +42,12 @@ class DepartmentRegionLinkService(BaseService):
         session: AsyncSession | None = None,
     ):
         super().__init__(repository, user=user, session=session)
-        # Used only to read the department's category for the eligibility guard.
         self.department_repository = DepartmentRepository(session=session)
-
-    # ------------------------------------------------------------------
-    # Guards
-    # ------------------------------------------------------------------
 
     async def _assert_department_category_allowed(self, department_id: int) -> None:
         department = await self.department_repository.get_by_id(department_id)
         if not department:
-            raise await self._resolve_domain_error(
-                DepartmentRegionLinkNotFoundByDepartment(department_id)
-            )
+            raise await self._resolve_domain_error(DepartmentRegionLinkNotFoundByDepartment(department_id))
         category = department.department_category
         category_key = (category.key if category else "").strip().lower()
         if category_key not in ALLOWED_CATEGORY_KEYS:
@@ -69,16 +58,10 @@ class DepartmentRegionLinkService(BaseService):
                 )
             )
 
-    # ------------------------------------------------------------------
-    # Read
-    # ------------------------------------------------------------------
-
     async def get_by_id(self, link_id: int) -> DepartmentRegionLinkSchema:
         result = await self.repository.get_by_id(link_id)
         if not result:
-            raise await self._resolve_domain_error(
-                DepartmentRegionLinkNotFound(link_id)
-            )
+            raise await self._resolve_domain_error(DepartmentRegionLinkNotFound(link_id))
         return result
 
     async def get_links(
@@ -101,38 +84,22 @@ class DepartmentRegionLinkService(BaseService):
     async def get_by_department(self, department_id: int) -> DepartmentRegionLinkSchema:
         result = await self.repository.get_by_department_id(department_id)
         if not result:
-            raise await self._resolve_domain_error(
-                DepartmentRegionLinkNotFoundByDepartment(department_id)
-            )
+            raise await self._resolve_domain_error(DepartmentRegionLinkNotFoundByDepartment(department_id))
         return DepartmentRegionLinkSchema.model_validate(result)
 
-    # ------------------------------------------------------------------
-    # Write
-    # ------------------------------------------------------------------
-
-    async def create_link(
-        self, link_in: DepartmentRegionLinkCreate
-    ) -> MutationResponse[DepartmentRegionLinkSchema]:
-        # Guard 1: department category must be eligible.
+    async def create_link(self, link_in: DepartmentRegionLinkCreate) -> MutationResponse[DepartmentRegionLinkSchema]:
         await self._assert_department_category_allowed(link_in.department_id)
-        # Guard 2: one-to-one — department must not already have a region.
         existing = await self.repository.get_by_department_id(link_in.department_id)
         if existing:
-            raise await self._resolve_domain_error(
-                DepartmentRegionLinkAlreadyExists(link_in.department_id)
-            )
+            raise await self._resolve_domain_error(DepartmentRegionLinkAlreadyExists(link_in.department_id))
         try:
             record = await self.create(link_in)
             schema = DepartmentRegionLinkSchema.model_validate(record)
             label = _link_label(schema)
-            detail = await self._resolve_domain_success(
-                DepartmentRegionLinkCreateSuccess(label)
-            )
+            detail = await self._resolve_domain_success(DepartmentRegionLinkCreateSuccess(label))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                DepartmentRegionLinkAlreadyExists(link_in.department_id)
-            )
+            raise await self._resolve_domain_error(DepartmentRegionLinkAlreadyExists(link_in.department_id))
 
     async def update_link(
         self, link_id: int, link_update: DepartmentRegionLinkUpdate
@@ -141,9 +108,7 @@ class DepartmentRegionLinkService(BaseService):
         updated = await self.update(orm_record, link_update, partial=True)
         schema = DepartmentRegionLinkSchema.model_validate(updated)
         label = _link_label(schema)
-        detail = await self._resolve_domain_success(
-            DepartmentRegionLinkUpdateSuccess(label)
-        )
+        detail = await self._resolve_domain_success(DepartmentRegionLinkUpdateSuccess(label))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_link(self, link_id: int) -> None:

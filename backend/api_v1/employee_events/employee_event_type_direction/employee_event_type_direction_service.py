@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,9 +36,7 @@ class EmployeeEventTypeDirectionService(BaseService):
     async def get_by_id(self, direction_id: int) -> EmployeeEventTypeDirectionSchema:
         result = await self.repository.get_by_id(direction_id)
         if not result:
-            raise await self._resolve_domain_error(
-                EmployeeEventTypeDirectionNotFound(direction_id)
-            )
+            raise await self._resolve_domain_error(EmployeeEventTypeDirectionNotFound(direction_id))
         return result
 
     async def get_type_directions(
@@ -58,7 +55,6 @@ class EmployeeEventTypeDirectionService(BaseService):
         event_type_id: int,
         direction_in: EmployeeEventTypeDirectionCreate,
     ) -> MutationResponse[EmployeeEventTypeDirectionSchema]:
-        # Guard: unique (event_type_id, direction_type_id)
         existing = await self.repository.get_all(
             filters={
                 "event_type_id": event_type_id,
@@ -67,24 +63,18 @@ class EmployeeEventTypeDirectionService(BaseService):
         )
         if existing:
             raise await self._resolve_domain_error(
-                EmployeeEventTypeDirectionDuplicate(
-                    event_type_id, direction_in.direction_type_id
-                )
+                EmployeeEventTypeDirectionDuplicate(event_type_id, direction_in.direction_type_id)
             )
         try:
             data = direction_in.model_dump()
             data["event_type_id"] = event_type_id
             record = await self.repository.create_from_dict(data)
             schema = EmployeeEventTypeDirectionSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                EmployeeEventTypeDirectionCreateSuccess(schema.id)
-            )
+            detail = await self._resolve_domain_success(EmployeeEventTypeDirectionCreateSuccess(schema.id))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(
-                EmployeeEventTypeDirectionDuplicate(
-                    event_type_id, direction_in.direction_type_id
-                )
+                EmployeeEventTypeDirectionDuplicate(event_type_id, direction_in.direction_type_id)
             )
 
     async def update_type_direction(
@@ -95,9 +85,7 @@ class EmployeeEventTypeDirectionService(BaseService):
         orm_record = await self.get_by_id(direction_id)
         updated = await self.update(orm_record, direction_update, partial=True)
         schema = EmployeeEventTypeDirectionSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            EmployeeEventTypeDirectionUpdateSuccess(schema.id)
-        )
+        detail = await self._resolve_domain_success(EmployeeEventTypeDirectionUpdateSuccess(schema.id))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_type_direction(self, direction_id: int) -> None:

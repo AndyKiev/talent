@@ -1,4 +1,3 @@
-# backend/api_v1/planning/plan_matrix/plan_matrix_repository.py
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,14 +17,11 @@ from backend.api_v1.planning.plan_scope.plan_scope_model import PlanScope
 from backend.api_v1.region.region_model import Region
 from backend.api_v1.talent_status.talent_status_model import TalentStatus
 
-# Category key that marks a department instance as a store.
 STORE_CATEGORY_KEY = "store"
 
 
 @dataclass(frozen=True)
 class ScopeRow:
-    """Flattened valued plan scope restricted to store departments."""
-
     department_id: int
     department_name: str
     job_group_id: int
@@ -42,16 +38,9 @@ class ScopeRow:
 
 
 class PlanMatrixRepository(BaseRepository):
-    # No own table; report is read-only over plan_scopes.
     model = PlanScope
 
     async def get_store_valued_scopes(self, plan_session_id: int) -> list[ScopeRow]:
-        """Active, valued (NOT NULL) plan scopes of a session whose department
-        is a STORE instance (department_category.key == 'store').
-
-        Flattened with job-group and talent-status keys/names so the matrix
-        service can build the pivot without extra round-trips or lazy loads.
-        """
         stmt = (
             select(
                 PlanScope.department_id,

@@ -1,25 +1,22 @@
-// src/components/training/employee_training_statuses/EmployeeTrainingStatusForm.tsx
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
-import {
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    Box,
-    Alert,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import type { EmployeeTrainingStatusCreate, MutationResponse, EmployeeTrainingStatus } from './employeeTrainingStatusApi';
-import useString from '../../../hooks/useString.ts';
-import cfl from '../../../utils/helpers.ts';
-import str from '../../../strings/str.ts';
-import { CrudFormActions } from '../../ui/CrudFormActions';
-import { FormTextField } from '../../ui/FormTextField';
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
+import { Dialog, DialogTitle, DialogContent, Box, Alert } from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import type {
+    EmployeeTrainingStatusCreate,
+    MutationResponse,
+    EmployeeTrainingStatus,
+} from "./employeeTrainingStatusApi";
+import useString from "../../../hooks/useString.ts";
+import cfl from "../../../utils/helpers.ts";
+import str from "../../../strings/str.ts";
+import { CrudFormActions } from "../../ui/CrudFormActions";
+import { FormTextField } from "../../ui/FormTextField";
 
 const schema = z.object({
-    key: z.string().min(1, 'keyRequired').max(32, 'keyTooLong'),
-    description: z.string().max(256, 'descriptionTooLong').optional().or(z.literal('')),
+    key: z.string().min(1, "keyRequired").max(32, "keyTooLong"),
+    description: z.string().max(256, "descriptionTooLong").optional().or(z.literal("")),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -40,7 +37,7 @@ export function EmployeeTrainingStatusForm({ open, onClose, createMutation }: Pr
         reset,
     } = useForm<FormData>({
         resolver: zodResolver(schema),
-        defaultValues: { key: '', description: '' },
+        defaultValues: { key: "", description: "" },
     });
 
     const handleClose = () => {
@@ -57,27 +54,27 @@ export function EmployeeTrainingStatusForm({ open, onClose, createMutation }: Pr
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-            <DialogTitle>{cfl(getString('createEmployeeTrainingStatus')) || 'Create Employee Training Status'}</DialogTitle>
+            <DialogTitle>
+                {cfl(getString("createEmployeeTrainingStatus")) || "Create Employee Training Status"}
+            </DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {createMutation.isError && (
-                        <Alert severity="error">{createMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+                    {createMutation.isError && <Alert severity="error">{createMutation.error?.message}</Alert>}
                     <FormTextField
-                        label={cfl(getString('key')) || 'Key'}
+                        label={cfl(getString("key")) || "Key"}
                         getString={getString}
                         maxLength={32}
                         fieldError={errors.key}
-                        {...register('key')}
+                        {...register("key")}
                     />
                     <FormTextField
-                        label={cfl(getString('description')) || 'Description'}
+                        label={cfl(getString("description")) || "Description"}
                         getString={getString}
                         multiline
                         minRows={2}
                         maxLength={256}
                         fieldError={errors.description}
-                        {...register('description')}
+                        {...register("description")}
                     />
                 </Box>
             </DialogContent>

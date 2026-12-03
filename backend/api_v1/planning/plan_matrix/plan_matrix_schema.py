@@ -1,13 +1,9 @@
-# backend/api_v1/planning/plan_matrix/plan_matrix_schema.py
 from __future__ import annotations
 
 from typing import Literal
 
 from pydantic import BaseModel
 
-# A job group renders either as a single "total" column (only a combined,
-# talent_status=NULL plan row exists) or split into Pa/Po columns (per-status
-# plan rows exist). Derived from the data, not configured.
 TargetMode = Literal["total", "by_status"]
 
 
@@ -18,8 +14,6 @@ class MatrixJobDef(BaseModel):
 
 
 class MatrixJobGroupConfig(BaseModel):
-    # Our real data has no sub-jobs and fact mirrors target shape, but we keep
-    # the same envelope the frontend grid already understands.
     target_mode: TargetMode
     fact_mode: TargetMode
     jobs: list[MatrixJobDef] = []
@@ -67,9 +61,6 @@ class MatrixStatusValue(BaseModel):
 
 
 class MatrixJobGroupCell(BaseModel):
-    # target / fact are either a scalar int (total mode) or {pa, po} (by_status).
-    # Pydantic serialises whichever is set; the frontend already branches on
-    # config.target_mode / fact_mode.
     target: object | None = None
     fact: object | None = None
     pct: float | None = None
@@ -89,7 +80,7 @@ class MatrixRow(BaseModel):
     region_id: str | None = None
     region_key: str | None = None
     region_name: str | None = None
-    label: str | None = None  # only on grand_totals
+    label: str | None = None
     job_groups: dict[str, MatrixJobGroupCell] = {}
     summary: MatrixSummary
 

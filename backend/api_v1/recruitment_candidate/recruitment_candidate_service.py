@@ -44,14 +44,11 @@ class RecruitmentCandidateService(BaseService):
         return result
 
     def _to_schema(self, orm: RecruitmentCandidate) -> RecruitmentCandidateSchema:
-        """Read schema with the derived application_count / furthest_stage."""
         schema = RecruitmentCandidateSchema.model_validate(orm)
         apps = orm.applications or []
         schema.application_count = len(apps)
         if apps:
-            furthest = max(
-                apps, key=lambda a: (a.status.sort_order if a.status else -1)
-            )
+            furthest = max(apps, key=lambda a: a.status.sort_order if a.status else -1)
             if furthest.status:
                 schema.furthest_stage = furthest.status.name
                 schema.furthest_stage_sort = furthest.status.sort_order
@@ -61,20 +58,14 @@ class RecruitmentCandidateService(BaseService):
     def _display_name(orm: RecruitmentCandidate) -> str:
         return f"{orm.first_name} {orm.last_name}".strip()
 
-    async def _check_email_free(
-        self, email: str | None, exclude_id: int | None = None
-    ) -> None:
+    async def _check_email_free(self, email: str | None, exclude_id: int | None = None) -> None:
         if not email:
             return
         existing = await self.repository.get_by_field("email", email)
         if existing and existing.id != exclude_id:
-            raise await self._resolve_domain_error(
-                RecruitmentCandidateEmailTaken(email)
-            )
+            raise await self._resolve_domain_error(RecruitmentCandidateEmailTaken(email))
 
-    async def get_candidates(
-        self, sort: str | None = None
-    ) -> list[RecruitmentCandidateSchema]:
+    async def get_candidates(self, sort: str | None = None) -> list[RecruitmentCandidateSchema]:
         records = await self.get_all(
             sort_json=sort,
             sort=None if sort else [{"created_at": "desc"}, {"id": "desc"}],
@@ -95,14 +86,10 @@ class RecruitmentCandidateService(BaseService):
         try:
             record = await self.repository.create(instance=record)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                RecruitmentCandidateEmailTaken(candidate_in.email or "")
-            )
+            raise await self._resolve_domain_error(RecruitmentCandidateEmailTaken(candidate_in.email or ""))
         record = await self.get_by_id(record.id)
         schema = self._to_schema(record)
-        detail = await self._resolve_domain_success(
-            RecruitmentCandidateCreateSuccess(self._display_name(record))
-        )
+        detail = await self._resolve_domain_success(RecruitmentCandidateCreateSuccess(self._display_name(record)))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_candidate(
@@ -110,34 +97,23 @@ class RecruitmentCandidateService(BaseService):
     ) -> MutationResponse[RecruitmentCandidateSchema]:
         orm_record = await self.get_by_id(candidate_id)
         if candidate_update.email is not None:
-            await self._check_email_free(
-                candidate_update.email, exclude_id=candidate_id
-            )
-        for key, value in candidate_update.model_dump(
-            exclude={"phones"}, exclude_unset=True
-        ).items():
+            await self._check_email_free(candidate_update.email, exclude_id=candidate_id)
+        for key, value in candidate_update.model_dump(exclude={"phones"}, exclude_unset=True).items():
             setattr(orm_record, key, value)
-        # None = leave phones as-is; a list (incl. empty) replaces the set.
         if candidate_update.phones is not None:
-            orm_record.phones.clear()  # delete-orphan removes the old rows
+            orm_record.phones.clear()
             for i, p in enumerate(candidate_update.phones):
                 if p and p.strip():
-                    orm_record.phones.append(
-                        RecruitmentCandidatePhone(phone=p.strip(), sort_order=i)
-                    )
+                    orm_record.phones.append(RecruitmentCandidatePhone(phone=p.strip(), sort_order=i))
         try:
             await self.session.commit()
         except IntegrityError:
             await self.session.rollback()
-            raise await self._resolve_domain_error(
-                RecruitmentCandidateEmailTaken(candidate_update.email or "")
-            )
+            raise await self._resolve_domain_error(RecruitmentCandidateEmailTaken(candidate_update.email or ""))
         self.session.expunge(orm_record)
         refreshed = await self.get_by_id(candidate_id)
         schema = self._to_schema(refreshed)
-        detail = await self._resolve_domain_success(
-            RecruitmentCandidateUpdateSuccess(self._display_name(refreshed))
-        )
+        detail = await self._resolve_domain_success(RecruitmentCandidateUpdateSuccess(self._display_name(refreshed)))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_candidate(self, candidate_id: int) -> None:

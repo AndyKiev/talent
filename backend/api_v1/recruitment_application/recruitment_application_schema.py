@@ -49,7 +49,6 @@ class ApplicationHistoryMini(BaseModel):
     created_by: int
     created_at: datetime
     status: ApplicationStatusMini | None = None
-    # Filled by the service via a column lookup (model relationship is noload).
     creator: ApplicationCreatorMini | None = None
 
 
@@ -70,8 +69,6 @@ class RecruitmentApplicationSchema(BaseModel):
     status_id: int
     created_by: int
     created_at: datetime
-    # candidate / recruitment_task / changers are filled by the service via
-    # cheap column queries (the model relationships are lazy="noload").
     candidate: ApplicationCandidateMini | None = None
     recruitment_task: ApplicationTaskMini | None = None
     status: ApplicationStatusMini | None = None

@@ -11,17 +11,9 @@ class DepartmentTypeParentalLinkRepository(BaseRepository):
     model = DepartmentTypeParentalLink
 
     async def get_active_child_map(self) -> dict[int, list[int]]:
-        """
-        Return {parent_type_id: [child_type_id, ...]} built from all ACTIVE
-        parental links. Used by the subtree generator to walk the type graph
-        in memory (one query instead of per-node lookups).
-        """
         return await self.get_child_map(active_only=True)
 
     async def get_child_map(self, active_only: bool = False) -> dict[int, list[int]]:
-        """{parent_type_id: [child_type_id, ...]}; all links unless
-        `active_only` (the cycle guard walks inactive links too — they can be
-        re-activated later)."""
         stmt = select(
             DepartmentTypeParentalLink.parent_id,
             DepartmentTypeParentalLink.child_id,
@@ -35,9 +27,6 @@ class DepartmentTypeParentalLinkRepository(BaseRepository):
         return child_map
 
     async def get_active_parent_types(self) -> dict[int, list[tuple[int, str]]]:
-        """{child_type_id: [(parent_type_id, parent_type_name), ...]} over
-        ACTIVE links, by parent name — where the type structure expects an
-        instance of each type to hang (the organigram mismatch hint)."""
         stmt = (
             select(
                 DepartmentTypeParentalLink.child_id,

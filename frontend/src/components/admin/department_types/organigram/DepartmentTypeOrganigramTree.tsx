@@ -1,14 +1,9 @@
-// src/components/admin/department_types/organigram/DepartmentTypeOrganigramTree.tsx
-//
-// The department-TYPE organigram drawn by the generic OrganigramTree: type
-// cards, per-type layout overrides from the type organigram's own store, and
-// dashed edges for inactive parental links.
-import { OrganigramTree } from '../../../organigram/OrganigramTree';
-import type { OrganigramOrientation } from '../../../organigram/organigramOrientation';
-import { useDeptTypeOrganigramStore } from '../../../../store/deptTypeOrganigramStore';
-import { DepartmentTypeOrganigramCard } from './DepartmentTypeOrganigramCard';
-import type { OrgCtx } from './organigramDrag';
-import type { TypeTreeNode } from './buildDeptTypeGraph';
+import { OrganigramTree } from "../../../organigram/OrganigramTree";
+import type { OrganigramOrientation } from "../../../organigram/organigramOrientation";
+import { useDeptTypeOrganigramStore } from "../../../../store/deptTypeOrganigramStore";
+import { DepartmentTypeOrganigramCard } from "./DepartmentTypeOrganigramCard";
+import type { OrgCtx } from "./organigramDrag";
+import type { TypeTreeNode } from "./buildDeptTypeGraph";
 
 export function DepartmentTypeOrganigramTree({
     focus,

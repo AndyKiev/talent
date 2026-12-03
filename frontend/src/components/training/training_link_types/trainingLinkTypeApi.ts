@@ -1,9 +1,5 @@
-// src/components/training/training_link_types/trainingLinkTypeApi.ts
-// Read-only: link types are seeded (by_job_category / by_job / everyone), not
-// user-managed — no create/update/delete UI. See TrainingTypeForm, which uses
-// this list to drive the conditional job_category/job Select.
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
 
 const BASE = `${BASE_URL}/training_link_types`;
 

@@ -12,22 +12,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeResponsibilityDepartment(IntIdPkMixin, TimestampMixin, Base):
-    """
-    Junction record: a department TYPE in the employee's RESPONSIBILITY area.
-
-    Responsibility is expressed as a department TYPE (e.g. "ЛР та каси"), not a
-    specific department instance — an employee is responsible for a KIND of
-    unit within their main department, regardless of which concrete instance.
-
-    Distinct from EmployeeDepartment, which holds the employee's single MAIN
-    (working) department instance. An employee can have many responsibility
-    types, but the same type only once — enforced at both the DB level
-    (UniqueConstraint) and the service layer.
-
-    Projection of applied RESPONSIBILITY_DEPTS_CHANGE event rows (REPLACE
-    semantics): the set always equals the latest applied event's selection.
-    """
-
     __table_args__ = (
         UniqueConstraint(
             "employee_id",
@@ -46,7 +30,6 @@ class EmployeeResponsibilityDepartment(IntIdPkMixin, TimestampMixin, Base):
         nullable=False,
     )
 
-    # ── Relationships ──────────────────────────────────────────────────────
     department_type: Mapped[DepartmentType] = relationship(
         lazy="selectin",
     )

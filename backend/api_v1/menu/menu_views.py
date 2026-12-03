@@ -14,9 +14,6 @@ from backend.utils.enums import EssenceName, OperationVerb
 from fastapi import APIRouter, Depends, status
 from fastapi.security import HTTPBearer
 
-# The two public reads (/menus, /menus/my) carry NO set-permission Guard: every
-# authenticated user needs their own menu to render the navigation. The editor
-# endpoints below ARE guarded — they are developer-only.
 router = APIRouter(
     prefix="/menus",
     tags=["Menus"],
@@ -44,9 +41,6 @@ async def get_my_menus(
     service: Annotated[MenuService, Depends(get_menu_service)],
 ):
     return await service.get_my_menus()
-
-
-# ── Developer menu editor (CRUD) ──────────────────────────────────────────────
 
 
 @router.get(

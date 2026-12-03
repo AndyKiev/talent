@@ -1,4 +1,3 @@
-# backend/api_v1/employee_user_group_link/employee_user_group_link_dependencies.py
 from fastapi import Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,22 +22,16 @@ def get_employee_user_group_link_repository(
 
 
 def get_employee_user_group_link_service(
-    repository: EmployeeUserGroupLinkRepository = Depends(
-        get_employee_user_group_link_repository
-    ),
+    repository: EmployeeUserGroupLinkRepository = Depends(get_employee_user_group_link_repository),
     user: EmployeeSchema = Depends(get_current_active_auth_user),
     session: AsyncSession = Depends(db_helper.session_getter),
 ) -> EmployeeUserGroupLinkService:
-    return EmployeeUserGroupLinkService(
-        repository=repository, user=user, session=session
-    )
+    return EmployeeUserGroupLinkService(repository=repository, user=user, session=session)
 
 
 async def employee_user_group_link_by_id(
     employee_user_group_link_id: int,
-    service: EmployeeUserGroupLinkService = Depends(
-        get_employee_user_group_link_service
-    ),
+    service: EmployeeUserGroupLinkService = Depends(get_employee_user_group_link_service),
 ) -> EmployeeUserGroupLinkSchema:
     return await service.get_by_id(employee_user_group_link_id)
 
@@ -46,8 +39,6 @@ async def employee_user_group_link_by_id(
 async def employee_user_group_link_by_composite_key(
     employee_id: int = Query(...),
     user_group_id: int = Query(...),
-    service: EmployeeUserGroupLinkService = Depends(
-        get_employee_user_group_link_service
-    ),
+    service: EmployeeUserGroupLinkService = Depends(get_employee_user_group_link_service),
 ) -> EmployeeUserGroupLinkSchema:
     return await service.get_by_composite_key(employee_id, user_group_id)

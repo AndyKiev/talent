@@ -1,5 +1,4 @@
-// components/Customized/Admin/Locale/dialogs/ExportExcelDialog.tsx
-import React from 'react';
+import React from "react";
 import {
     Dialog,
     DialogTitle,
@@ -17,10 +16,10 @@ import {
     Typography,
     Box,
     CircularProgress,
-} from '@mui/material';
-import { Download as DownloadIcon } from '@mui/icons-material';
+} from "@mui/material";
+import { Download as DownloadIcon } from "@mui/icons-material";
 import useString from "../../../../../hooks/useString";
-import {useTranslations} from "../../../../../hooks/useTranslations.ts";
+import { useTranslations } from "../../../../../hooks/useTranslations.ts";
 
 interface ExportExcelDialogProps {
     open: boolean;
@@ -33,29 +32,27 @@ interface ExportExcelDialogProps {
 }
 
 export const ExportExcelDialog: React.FC<ExportExcelDialogProps> = ({
-                                                                        open,
-                                                                        useCustomName,
-                                                                        customFilename,
-                                                                        onClose,
-                                                                        onConfirm,
-                                                                        onUseCustomNameChange,
-                                                                        onCustomFilenameChange,
-                                                                    }) => {
+    open,
+    useCustomName,
+    customFilename,
+    onClose,
+    onConfirm,
+    onUseCustomNameChange,
+    onCustomFilenameChange,
+}) => {
     const getString = useString();
     const { downloadExcelMutation } = useTranslations();
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-            <DialogTitle>
-                {getString("exportTranslationsToExcel")}
-            </DialogTitle>
+            <DialogTitle>{getString("exportTranslationsToExcel")}</DialogTitle>
             <DialogContent>
                 <Stack spacing={3} sx={{ mt: 1 }}>
                     <FormControl component="fieldset">
                         <FormLabel component="legend">{getString("filenameOptions")}</FormLabel>
                         <RadioGroup
-                            value={useCustomName ? 'custom' : 'default'}
-                            onChange={(e) => onUseCustomNameChange(e.target.value === 'custom')}
+                            value={useCustomName ? "custom" : "default"}
+                            onChange={(e) => onUseCustomNameChange(e.target.value === "custom")}
                         >
                             <FormControlLabel
                                 value="default"
@@ -106,10 +103,7 @@ export const ExportExcelDialog: React.FC<ExportExcelDialogProps> = ({
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button
-                    onClick={onClose}
-                    disabled={downloadExcelMutation.isPending}
-                >
+                <Button onClick={onClose} disabled={downloadExcelMutation.isPending}>
                     {getString("cancel")}
                 </Button>
                 <Button

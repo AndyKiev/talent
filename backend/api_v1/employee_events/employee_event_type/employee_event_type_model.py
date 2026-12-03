@@ -16,14 +16,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeEventType(IntIdPkMixin, TimestampMixin, Base):
-    """
-    HRM-managed lookup. Each instance is a named career event category,
-    e.g. "Activation", "Job transfer", "Temporary leave".
-
-    The `type_directions` relationship defines which direction types
-    are required (or optional) when an HRM creates an event of this type.
-    """
-
     __tablename__ = "employee_event_types"
 
     name: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
@@ -37,7 +29,7 @@ class EmployeeEventType(IntIdPkMixin, TimestampMixin, Base):
     )
     events: Mapped[list["EmployeeEvent"]] = relationship(
         back_populates="event_type",
-        lazy="noload",  # back-ref only: selectin loaded EVERY event per lookup read
+        lazy="noload",
     )
 
     def __repr__(self) -> str:

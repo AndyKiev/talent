@@ -20,7 +20,6 @@ class ChangeLogBase(BaseModel):
     essence_key: str = Field(..., max_length=64)
     entity_id: int | None = None
     action: ChangeAction
-    # Field-level before/after map: {"field": {"old": ..., "new": ...}}
     changes: dict[str, Any] | None = None
 
 
@@ -29,8 +28,6 @@ class ChangeLogCreate(ChangeLogBase):
 
 
 class ChangeLogEmployee(BaseModel):
-    """Slim subject-employee projection for the audit UI."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -43,7 +40,5 @@ class ChangeLogSchema(ChangeLogBase):
 
     id: int
     created_at: datetime.datetime
-    # Subject employee this entry concerns (NULL for entries with no employee,
-    # e.g. cascaded talent rows that inherit their parent's employee).
     employee_id: int | None = None
     employee: ChangeLogEmployee | None = None

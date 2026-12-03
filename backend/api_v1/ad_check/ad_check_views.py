@@ -11,9 +11,6 @@ from backend.api_v1.ad_check.ad_check_schema import (
 from backend.api_v1.ad_check.ad_check_service import AdCheckService
 from backend.auth.jwt_auth import get_current_active_auth_user
 
-# Auth-only at the router; the developer gate (real_is_bypass) is in the service,
-# same as access-testing. POST because the body carries the caller's password -
-# it must never travel in a URL.
 router = APIRouter(
     prefix="/ad_check",
     tags=["AD Check"],

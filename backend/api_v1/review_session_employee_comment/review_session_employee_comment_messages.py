@@ -12,9 +12,6 @@ class ReviewCommentNotFound(NotFoundError):
 
 
 class ReviewCommentReviewNotOpen(DomainError):
-    """Add / edit / delete is only allowed while BOTH the employee review and the
-    session are open (a closed review or session freezes its notes)."""
-
     message_key = "reviewCommentReviewNotOpen"
 
     def __init__(self) -> None:
@@ -24,9 +21,6 @@ class ReviewCommentReviewNotOpen(DomainError):
 
 
 class ReviewCommentRoleRequired(DomainError):
-    """Only an oversight/supervision reviewer of this employee may comment, and
-    never on their own review."""
-
     message_key = "reviewCommentRoleRequired"
 
     def __init__(self) -> None:
@@ -45,8 +39,6 @@ class ReviewCommentNotOwner(DomainError):
 
 
 class ReviewCommentInvalid(DomainError):
-    """Empty body or an unknown visibility value."""
-
     message_key = "reviewCommentInvalid"
 
     def __init__(self) -> None:

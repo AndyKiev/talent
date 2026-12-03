@@ -6,20 +6,15 @@ from sqlalchemy import select, text
 
 from backend.api_v1.msg_key.msg_key_model import MsgKey
 
-# NOTE: use Msg from msg_pg, NOT from message.message_model — the latter also defines a
-# duplicate MsgKey class that conflicts with msg_key.msg_key_model.MsgKey at MetaData level.
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-JSON_PATH = (
-    Path(__file__).resolve().parent.parent / "utils" / "table_data" / "table_data.json"
-)
+JSON_PATH = Path(__file__).resolve().parent.parent / "utils" / "table_data" / "table_data.json"
 
 BATCH_SIZE = 500
 
 
 async def seed_msg_keys(session, data: list[dict]) -> int:
-    """Insert msg_keys — skip if id OR name already exists."""
     result = await session.execute(select(MsgKey.id))
     existing_ids = set(result.scalars().all())
     result = await session.execute(select(MsgKey.name))
@@ -36,9 +31,7 @@ async def seed_msg_keys(session, data: list[dict]) -> int:
         missing.append(row)
 
     if skipped_name_conflict:
-        print(
-            f"  msg_keys: {skipped_name_conflict} rows skipped (name already exists with different ID)"
-        )
+        print(f"  msg_keys: {skipped_name_conflict} rows skipped (name already exists with different ID)")
 
     if not missing:
         print("  msg_keys: all already present, nothing to insert")
@@ -51,21 +44,17 @@ async def seed_msg_keys(session, data: list[dict]) -> int:
             session.add(MsgKey(id=row["id"], name=row["name"]))
         await session.commit()
         inserted += len(batch)
-        print(
-            f"  msg_keys: {min(i + BATCH_SIZE, len(missing))}/{len(missing)} committed"
-        )
-    print(f"  msg_keys done — {inserted} new records inserted")
+        print(f"  msg_keys: {min(i + BATCH_SIZE, len(missing))}/{len(missing)} committed")
+    print(f"  msg_keys done - {inserted} new records inserted")
     return inserted
 
 
 async def seed_msgs(session, data: list[dict]) -> int:
-    """Insert msgs — skip if id exists, pair exists, or msg_key_id doesn't exist in DB."""
     result = await session.execute(select(Msg.id, Msg.msg_key_id, Msg.lang_id))
     rows = result.all()
     existing_ids = {r[0] for r in rows}
     existing_pairs = {(r[1], r[2]) for r in rows}
 
-    # Also get valid msg_key_ids from DB
     result = await session.execute(select(MsgKey.id))
     valid_key_ids = set(result.scalars().all())
 
@@ -86,9 +75,7 @@ async def seed_msgs(session, data: list[dict]) -> int:
     if skipped_no_key:
         print(f"  msgs: {skipped_no_key} rows skipped (msg_key_id not in DB)")
     if skipped_pair_conflict:
-        print(
-            f"  msgs: {skipped_pair_conflict} rows skipped (msg_key_id+lang_id already exists)"
-        )
+        print(f"  msgs: {skipped_pair_conflict} rows skipped (msg_key_id+lang_id already exists)")
 
     if not missing:
         print("  msgs: all already present, nothing to insert")
@@ -109,18 +96,14 @@ async def seed_msgs(session, data: list[dict]) -> int:
         await session.commit()
         inserted += len(batch)
         print(f"  msgs: {min(i + BATCH_SIZE, len(missing))}/{len(missing)} committed")
-    print(f"  msgs done — {inserted} new records inserted")
+    print(f"  msgs done - {inserted} new records inserted")
     return inserted
 
 
 async def reset_sequence(table_name: str, col: str = "id") -> None:
-    """Reset the auto-increment sequence to the max id + 1."""
     async with db_helper.session_factory() as session:
         await session.execute(
-            text(
-                f"SELECT setval('{table_name}_id_seq', "
-                f"(SELECT COALESCE(MAX({col}), 0) FROM {table_name}))"
-            )
+            text(f"SELECT setval('{table_name}_id_seq', (SELECT COALESCE(MAX({col}), 0) FROM {table_name}))")
         )
         await session.commit()
         print(f"  Sequence {table_name}_id_seq reset to max({col})")

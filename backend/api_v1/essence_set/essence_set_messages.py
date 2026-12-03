@@ -16,7 +16,5 @@ class EssenceSetInvalidMembers(DomainError):
     def __init__(self, missing_ids: set[int]) -> None:
         ids_str = ", ".join(str(i) for i in sorted(missing_ids))
         self.template_vars = {"ids": ids_str}
-        self.fallback = (
-            f"Cannot build essence set: essence id(s) {{{ids_str}}} do not exist"
-        )
+        self.fallback = f"Cannot build essence set: essence id(s) {{{ids_str}}} do not exist"
         super().__init__(self.fallback)

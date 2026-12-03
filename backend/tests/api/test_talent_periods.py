@@ -16,7 +16,6 @@ def test_crud_lifecycle(api: httpx.Client):
     run_crud_lifecycle(
         api,
         path=PATH,
-        # Talent limits: name max 32 (schema Field max_length)
         create_body={
             "name": unique_name("tp", 32),
             "qty_months": 12,

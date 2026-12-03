@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { UserSettingsGroupView } from '../../../components/user_settings/UserSettingsGroupView';
+import { createFileRoute } from "@tanstack/react-router";
+import { UserSettingsGroupView } from "../../../components/user_settings/UserSettingsGroupView";
 
-export const Route = createFileRoute('/settings/$groupKey/')({
+export const Route = createFileRoute("/settings/$groupKey/")({
     component: RouteComponent,
 });
 

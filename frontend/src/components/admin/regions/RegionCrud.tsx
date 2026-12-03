@@ -1,37 +1,29 @@
-// src/components/admin/regions/RegionCrud.tsx
-import React, { useCallback, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-    Alert,
-    Box,
-    Button,
-    Paper,
-    Snackbar,
-    Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import { DataGrid } from '@mui/x-data-grid';
-import { fetchRegions, type Region, type MoveDirection } from './regionApi';
-import { useRegionMutations } from './useRegionMutations';
-import { useRegionColumns } from './useRegionColumns';
-import type { EditingState } from '../../../utils/columnBuilders';
-import { RegionForm } from './RegionForm';
-import { FieldEditConfirmDialog, type PendingEdit } from '../../ui/FieldEditConfirmDialog';
-import { useDataGridLocale } from '../../../hooks/useDataGridLocale';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
-import cfl from '../../../utils/helpers.ts';
-import { REGION_QK } from '../../../utils/queryKeys.ts';
-import ConfirmDeleteDialog from '../../ui/ConfirmDeleteDialog';
-import { AsyncContent } from '../../ui/AsyncContent';
+import React, { useCallback, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Box, Button, Paper, Snackbar, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { DataGrid } from "@mui/x-data-grid";
+import { fetchRegions, type Region, type MoveDirection } from "./regionApi";
+import { useRegionMutations } from "./useRegionMutations";
+import { useRegionColumns } from "./useRegionColumns";
+import type { EditingState } from "../../../utils/columnBuilders";
+import { RegionForm } from "./RegionForm";
+import { FieldEditConfirmDialog, type PendingEdit } from "../../ui/FieldEditConfirmDialog";
+import { useDataGridLocale } from "../../../hooks/useDataGridLocale";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
+import cfl from "../../../utils/helpers.ts";
+import { REGION_QK } from "../../../utils/queryKeys.ts";
+import ConfirmDeleteDialog from "../../ui/ConfirmDeleteDialog";
+import { AsyncContent } from "../../ui/AsyncContent";
 
 export function RegionCrud() {
     const getString = useString({ str });
 
     const [snackbar, setSnackbar] = useState({
         open: false,
-        message: '',
-        severity: 'success' as 'success' | 'error',
+        message: "",
+        severity: "success" as "success" | "error",
     });
 
     const [formOpen, setFormOpen] = useState(false);
@@ -40,7 +32,11 @@ export function RegionCrud() {
     const [rowToDelete, setRowToDelete] = useState<Region | null>(null);
     const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 });
 
-    const { data: rows = [], isLoading, error } = useQuery({
+    const {
+        data: rows = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: REGION_QK,
         queryFn: () => fetchRegions(),
         staleTime: 2 * 60 * 1000,
@@ -59,26 +55,23 @@ export function RegionCrud() {
 
     const localeText = useDataGridLocale();
 
-    const handleEditFieldClick = useCallback(
-        (row: Region, field: string, e: React.MouseEvent) => {
-            e.stopPropagation();
-            setEditingState({ userId: row.id, field });
-        },
-        [],
-    );
+    const handleEditFieldClick = useCallback((row: Region, field: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setEditingState({ userId: row.id, field });
+    }, []);
 
     const handleRequestSave = useCallback(
         (row: Region, field: string, newValue: string) => {
             const fieldLabelMap: Record<string, string> = {
-                name: getString('name') || 'Name',
-                key: getString('key') || 'Key',
+                name: getString("name") || "Name",
+                key: getString("key") || "Key",
             };
             setPendingEdit({
                 id: row.id,
                 fieldLabel: fieldLabelMap[field] ?? field,
                 field,
                 newValue,
-                oldValue: String((row as unknown as Record<string, unknown>)[field] ?? ''),
+                oldValue: String((row as unknown as Record<string, unknown>)[field] ?? ""),
             });
         },
         [getString],
@@ -105,8 +98,8 @@ export function RegionCrud() {
         (row: Region) => {
             setPendingEdit({
                 id: row.id,
-                fieldLabel: getString('isActive') || 'Active',
-                field: 'is_active',
+                fieldLabel: getString("isActive") || "Active",
+                field: "is_active",
                 newValue: !row.is_active,
                 oldValue: row.is_active,
             });
@@ -148,22 +141,17 @@ export function RegionCrud() {
 
     return (
         <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
                 <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>
-                    {getString('regions') || 'Regions'}
+                    {getString("regions") || "Regions"}
                 </Typography>
-                <Button
-                    variant="contained"
-                    size="medium"
-                    startIcon={<AddIcon />}
-                    onClick={() => setFormOpen(true)}
-                >
-                    {cfl(getString('addRegion')) || 'Add'}
+                <Button variant="contained" size="medium" startIcon={<AddIcon />} onClick={() => setFormOpen(true)}>
+                    {cfl(getString("addRegion")) || "Add"}
                 </Button>
             </Box>
 
             <AsyncContent isLoading={isLoading} error={error}>
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -172,19 +160,15 @@ export function RegionCrud() {
                         pageSizeOptions={[5, 10, 25, 50]}
                         disableRowSelectionOnClick
                         getRowId={(row) => row.id}
-                        getRowHeight={() => 'auto'}
+                        getRowHeight={() => "auto"}
                         localeText={localeText}
                         hideFooterSelectedRowCount
-                        sx={{ '& .MuiDataGrid-cell': { alignItems: 'center', py: 1 } }}
+                        sx={{ "& .MuiDataGrid-cell": { alignItems: "center", py: 1 } }}
                     />
                 </Paper>
             </AsyncContent>
 
-            <RegionForm
-                open={formOpen}
-                onClose={() => setFormOpen(false)}
-                createMutation={createMutation}
-            />
+            <RegionForm open={formOpen} onClose={() => setFormOpen(false)} createMutation={createMutation} />
 
             <FieldEditConfirmDialog
                 pending={pendingEdit}
@@ -195,8 +179,11 @@ export function RegionCrud() {
 
             <ConfirmDeleteDialog
                 open={!!rowToDelete}
-                title={getString('deleteRegion') || 'Delete Region'}
-                message={getString('areYouSureDeleteRegion') || `Are you sure you want to delete "${rowToDelete?.name}"? This action cannot be undone.`}
+                title={getString("deleteRegion") || "Delete Region"}
+                message={
+                    getString("areYouSureDeleteRegion") ||
+                    `Are you sure you want to delete "${rowToDelete?.name}"? This action cannot be undone.`
+                }
                 isDeleting={deleteMutation.isPending}
                 onConfirm={handleConfirmDelete}
                 onClose={() => setRowToDelete(null)}
@@ -206,12 +193,12 @@ export function RegionCrud() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
                 <Alert
                     severity={snackbar.severity}
                     onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                    sx={{ width: '100%' }}
+                    sx={{ width: "100%" }}
                 >
                     {snackbar.message}
                 </Alert>

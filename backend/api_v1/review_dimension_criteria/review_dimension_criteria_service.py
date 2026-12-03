@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -55,9 +54,7 @@ class ReviewDimensionCriteriaService(BaseService):
     ) -> MutationResponse[ReviewDimensionCriteriaSchema]:
         record = await self.create(crit_in)
         schema = ReviewDimensionCriteriaSchema.model_validate(record)
-        detail = await self._resolve_domain_success(
-            ReviewDimensionCriteriaCreateSuccess(str(schema.id))
-        )
+        detail = await self._resolve_domain_success(ReviewDimensionCriteriaCreateSuccess(str(schema.id)))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_criteria(
@@ -66,9 +63,7 @@ class ReviewDimensionCriteriaService(BaseService):
         orm_record = await self.get_by_id(crit_id)
         updated = await self.update(orm_record, crit_update, partial=True)
         schema = ReviewDimensionCriteriaSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            ReviewDimensionCriteriaUpdateSuccess(str(schema.id))
-        )
+        detail = await self._resolve_domain_success(ReviewDimensionCriteriaUpdateSuccess(str(schema.id)))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_criteria(self, crit_id: int) -> None:

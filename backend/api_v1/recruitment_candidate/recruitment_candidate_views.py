@@ -70,9 +70,7 @@ async def create_candidate(
 async def update_candidate(
     candidate_update: RecruitmentCandidateUpdate,
     record: RecruitmentCandidateSchema = Depends(candidate_by_id),
-    service: Annotated[
-        RecruitmentCandidateService, Depends(get_candidate_service)
-    ] = None,
+    service: Annotated[RecruitmentCandidateService, Depends(get_candidate_service)] = None,
 ):
     return await service.update_candidate(record.id, candidate_update)
 

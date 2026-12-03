@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -22,13 +21,6 @@ from backend.api_v1.employee_mission_status.employee_mission_status_schema impor
 
 
 class EmployeeMissionStatusService(BaseService):
-    """A small lookup essence — everything ordinary comes from BaseService.
-
-    The rows themselves are seeded (planned / in_process / completed) because the
-    mission service resolves them BY KEY when it recomputes a status; renaming a
-    key would break that resolution, which is why the key is unique.
-    """
-
     def __init__(
         self,
         repository: EmployeeMissionStatusRepository,
@@ -43,14 +35,10 @@ class EmployeeMissionStatusService(BaseService):
             raise await self._resolve_domain_error(EmployeeMissionStatusNotFound(id))
         return record
 
-    async def create_status(
-        self, payload: EmployeeMissionStatusCreate
-    ) -> MutationResponse[StatusSchema]:
+    async def create_status(self, payload: EmployeeMissionStatusCreate) -> MutationResponse[StatusSchema]:
         record = await self.create(payload)
         schema = StatusSchema.model_validate(record)
-        detail = await self._resolve_domain_success(
-            EmployeeMissionStatusCreateSuccess(schema.key)
-        )
+        detail = await self._resolve_domain_success(EmployeeMissionStatusCreateSuccess(schema.key))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_status(
@@ -59,7 +47,5 @@ class EmployeeMissionStatusService(BaseService):
         record = await self.get_by_id(status_id)
         updated = await self.update(record, payload)
         schema = StatusSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            EmployeeMissionStatusUpdateSuccess(schema.key)
-        )
+        detail = await self._resolve_domain_success(EmployeeMissionStatusUpdateSuccess(schema.key))
         return MutationResponse(detail=detail, data=schema)

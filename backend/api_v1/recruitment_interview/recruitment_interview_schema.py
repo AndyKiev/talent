@@ -30,7 +30,6 @@ class RecruitmentInterviewInterviewerMini(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     employee_id: int
-    # Filled by the service via a column lookup (model relationship is noload).
     employee: RecruitmentInterviewEmployeeMini | None = None
 
 
@@ -49,7 +48,6 @@ class RecruitmentInterviewCreate(BaseModel):
     application_id: int
     scheduled_at: datetime
     location: str = Field(..., max_length=256)
-    # 1..3 interviewers, all holding a manager-category job.
     interviewer_ids: list[int] = Field(..., min_length=1, max_length=3)
 
 
@@ -69,7 +67,6 @@ class RecruitmentInterviewSchema(BaseModel):
     created_at: datetime
     interviewers: list[RecruitmentInterviewInterviewerMini] = []
     feedbacks: list[RecruitmentInterviewFeedbackSchema] = []
-    # Enriched by the service from the application (noload relationships).
     candidate: RecruitmentInterviewCandidateMini | None = None
     job: RecruitmentInterviewJobMini | None = None
     recruitment_task_id: int | None = None

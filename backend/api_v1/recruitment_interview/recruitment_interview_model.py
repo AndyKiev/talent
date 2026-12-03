@@ -20,10 +20,6 @@ if TYPE_CHECKING:
 
 
 class RecruitmentInterview(IntIdPkMixin, Base):
-    """A scheduled interview for one candidate application (where + when +
-    up to three interviewers). Moving an application to the `interview` stage
-    requires one; creating one auto-advances the application."""
-
     __tablename__ = "recruitment_interviews"
 
     application_id: Mapped[int] = mapped_column(
@@ -31,20 +27,11 @@ class RecruitmentInterview(IntIdPkMixin, Base):
         ForeignKey("recruitment_applications.id", ondelete="CASCADE"),
         nullable=False,
     )
-    scheduled_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     location: Mapped[str] = mapped_column(String(256), nullable=False)
-    created_by: Mapped[int] = mapped_column(
-        Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_by: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
-    # NOLOAD application — the service enriches candidate/job minis via column
-    # queries (see /noload-plus-mini-enrichment). Link + feedback rows are tiny
-    # and stay eager; their employee sides are themselves noload.
     application: Mapped["RecruitmentApplication"] = relationship(lazy="noload")
     interviewers: Mapped[list["RecruitmentInterviewInterviewer"]] = relationship(
         back_populates="interview",

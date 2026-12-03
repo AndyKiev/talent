@@ -21,10 +21,7 @@ class ReviewSessionDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Review session '{name}' cannot be deleted "
-            f"because it has employee reviews"
-        )
+        self.fallback = f"Review session '{name}' cannot be deleted because it has employee reviews"
         DomainError.__init__(self, self.fallback)
 
 
@@ -51,10 +48,7 @@ class ReviewSessionCannotCloseError(DomainError):
 
     def __init__(self, pending_count: int) -> None:
         self.template_vars = {"count": pending_count}
-        self.fallback = (
-            f"Cannot close session: {pending_count} employee review(s) "
-            f"are not yet closed"
-        )
+        self.fallback = f"Cannot close session: {pending_count} employee review(s) are not yet closed"
         super().__init__(self.fallback)
 
 

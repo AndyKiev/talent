@@ -13,7 +13,6 @@ def test_list_returns_rows(api: httpx.Client):
 
 
 def test_crud_lifecycle(api: httpx.Client):
-    # No 'name' field — key is the unique identifier.
     run_crud_lifecycle(
         api,
         path=PATH,

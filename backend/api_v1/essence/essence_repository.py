@@ -1,4 +1,3 @@
-# backend/api_v1/essence/essence_repository.py
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,12 +7,10 @@ from backend.api_v1.essence.essence_schema import EssenceCreate, EssenceUpdate
 
 
 class EssenceRepository(BaseRepository):
-    model = Essence  # Set the model class here
+    model = Essence
 
     def __init__(self, session: AsyncSession) -> None:
-        super().__init__(session)  # Only pass session
-
-    # ── Read ─────────────────────────────────────────────────────────────────
+        super().__init__(session)
 
     async def get_all(self, name: str | None = None) -> list[Essence]:
         stmt = select(Essence).order_by(Essence.name)
@@ -29,8 +26,6 @@ class EssenceRepository(BaseRepository):
         stmt = select(Essence).where(Essence.name == name)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
-
-    # ── Write ─────────────────────────────────────────────────────────────────
 
     async def create(self, data: EssenceCreate) -> Essence:
         essence = Essence(**data.model_dump())

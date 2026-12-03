@@ -13,12 +13,6 @@ if TYPE_CHECKING:
 
 
 class RecruitmentCandidatePhone(IntIdPkMixin, Base):
-    """One phone number of a candidate (a candidate may have several).
-
-    Managed inline through the candidate create/update payload — no standalone
-    router.
-    """
-
     __tablename__ = "recruitment_candidate_phones"
 
     candidate_id: Mapped[int] = mapped_column(

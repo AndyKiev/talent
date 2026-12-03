@@ -16,7 +16,6 @@ class PlanSessionRepository(BaseRepository):
     model = PlanSession
 
     async def get_all_ordered(self) -> list[PlanSession]:
-        """Latest sessions first (by start_date desc, then id desc)."""
         stmt = select(self.model).order_by(
             self.model.start_date.desc(),
             self.model.id.desc(),
@@ -30,10 +29,6 @@ class PlanSessionRepository(BaseRepository):
         end_date: date,
         exclude_id: int | None = None,
     ) -> list[PlanSession]:
-        """Sessions whose date range intersects [start_date, end_date].
-
-        Overlap iff existing.start_date <= end_date AND existing.end_date >= start_date.
-        """
         stmt = select(self.model).where(
             self.model.start_date <= end_date,
             self.model.end_date >= start_date,
@@ -50,10 +45,6 @@ class PlanSessionRepository(BaseRepository):
         end_date: date,
         exclude_id: int | None = None,
     ) -> list[tuple[str, int]]:
-        """Return (session_name, department_category_id) for any session that
-        shares one of `category_ids` AND whose date range intersects
-        [start_date, end_date]. Used to enforce: a category may not appear in
-        two sessions with overlapping date ranges."""
         if not category_ids:
             return []
         stmt = (
@@ -78,7 +69,6 @@ class PlanSessionRepository(BaseRepository):
         keys: list[str],
         exclude_id: int | None = None,
     ) -> int:
-        """Count sessions whose status key is in `keys`."""
         stmt = (
             select(func.count(self.model.id))
             .join(

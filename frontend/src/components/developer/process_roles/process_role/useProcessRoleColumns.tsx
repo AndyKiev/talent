@@ -1,15 +1,14 @@
-// src/components/developer/process_roles/process_role/useProcessRoleColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
-import { Typography } from '@mui/material';
-import { deleteActionCol, makeToggleCol } from '../../../../utils/columnBuilders';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
+import { Typography } from "@mui/material";
+import { deleteActionCol, makeToggleCol } from "../../../../utils/columnBuilders";
 
-import type { ProcessRole } from './processRoleApi.ts';
-import cfl from '../../../../utils/capitalizeFirstLetter.ts';
-import type { GetStringFn } from '../../../../types/getStringFn.ts';
-import { TextEditCell } from '../../../admin/TextEditCell.tsx';
-import { ReadonlyCell } from '../../../admin/ReadonlyCell.tsx';
-import { formatToUkrDate } from '../../../../utils/dateFormatter.ts';
+import type { ProcessRole } from "./processRoleApi.ts";
+import cfl from "../../../../utils/capitalizeFirstLetter.ts";
+import type { GetStringFn } from "../../../../types/getStringFn.ts";
+import { TextEditCell } from "../../../admin/TextEditCell.tsx";
+import { ReadonlyCell } from "../../../admin/ReadonlyCell.tsx";
+import { formatToUkrDate } from "../../../../utils/dateFormatter.ts";
 
 export interface EditingState {
     rowId: number | null;
@@ -41,15 +40,9 @@ export function useProcessRoleColumns({
     onDeleteClick,
     deleteIsPending,
 }: Params): GridColDef[] {
-
     const toggleCol = makeToggleCol<ProcessRole>({ getString, toggleIsPending });
 
-    function textEditCol(
-        field: keyof ProcessRole,
-        headerKey: string,
-        width: number,
-        flex?: number,
-    ): GridColDef {
+    function textEditCol(field: keyof ProcessRole, headerKey: string, width: number, flex?: number): GridColDef {
         return {
             field: field as string,
             headerName: cfl(getString(headerKey)) || headerKey,
@@ -60,17 +53,17 @@ export function useProcessRoleColumns({
                 const isEditing = editingState.rowId === row.id && editingState.field === field;
                 return isEditing ? (
                     <TextEditCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onSave={(val) => onRequestSave(row, field as string, val)}
                         onCancel={onCancelEdit}
                         isPending={updateIsPending}
                     />
                 ) : (
                     <ReadonlyCell
-                        value={String(row[field] ?? '')}
+                        value={String(row[field] ?? "")}
                         onEdit={(e) => onEditFieldClick(row, field as string, e)}
                         editTitle={getString(`edit_${field}`) || `Edit ${field}`}
-                        placeholder="—"
+                        placeholder="-"
                     />
                 );
             },
@@ -79,39 +72,38 @@ export function useProcessRoleColumns({
 
     return [
         {
-            field: 'process_name',
-            headerName: cfl(getString('process')) || 'Process',
+            field: "process_name",
+            headerName: cfl(getString("process")) || "Process",
             width: 200,
             flex: 0.8,
             renderCell: (params: GridRenderCellParams<ProcessRole>) => (
-                <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
-                    {params.row.process_name ?? '—'}
+                <Typography variant="body2" sx={{ display: "flex", alignItems: "center", height: "100%" }}>
+                    {params.row.process_name ?? "-"}
                 </Typography>
             ),
         },
-        textEditCol('name', 'name', 200, 1),
-        textEditCol('short_name', 'shortName', 140, 0.5),
-        textEditCol('key', 'key', 160, 0.7),
+        textEditCol("name", "name", 200, 1),
+        textEditCol("short_name", "shortName", 140, 0.5),
+        textEditCol("key", "key", 160, 0.7),
         {
-            field: 'link_target',
-            headerName: cfl(getString('linkTarget')) || 'Links to',
+            field: "link_target",
+            headerName: cfl(getString("linkTarget")) || "Links to",
             width: 130,
             sortable: false,
             renderCell: (params: GridRenderCellParams<ProcessRole>) => (
-                <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
-                    {params.row.link_target === 'department'
-                        ? (getString('linkTargetDepartment') || 'Departments')
-                        : (getString('linkTargetEmployee') || 'Employees')}
+                <Typography variant="body2" sx={{ display: "flex", alignItems: "center", height: "100%" }}>
+                    {params.row.link_target === "department"
+                        ? getString("linkTargetDepartment") || "Departments"
+                        : getString("linkTargetEmployee") || "Employees"}
                 </Typography>
             ),
         },
-        toggleCol('is_active', 'isActive', onToggleActive),
+        toggleCol("is_active", "isActive", onToggleActive),
         {
-            field: 'created_at',
-            headerName: getString('createdAt'),
+            field: "created_at",
+            headerName: getString("createdAt"),
             width: 160,
-            renderCell: (params: GridRenderCellParams<ProcessRole>) =>
-                formatToUkrDate(params.row.created_at),
+            renderCell: (params: GridRenderCellParams<ProcessRole>) => formatToUkrDate(params.row.created_at),
         },
         deleteActionCol<ProcessRole>({ getString, onDeleteClick, deleteIsPending }),
     ];

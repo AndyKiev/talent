@@ -29,11 +29,7 @@ router = APIRouter(
 @router.get(
     "/employee/{employee_id}",
     response_model=Optional[EmployeeDevelopmentVisionSchema],
-    dependencies=[
-        PeopleReviewScopedGuard(
-            OperationVerb.VIEW, EssenceName.EMPLOYEE_DEVELOPMENT_VISION
-        )
-    ],
+    dependencies=[PeopleReviewScopedGuard(OperationVerb.VIEW, EssenceName.EMPLOYEE_DEVELOPMENT_VISION)],
 )
 async def get_vision_for_employee(
     employee_id: int,
@@ -42,7 +38,6 @@ async def get_vision_for_employee(
         Depends(get_employee_development_vision_service),
     ],
 ):
-    """The employee's development vision, or null when not written yet."""
     return await service.get_for_employee(employee_id)
 
 
@@ -58,7 +53,4 @@ async def set_vision_for_employee(
         Depends(get_employee_development_vision_service),
     ],
 ):
-    """Upsert. Only the employee themselves (or admin/dev) — enforced in the
-    service by assert_can_author, since the read guard here would also let an
-    oversight manager or line manager through, and they must not write it."""
     return await service.set_for_employee(employee_id, payload.text)

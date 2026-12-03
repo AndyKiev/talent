@@ -1,8 +1,5 @@
-// src/components/employees/employee_events/employeeEventApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-
-// ── Types ─────────────────────────────────────────────────────────────────────
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
 
 export interface EmployeeEventStatusSchema {
     id: number;
@@ -100,15 +97,9 @@ export interface EmployeeEventChangeCreate {
     dept_changes?: { department_type_id: number }[];
 }
 
-// ── Event API calls ───────────────────────────────────────────────────────────
-
 const base = (employeeId: number) => `${BASE_URL}/employees/${employeeId}/events`;
 
-export const fetchEmployeeEvents = async (
-    employeeId: number,
-): Promise<EmployeeEventFull[]> => {
-    // The list endpoint returns full events (changes included) so the grid
-    // can show the affected job / departments per row.
+export const fetchEmployeeEvents = async (employeeId: number): Promise<EmployeeEventFull[]> => {
     const res = await axiosInstance.get<EmployeeEventFull[]>(base(employeeId));
     return res.data ?? [];
 };
@@ -120,22 +111,15 @@ export interface ResponsibilityHistoryEntry {
     departments: { id: number; name: string | null }[];
 }
 
-export const fetchResponsibilityHistory = async (
-    employeeId: number,
-): Promise<ResponsibilityHistoryEntry[]> => {
+export const fetchResponsibilityHistory = async (employeeId: number): Promise<ResponsibilityHistoryEntry[]> => {
     const res = await axiosInstance.get<ResponsibilityHistoryEntry[]>(
         `${BASE_URL}/employees/${employeeId}/responsibility_history`,
     );
     return res.data ?? [];
 };
 
-export const fetchEmployeeEvent = async (
-    employeeId: number,
-    eventId: number,
-): Promise<EmployeeEventFull> => {
-    const res = await axiosInstance.get<EmployeeEventFull>(
-        `${base(employeeId)}/${eventId}`,
-    );
+export const fetchEmployeeEvent = async (employeeId: number, eventId: number): Promise<EmployeeEventFull> => {
+    const res = await axiosInstance.get<EmployeeEventFull>(`${base(employeeId)}/${eventId}`);
     return res.data;
 };
 
@@ -144,7 +128,6 @@ export const createEmployeeEvent = async (
     payload: EmployeeEventCreate,
 ): Promise<EmployeeEventFlat> => {
     const res = await axiosInstance.post(base(employeeId), payload);
-    // MutationResponse wraps the record as { detail, data }.
     return res.data.data ?? res.data.record ?? res.data;
 };
 
@@ -153,18 +136,11 @@ export const updateEmployeeEvent = async (
     eventId: number,
     payload: EmployeeEventUpdate,
 ): Promise<EmployeeEventFlat> => {
-    const res = await axiosInstance.patch(
-        `${base(employeeId)}/${eventId}`,
-        payload,
-    );
-    // MutationResponse wraps the record as { detail, data }.
+    const res = await axiosInstance.patch(`${base(employeeId)}/${eventId}`, payload);
     return res.data.data ?? res.data.record ?? res.data;
 };
 
-export const deleteEmployeeEvent = async (
-    employeeId: number,
-    eventId: number,
-): Promise<void> => {
+export const deleteEmployeeEvent = async (employeeId: number, eventId: number): Promise<void> => {
     await axiosInstance.delete(`${base(employeeId)}/${eventId}`);
 };
 
@@ -173,29 +149,16 @@ export const applyEmployeeEvent = async (
     eventId: number,
     appliedStatusId: number,
 ): Promise<EmployeeEventFlat> => {
-    const res = await axiosInstance.post(
-        `${base(employeeId)}/${eventId}/apply`,
-        null,
-        { params: { applied_status_id: appliedStatusId } },
-    );
+    const res = await axiosInstance.post(`${base(employeeId)}/${eventId}/apply`, null, {
+        params: { applied_status_id: appliedStatusId },
+    });
     return res.data.record ?? res.data;
 };
 
-// Step the event's status one stage BACKWARD: applied -> ready -> draft.
-// Only valid on the latest event; un-applying (applied -> ready) unwinds the
-// same job / main-dept / talent side effects as delete (event row is kept).
-export const revertEmployeeEvent = async (
-    employeeId: number,
-    eventId: number,
-): Promise<EmployeeEventFlat> => {
-    const res = await axiosInstance.post(
-        `${base(employeeId)}/${eventId}/revert`,
-        null,
-    );
+export const revertEmployeeEvent = async (employeeId: number, eventId: number): Promise<EmployeeEventFlat> => {
+    const res = await axiosInstance.post(`${base(employeeId)}/${eventId}/revert`, null);
     return res.data.record ?? res.data;
 };
-
-// ── Change endpoints ──────────────────────────────────────────────────────────
 
 const changesBase = (employeeId: number, eventId: number) =>
     `${BASE_URL}/employees/${employeeId}/events/${eventId}/changes`;
@@ -205,24 +168,13 @@ export const createEventChange = async (
     eventId: number,
     payload: EmployeeEventChangeCreate,
 ): Promise<EmployeeEventChange> => {
-    const res = await axiosInstance.post(
-        changesBase(employeeId, eventId),
-        payload,
-    );
+    const res = await axiosInstance.post(changesBase(employeeId, eventId), payload);
     return res.data.record ?? res.data.data ?? res.data;
 };
 
-export const deleteEventChange = async (
-    employeeId: number,
-    eventId: number,
-    changeId: number,
-): Promise<void> => {
-    await axiosInstance.delete(
-        `${changesBase(employeeId, eventId)}/${changeId}`,
-    );
+export const deleteEventChange = async (employeeId: number, eventId: number, changeId: number): Promise<void> => {
+    await axiosInstance.delete(`${changesBase(employeeId, eventId)}/${changeId}`);
 };
-
-// ── Lookup fetchers ───────────────────────────────────────────────────────────
 
 export const fetchEmployeeEventStatuses = async (): Promise<EmployeeEventStatusSchema[]> => {
     const res = await axiosInstance.get<EmployeeEventStatusSchema[]>(
@@ -232,9 +184,7 @@ export const fetchEmployeeEventStatuses = async (): Promise<EmployeeEventStatusS
 };
 
 export const fetchEmployeeEventTypes = async (): Promise<EmployeeEventType[]> => {
-    const res = await axiosInstance.get<EmployeeEventType[]>(
-        `${BASE_URL}/admin/employee_events/employee_event_types`,
-    );
+    const res = await axiosInstance.get<EmployeeEventType[]>(`${BASE_URL}/admin/employee_events/employee_event_types`);
     return res.data ?? [];
 };
 
@@ -246,8 +196,6 @@ export const fetchEmployeeEventTypeDirections = async (
     );
     return res.data ?? [];
 };
-
-// ── Jobs, statuses, departments lookups ───────────────────────────────────────
 
 export interface JobOption {
     id: number;
@@ -273,22 +221,18 @@ export interface DepartmentCategoryOption {
     is_responsibility: boolean;
 }
 
-// A department TYPE offered as a responsibility option for an employee.
 export interface ResponsibilityTypeOption {
     id: number;
     name: string;
 }
 
-// Categories flagged as responsibility-list sources (drive the RD-event dropdown).
 export const fetchResponsibilityListCategories = async (): Promise<DepartmentCategoryOption[]> => {
-    const res = await axiosInstance.get<DepartmentCategoryOption[]>(
-        `${BASE_URL}/admin/department_categories`,
-        { params: { is_responsibility: true, is_active: true } },
-    );
+    const res = await axiosInstance.get<DepartmentCategoryOption[]>(`${BASE_URL}/admin/department_categories`, {
+        params: { is_responsibility: true, is_active: true },
+    });
     return res.data ?? [];
 };
 
-// Department TYPES an employee may be made responsible for, within a category.
 export const fetchResponsibilityTypeOptions = async (
     employeeId: number,
     departmentCategoryId: number,
@@ -306,38 +250,29 @@ export const fetchJobs = async (): Promise<JobOption[]> => {
 };
 
 export const fetchEmployeeStatuses = async (): Promise<EmployeeStatusOption[]> => {
-    const res = await axiosInstance.get<EmployeeStatusOption[]>(
-        `${BASE_URL}/employee_status`,
-    );
+    const res = await axiosInstance.get<EmployeeStatusOption[]>(`${BASE_URL}/employee_status`);
     return res.data ?? [];
 };
 
 export const fetchDepartments = async (): Promise<DepartmentOption[]> => {
-    const res = await axiosInstance.get<DepartmentOption[]>(
-        `${BASE_URL}/departments`,
-    );
+    const res = await axiosInstance.get<DepartmentOption[]>(`${BASE_URL}/departments`);
     return res.data ?? [];
 };
 
-export const fetchDepartmentsByCategory = async (
-    categoryId: number,
-): Promise<DepartmentOption[]> => {
-    const res = await axiosInstance.get<DepartmentOption[]>(
-        `${BASE_URL}/departments`,
-        { params: { department_category_id: categoryId, is_active: true } },
-    );
+export const fetchDepartmentsByCategory = async (categoryId: number): Promise<DepartmentOption[]> => {
+    const res = await axiosInstance.get<DepartmentOption[]>(`${BASE_URL}/departments`, {
+        params: { department_category_id: categoryId, is_active: true },
+    });
     return res.data ?? [];
 };
 
 export const fetchMainDepartmentCategories = async (): Promise<DepartmentCategoryOption[]> => {
-    const res = await axiosInstance.get<DepartmentCategoryOption[]>(
-        `${BASE_URL}/admin/department_categories`,
-        { params: { is_main: true, is_active: true } },
-    );
+    const res = await axiosInstance.get<DepartmentCategoryOption[]>(`${BASE_URL}/admin/department_categories`, {
+        params: { is_main: true, is_active: true },
+    });
     return res.data ?? [];
 };
 
-// Jobs valid for a given department TYPE (via department_type_job_links).
 export interface JobByDeptType {
     id: number;
     name: string;
@@ -345,9 +280,7 @@ export interface JobByDeptType {
     link_is_active: boolean;
 }
 
-export const fetchJobsByDepartmentType = async (
-    departmentTypeId: number,
-): Promise<JobByDeptType[]> => {
+export const fetchJobsByDepartmentType = async (departmentTypeId: number): Promise<JobByDeptType[]> => {
     const res = await axiosInstance.get<JobByDeptType[]>(
         `${BASE_URL}/department_type_job_links/by_department_type/${departmentTypeId}/jobs`,
         { params: { is_active: true } },

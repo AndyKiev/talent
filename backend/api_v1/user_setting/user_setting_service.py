@@ -35,10 +35,6 @@ class UserSettingService(BaseService):
     ):
         super().__init__(repository, user=user, session=session)
 
-    # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
-
     @property
     def _employee_id(self) -> int | None:
         return self.user.id if self.user else None
@@ -56,11 +52,6 @@ class UserSettingService(BaseService):
 
     @staticmethod
     def _effective_value(setting: AppSetting, override_value: Any) -> Any:
-        """The value the user actually gets: their override clamped to [1, global]
-        for integers, else the global default.
-
-        Options-driven settings (options_source set, e.g. default_menu) store an
-        id picked from a list — the [1, global] quantity clamp does NOT apply."""
         if override_value is None:
             return cast_value(setting.value, setting.value_type_key)
         if setting.value_type_key == "integer" and not setting.options_source:
@@ -70,12 +61,7 @@ class UserSettingService(BaseService):
                 return cast_value(setting.value, setting.value_type_key)
         return cast_value(override_value, setting.value_type_key)
 
-    # ------------------------------------------------------------------
-    # Read
-    # ------------------------------------------------------------------
-
     def _setting_visible(self, setting: AppSetting) -> bool:
-        """Check whether the current user may see this setting."""
         user_group_ids = set(self.user.group_ids if self.user else [])
         if not user_group_ids:
             return bool(setting.visible_to_regular)
@@ -84,9 +70,6 @@ class UserSettingService(BaseService):
         return bool(user_group_ids & set(setting.allowed_group_ids))
 
     async def get_effective_settings(self) -> list[EffectiveUserSetting]:
-        """All overridable, active settings with this user's override merged in.
-        Drives the user-facing /settings page. Respects per-setting visibility
-        (visible_to_all_groups / visible_to_regular / specific group links)."""
         settings = (
             await self.session.scalars(
                 select(AppSetting).where(
@@ -99,11 +82,7 @@ class UserSettingService(BaseService):
         overrides: dict[int, UserSetting] = {}
         if self._employee_id is not None:
             rows = (
-                await self.session.scalars(
-                    select(UserSetting).where(
-                        UserSetting.employee_id == self._employee_id
-                    )
-                )
+                await self.session.scalars(select(UserSetting).where(UserSetting.employee_id == self._employee_id))
             ).all()
             overrides = {r.app_setting_id: r for r in rows}
 
@@ -113,7 +92,6 @@ class UserSettingService(BaseService):
                 continue
             override = overrides.get(s.id)
             user_value = override.value if override else None
-            # Options-driven integers hold an id, not a quantity — no range.
             is_int = s.value_type_key == "integer" and not s.options_source
             result.append(
                 EffectiveUserSetting(
@@ -127,20 +105,12 @@ class UserSettingService(BaseService):
                     effective_value=self._effective_value(s, user_value),
                     has_override=override is not None,
                     min_value=1 if is_int else None,
-                    max_value=(
-                        int(s.value) if is_int and s.value is not None else None
-                    ),
+                    max_value=(int(s.value) if is_int and s.value is not None else None),
                 )
             )
         return result
 
-    # ------------------------------------------------------------------
-    # Write
-    # ------------------------------------------------------------------
-
-    async def set_override(
-        self, key: str, value: Any
-    ) -> MutationResponse[UserSettingSchema]:
+    async def set_override(self, key: str, value: Any) -> MutationResponse[UserSettingSchema]:
         setting = await self._setting_by_key(key)
         if not setting:
             raise await self._resolve_domain_error(UserSettingNotFound(key))
@@ -149,8 +119,6 @@ class UserSettingService(BaseService):
         if not setting.user_overridable:
             raise await self._resolve_domain_error(UserSettingNotOverridable(key))
 
-        # Type validation reuses the app-setting validator (single source of truth
-        # for "does this value match its declared type").
         app_service = AppSettingService(
             repository=AppSettingRepository(session=self.session),
             user=self.user,
@@ -158,15 +126,7 @@ class UserSettingService(BaseService):
         )
         await app_service._validate_value(value, setting.value_type_id)
 
-        # Integer floor: a user value must be >= 1 (0/negative rejected). Above
-        # the global cap it is silently clamped down to the cap. Options-driven
-        # settings (options_source set, e.g. default_menu) store a picked id —
-        # the quantity clamp does NOT apply.
-        if (
-            setting.value_type_key == "integer"
-            and value is not None
-            and not setting.options_source
-        ):
+        if setting.value_type_key == "integer" and value is not None and not setting.options_source:
             if int(value) < 1:
                 raise await self._resolve_domain_error(UserSettingValueBelowMin(1))
             value = min(int(value), int(setting.value))

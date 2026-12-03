@@ -9,8 +9,7 @@ class PersonEventChangeBase(BaseModel):
 
 
 class PersonEventChangeCreate(PersonEventChangeBase):
-    """prev_value is deliberately absent: it is captured from the live record at
-    APPLY time, not supplied by the caller."""
+    pass
 
 
 class PersonEventChangeSchema(PersonEventChangeBase):

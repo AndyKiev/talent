@@ -28,9 +28,7 @@ async def get_employee_event_change_department_service(
 
 async def employee_event_change_department_by_id(
     employee_event_change_department_id: int,
-    service: EmployeeEventChangeDepartmentService = Depends(
-        get_employee_event_change_department_service
-    ),
+    service: EmployeeEventChangeDepartmentService = Depends(get_employee_event_change_department_service),
 ) -> EmployeeEventChangeDepartmentSchema:
     record = await service.get_by_id(employee_event_change_department_id)
     return EmployeeEventChangeDepartmentSchema.model_validate(record)

@@ -1,252 +1,224 @@
-// PlanMatrixGrid.tsx
+import { useMemo, useRef } from "react";
+import { AgGridReact } from "ag-grid-react";
+import { AllCommunityModule, ModuleRegistry, themeQuartz } from "ag-grid-community";
+import type { ColDef, ColGroupDef, CellClassParams, CellStyle, ValueFormatterParams } from "ag-grid-community";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { type Matrix, type MatrixRow, type JobGroupDef, type StatusFact, type JobStatusFact } from "./planMatrixApi";
+import useString from "../../hooks/useString";
+import type { GetStringFn } from "../../types/getStringFn";
 
-import { useMemo, useRef } from 'react';
-import { AgGridReact } from 'ag-grid-react';
-import {
-  AllCommunityModule,
-  ModuleRegistry,
-  themeQuartz,
-} from 'ag-grid-community';
-import type {
-  ColDef,
-  ColGroupDef,
-  CellClassParams,
-  CellStyle,
-  ValueFormatterParams,
-} from 'ag-grid-community';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import {
-  type Matrix,
-  type MatrixRow,
-  type JobGroupDef,
-  type StatusFact,
-  type JobStatusFact,
-} from './planMatrixApi';
-import useString from '../../hooks/useString';
-import type { GetStringFn } from '../../types/getStringFn';
-
-// Register at module scope — covers SSR and non-split builds
 ModuleRegistry.registerModules([AllCommunityModule]);
 
-// Theme built once outside component — stable reference, no re-creation on render
 const agTheme = themeQuartz.withParams({
-  headerBackgroundColor:      '#BDD7EE',
-  headerTextColor:            '#1F3864',
-  headerFontSize:             11,
-  headerFontWeight:           500,
-  fontSize:                   12,
-  rowHeight:                  26,
-  headerHeight:               26,
-  cellHorizontalPaddingScale: 0.5,
-  borderColor:                '#BFBFBF',
-  rowBorder:                  true,
-  columnBorder:               true,
-  oddRowBackgroundColor:      '#EBF3FB',
-  backgroundColor:            '#FFFFFF',
-  rowHoverColor:              '#CCE4F7',
-  fontFamily:                 "'IBM Plex Sans', 'Segoe UI', sans-serif",
+    headerBackgroundColor: "#BDD7EE",
+    headerTextColor: "#1F3864",
+    headerFontSize: 11,
+    headerFontWeight: 500,
+    fontSize: 12,
+    rowHeight: 26,
+    headerHeight: 26,
+    cellHorizontalPaddingScale: 0.5,
+    borderColor: "#BFBFBF",
+    rowBorder: true,
+    columnBorder: true,
+    oddRowBackgroundColor: "#EBF3FB",
+    backgroundColor: "#FFFFFF",
+    rowHoverColor: "#CCE4F7",
+    fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif",
 });
 
-// ── Colour tokens ─────────────────────────────────────────────────────────────
 const C = {
-  h1Bg:    '#1F3864',
-  h2Bg:    '#2E75B6',
-  totalBg: '#FFF2CC',
-  totalFg: '#7F6000',
-  pctBg:   '#E2EFDA',
-  pctFg:   '#375623',
-  border:  '#BFBFBF',
+    h1Bg: "#1F3864",
+    h2Bg: "#2E75B6",
+    totalBg: "#FFF2CC",
+    totalFg: "#7F6000",
+    pctBg: "#E2EFDA",
+    pctFg: "#375623",
+    border: "#BFBFBF",
 } as const;
 
-// ── Flat row type ─────────────────────────────────────────────────────────────
 type FlatRow = Record<string, string | number | null | boolean>;
 
 function flatKey(...parts: string[]): string {
-  return parts.join('.');
+    return parts.join(".");
 }
 
 function flattenRow(row: MatrixRow, jobGroups: JobGroupDef[]): FlatRow {
-  const out: FlatRow = {
-    _isTotal:       row.label != null,
-    _label:         row.label ?? null,
-    org_unit_key:   row.org_unit_key   ?? '',
-    department_key: row.department_key ?? '',
-  };
-  for (const jg of jobGroups) {
-    const { id, config } = jg;
-    const jgData = (row.job_groups ?? {})[id] ?? {};
-    if (config.target_mode === 'total') {
-      out[flatKey(id, 'target')] = (jgData.target as number) ?? null;
-    } else {
-      const t = jgData.target as StatusFact | undefined;
-      out[flatKey(id, 'target', 'pa')] = t?.pa ?? null;
-      out[flatKey(id, 'target', 'po')] = t?.po ?? null;
+    const out: FlatRow = {
+        _isTotal: row.label != null,
+        _label: row.label ?? null,
+        org_unit_key: row.org_unit_key ?? "",
+        department_key: row.department_key ?? "",
+    };
+    for (const jg of jobGroups) {
+        const { id, config } = jg;
+        const jgData = (row.job_groups ?? {})[id] ?? {};
+        if (config.target_mode === "total") {
+            out[flatKey(id, "target")] = (jgData.target as number) ?? null;
+        } else {
+            const t = jgData.target as StatusFact | undefined;
+            out[flatKey(id, "target", "pa")] = t?.pa ?? null;
+            out[flatKey(id, "target", "po")] = t?.po ?? null;
+        }
+        if (config.fact_mode === "by_status") {
+            const f = jgData.fact as StatusFact | undefined;
+            out[flatKey(id, "fact", "pa")] = f?.pa ?? null;
+            out[flatKey(id, "fact", "po")] = f?.po ?? null;
+        } else if (config.fact_mode === "total") {
+            out[flatKey(id, "fact")] = (jgData.fact as number) ?? null;
+        } else {
+            const f = jgData.fact as JobStatusFact | undefined;
+            for (const job of config.jobs) {
+                const jf = f?.[job.key];
+                out[flatKey(id, "fact", job.key, "pa")] = jf?.pa ?? null;
+                out[flatKey(id, "fact", job.key, "po")] = jf?.po ?? null;
+            }
+        }
+        out[flatKey(id, "pct")] = jgData.pct ?? null;
     }
-    if (config.fact_mode === 'by_status') {
-      const f = jgData.fact as StatusFact | undefined;
-      out[flatKey(id, 'fact', 'pa')] = f?.pa ?? null;
-      out[flatKey(id, 'fact', 'po')] = f?.po ?? null;
-    } else if (config.fact_mode === 'total') {
-      out[flatKey(id, 'fact')] = (jgData.fact as number) ?? null;
-    } else {
-      const f = jgData.fact as JobStatusFact | undefined;
-      for (const job of config.jobs) {
-        const jf = f?.[job.key];
-        out[flatKey(id, 'fact', job.key, 'pa')] = jf?.pa ?? null;
-        out[flatKey(id, 'fact', job.key, 'po')] = jf?.po ?? null;
-      }
-    }
-    out[flatKey(id, 'pct')] = jgData.pct ?? null;
-  }
-  const s = row.summary ?? {};
-  out['summary.base_target']   = s.base_target   ?? null;
-  out['summary.object_target'] = s.object_target ?? null;
-  out['summary.fact']          = s.fact          ?? null;
-  out['summary.pct']           = s.pct           ?? null;
-  return out;
+    const s = row.summary ?? {};
+    out["summary.base_target"] = s.base_target ?? null;
+    out["summary.object_target"] = s.object_target ?? null;
+    out["summary.fact"] = s.fact ?? null;
+    out["summary.pct"] = s.pct ?? null;
+    return out;
 }
 
-// ── Cell styles ───────────────────────────────────────────────────────────────
 function numCellStyle(p: CellClassParams): CellStyle {
-  const isTotal = p.data?._isTotal as boolean;
-  return {
-    textAlign:  'center',
-    fontWeight: isTotal ? 700 : 400,
-    color:      isTotal ? C.totalFg : 'inherit',
-    background: isTotal ? C.totalBg : 'transparent',
-    fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
-  };
+    const isTotal = p.data?._isTotal as boolean;
+    return {
+        textAlign: "center",
+        fontWeight: isTotal ? 700 : 400,
+        color: isTotal ? C.totalFg : "inherit",
+        background: isTotal ? C.totalBg : "transparent",
+        fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
+    };
 }
 
 function pctCellStyle(p: CellClassParams): CellStyle {
-  const isTotal = p.data?._isTotal as boolean;
-  return {
-    textAlign:  'center',
-    background: C.pctBg,
-    color:      C.pctFg,
-    fontWeight: isTotal ? 700 : 500,
-    fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
-  };
+    const isTotal = p.data?._isTotal as boolean;
+    return {
+        textAlign: "center",
+        background: C.pctBg,
+        color: C.pctFg,
+        fontWeight: isTotal ? 700 : 500,
+        fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
+    };
 }
 
 const pctFormatter = (p: ValueFormatterParams): string =>
-    p.value != null ? `${Math.round((p.value as number) * 100)}%` : '—';
+    p.value != null ? `${Math.round((p.value as number) * 100)}%` : "-";
 
-const numFormatter = (p: ValueFormatterParams): string =>
-    p.value != null ? String(p.value) : '—';
+const numFormatter = (p: ValueFormatterParams): string => (p.value != null ? String(p.value) : "-");
 
-// ── Column definitions ────────────────────────────────────────────────────────
 function buildColumnDefs(jobGroups: JobGroupDef[], getString: GetStringFn): (ColDef | ColGroupDef)[] {
-  const leaf = (headerName: string, field: string, isPct = false): ColDef => ({
-    headerName,
-    field,
-    flex: isPct ? 0.9 : 0.6,   // numbers are small — give them ~40% less space
-    minWidth: isPct ? 56 : 40,
-    valueFormatter: isPct ? pctFormatter : numFormatter,
-    cellStyle: isPct ? pctCellStyle : numCellStyle,
-    sortable: true,
-    resizable: true,
-  });
+    const leaf = (headerName: string, field: string, isPct = false): ColDef => ({
+        headerName,
+        field,
+        flex: isPct ? 0.9 : 0.6, // numbers are small - give them ~40% less space
+        minWidth: isPct ? 56 : 40,
+        valueFormatter: isPct ? pctFormatter : numFormatter,
+        cellStyle: isPct ? pctCellStyle : numCellStyle,
+        sortable: true,
+        resizable: true,
+    });
 
-  const cols: (ColDef | ColGroupDef)[] = [];
+    const cols: (ColDef | ColGroupDef)[] = [];
 
-  cols.push({
-    headerName:     getString('matrixDepartment') || 'Department',
-    headerClass:    'hdr-l1',
-    field:          'org_unit_key',
-    width:          200,
-    minWidth:       160,
-    pinned:         'left' as const,
-    resizable:      true,
-    sortable:       true,
-    // Total-row labels arrive from the backend as translation KEYS.
-    valueFormatter: (p: ValueFormatterParams) =>
-        (p.data?._isTotal as boolean)
-            ? getString((p.data._label as string) ?? 'matrixTotal')
-            : (p.value as string ?? ''),
-    cellStyle: (p: CellClassParams): CellStyle => ({
-      fontWeight: (p.data?._isTotal as boolean) ? 700 : 600,
-      color:      (p.data?._isTotal as boolean) ? C.totalFg : C.h2Bg,
-      background: (p.data?._isTotal as boolean) ? C.totalBg : 'transparent',
-    }),
-  } as ColDef);
+    cols.push({
+        headerName: getString("matrixDepartment") || "Department",
+        headerClass: "hdr-l1",
+        field: "org_unit_key",
+        width: 200,
+        minWidth: 160,
+        pinned: "left" as const,
+        resizable: true,
+        sortable: true,
+        valueFormatter: (p: ValueFormatterParams) =>
+            (p.data?._isTotal as boolean)
+                ? getString((p.data._label as string) ?? "matrixTotal")
+                : ((p.value as string) ?? ""),
+        cellStyle: (p: CellClassParams): CellStyle => ({
+            fontWeight: (p.data?._isTotal as boolean) ? 700 : 600,
+            color: (p.data?._isTotal as boolean) ? C.totalFg : C.h2Bg,
+            background: (p.data?._isTotal as boolean) ? C.totalBg : "transparent",
+        }),
+    } as ColDef);
 
-  const tTarget   = getString('matrixTarget')       || 'target';
-  const tRealized = getString('matrixRealized')     || 'realized';
-  const tPct      = getString('matrixPctDone')      || '% done';
-  const tPa       = getString('matrixPa')           || 'Pa';
-  const tPo       = getString('matrixPo')           || 'Po';
+    const tTarget = getString("matrixTarget") || "target";
+    const tRealized = getString("matrixRealized") || "realized";
+    const tPct = getString("matrixPctDone") || "% done";
+    const tPa = getString("matrixPa") || "Pa";
+    const tPo = getString("matrixPo") || "Po";
 
-  for (const jg of jobGroups) {
-    const { id, key, config } = jg;
-    const hasSubJobs = config.jobs.length > 0;
-    const l2: (ColDef | ColGroupDef)[] = [];
+    for (const jg of jobGroups) {
+        const { id, key, config } = jg;
+        const hasSubJobs = config.jobs.length > 0;
+        const l2: (ColDef | ColGroupDef)[] = [];
 
-    if (config.target_mode === 'total') {
-      const tLeaf = leaf(tTarget, flatKey(id, 'target'));
-      l2.push(hasSubJobs
-          ? { headerName: tTarget, headerClass: 'hdr-l2', children: [tLeaf] } as ColGroupDef
-          : tLeaf);
-    } else {
-      l2.push({
-        headerName: tTarget, headerClass: 'hdr-l2',
-        children: [
-          leaf(tPa, flatKey(id, 'target', 'pa')),
-          leaf(tPo, flatKey(id, 'target', 'po')),
-        ],
-      } as ColGroupDef);
+        if (config.target_mode === "total") {
+            const tLeaf = leaf(tTarget, flatKey(id, "target"));
+            l2.push(
+                hasSubJobs ? ({ headerName: tTarget, headerClass: "hdr-l2", children: [tLeaf] } as ColGroupDef) : tLeaf,
+            );
+        } else {
+            l2.push({
+                headerName: tTarget,
+                headerClass: "hdr-l2",
+                children: [leaf(tPa, flatKey(id, "target", "pa")), leaf(tPo, flatKey(id, "target", "po"))],
+            } as ColGroupDef);
+        }
+
+        if (config.fact_mode === "by_status") {
+            l2.push({
+                headerName: tRealized,
+                headerClass: "hdr-l2",
+                children: [leaf(tPa, flatKey(id, "fact", "pa")), leaf(tPo, flatKey(id, "fact", "po"))],
+            } as ColGroupDef);
+        } else if (config.fact_mode === "total") {
+            const fLeaf = leaf(tRealized, flatKey(id, "fact"));
+            l2.push(
+                hasSubJobs
+                    ? ({ headerName: tRealized, headerClass: "hdr-l2", children: [fLeaf] } as ColGroupDef)
+                    : fLeaf,
+            );
+        } else {
+            for (const job of config.jobs) {
+                l2.push({
+                    headerName: job.key,
+                    headerClass: "hdr-l2",
+                    children: [
+                        leaf(tPa, flatKey(id, "fact", job.key, "pa")),
+                        leaf(tPo, flatKey(id, "fact", job.key, "po")),
+                    ],
+                } as ColGroupDef);
+            }
+        }
+
+        l2.push(leaf(tPct, flatKey(id, "pct"), true));
+        cols.push({ headerName: key, headerClass: "hdr-l1", children: l2 } as ColGroupDef);
     }
 
-    if (config.fact_mode === 'by_status') {
-      l2.push({
-        headerName: tRealized, headerClass: 'hdr-l2',
+    cols.push({
+        headerName: getString("matrixTotal") || "Total",
+        headerClass: "hdr-l1",
         children: [
-          leaf(tPa, flatKey(id, 'fact', 'pa')),
-          leaf(tPo, flatKey(id, 'fact', 'po')),
+            leaf(getString("matrixTargetBase") || "base target", "summary.base_target"),
+            leaf(getString("matrixTargetObject") || "object target", "summary.object_target"),
+            leaf(tRealized, "summary.fact"),
+            leaf(tPct, "summary.pct", true),
         ],
-      } as ColGroupDef);
-    } else if (config.fact_mode === 'total') {
-      const fLeaf = leaf(tRealized, flatKey(id, 'fact'));
-      l2.push(hasSubJobs
-          ? { headerName: tRealized, headerClass: 'hdr-l2', children: [fLeaf] } as ColGroupDef
-          : fLeaf);
-    } else {
-      for (const job of config.jobs) {
-        l2.push({
-          headerName: job.key, headerClass: 'hdr-l2',
-          children: [
-            leaf(tPa, flatKey(id, 'fact', job.key, 'pa')),
-            leaf(tPo, flatKey(id, 'fact', job.key, 'po')),
-          ],
-        } as ColGroupDef);
-      }
-    }
+    } as ColGroupDef);
 
-    l2.push(leaf(tPct, flatKey(id, 'pct'), true));
-    cols.push({ headerName: key, headerClass: 'hdr-l1', children: l2 } as ColGroupDef);
-  }
-
-  cols.push({
-    headerName: getString('matrixTotal') || 'Total', headerClass: 'hdr-l1',
-    children: [
-      leaf(getString('matrixTargetBase')   || 'base target',   'summary.base_target'),
-      leaf(getString('matrixTargetObject') || 'object target', 'summary.object_target'),
-      leaf(tRealized,                                          'summary.fact'),
-      leaf(tPct,                                               'summary.pct', true),
-    ],
-  } as ColGroupDef);
-
-  return cols;
+    return cols;
 }
 
-// ── Row style ─────────────────────────────────────────────────────────────────
 function getRowStyle(params: { data?: FlatRow; rowIndex: number }): CellStyle {
-  if (params.data?._isTotal) return { background: C.totalBg, fontWeight: 700 };
-  return params.rowIndex % 2 === 0 ? {} : { background: '#FFFFFF' };
+    if (params.data?._isTotal) return { background: C.totalBg, fontWeight: 700 };
+    return params.rowIndex % 2 === 0 ? {} : { background: "#FFFFFF" };
 }
 
-// ── Header group CSS (themeQuartz params don't cover per-level group colours) ─
 const HEADER_CSS = `
   .ag-theme-matrix .ag-header-group-cell.hdr-l1,
   .ag-theme-matrix .ag-header-group-cell.hdr-l1 .ag-header-group-cell-label {
@@ -268,66 +240,77 @@ const HEADER_CSS = `
   }
 `;
 
-// ── Component ─────────────────────────────────────────────────────────────────
 interface Props {
-  matrix: Matrix;
+    matrix: Matrix;
 }
 
 export default function PlanMatrixGrid({ matrix }: Props) {
-  const gridRef = useRef<AgGridReact>(null);
-  const getString = useString();
-  const { matrix_meta, essences, grand_totals, data } = matrix;
-  const jobGroups = essences.job_groups;
+    const gridRef = useRef<AgGridReact>(null);
+    const getString = useString();
+    const { matrix_meta, essences, grand_totals, data } = matrix;
+    const jobGroups = essences.job_groups;
 
-  const columnDefs = useMemo(() => buildColumnDefs(jobGroups, getString), [jobGroups, getString]);
+    const columnDefs = useMemo(() => buildColumnDefs(jobGroups, getString), [jobGroups, getString]);
 
-  const rowData = useMemo<FlatRow[]>(() => [
-    flattenRow(grand_totals, jobGroups),
-    ...data.map((r) => flattenRow(r, jobGroups)),
-  ], [grand_totals, data, jobGroups]);
+    const rowData = useMemo<FlatRow[]>(
+        () => [flattenRow(grand_totals, jobGroups), ...data.map((r) => flattenRow(r, jobGroups))],
+        [grand_totals, data, jobGroups],
+    );
 
-  const defaultColDef = useMemo<ColDef>(() => ({
-    resizable: true,
-    sortable:  true,
-  }), []);
+    const defaultColDef = useMemo<ColDef>(
+        () => ({
+            resizable: true,
+            sortable: true,
+        }),
+        [],
+    );
 
-  return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-        <style>{HEADER_CSS}</style>
+    return (
+        <Box sx={{ display: "flex", flexDirection: "column", width: "100%" }}>
+            <style>{HEADER_CSS}</style>
 
-        {/* Toolbar */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 1, background: C.h1Bg, flexShrink: 0, boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: '0.875rem', letterSpacing: '0.03em' }}>
-              {getString('staffingMatrix') || 'Staffing Matrix'}
-            </Typography>
-            <Typography sx={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.7rem', mt: '1px' }}>
-              {matrix_meta.description}
-            </Typography>
-          </Box>
+            <Box
+                sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 2,
+                    px: 2,
+                    py: 1,
+                    background: C.h1Bg,
+                    flexShrink: 0,
+                    boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
+                }}
+            >
+                <Box sx={{ flex: 1 }}>
+                    <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: "0.875rem", letterSpacing: "0.03em" }}>
+                        {getString("staffingMatrix") || "Staffing Matrix"}
+                    </Typography>
+                    <Typography sx={{ color: "rgba(255,255,255,0.55)", fontSize: "0.7rem", mt: "1px" }}>
+                        {matrix_meta.description}
+                    </Typography>
+                </Box>
+            </Box>
+
+            <Box className="ag-theme-matrix" sx={{ width: "100%" }}>
+                <AgGridReact
+                    ref={gridRef}
+                    theme={agTheme}
+                    modules={[AllCommunityModule]}
+                    suppressFieldDotNotation={true}
+                    rowData={rowData}
+                    columnDefs={columnDefs}
+                    defaultColDef={defaultColDef}
+                    getRowStyle={getRowStyle as never}
+                    animateRows
+                    enableCellTextSelection
+                    domLayout="autoHeight"
+                    getRowId={(p) =>
+                        (p.data as FlatRow)._isTotal
+                            ? "__total__"
+                            : `${(p.data as FlatRow).org_unit_key}__${(p.data as FlatRow).department_key}`
+                    }
+                />
+            </Box>
         </Box>
-
-        {/* Grid */}
-        <Box className="ag-theme-matrix" sx={{ width: '100%' }}>
-          <AgGridReact
-              ref={gridRef}
-              theme={agTheme}
-              modules={[AllCommunityModule]}
-              suppressFieldDotNotation={true}
-              rowData={rowData}
-              columnDefs={columnDefs}
-              defaultColDef={defaultColDef}
-              getRowStyle={getRowStyle as never}
-              animateRows
-              enableCellTextSelection
-              domLayout="autoHeight"
-              getRowId={(p) =>
-                  (p.data as FlatRow)._isTotal
-                      ? '__total__'
-                      : `${(p.data as FlatRow).org_unit_key}__${(p.data as FlatRow).department_key}`
-              }
-          />
-        </Box>
-      </Box>
-  );
+    );
 }

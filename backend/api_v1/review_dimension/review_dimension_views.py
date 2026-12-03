@@ -35,9 +35,7 @@ async def get_review_dimensions(
     is_active: bool | None = None,
     sort: str | None = Query(None),
 ):
-    return await service.get_review_dimensions(
-        name=name, is_active=is_active, sort=sort
-    )
+    return await service.get_review_dimensions(name=name, is_active=is_active, sort=sort)
 
 
 @router.get("/{review_dimension_id}", response_model=ReviewDimensionSchema)
@@ -68,9 +66,7 @@ async def create_review_dimension(
 async def update_review_dimension(
     dim_update: ReviewDimensionUpdate,
     record: ReviewDimensionSchema = Depends(review_dimension_by_id),
-    service: Annotated[
-        ReviewDimensionService, Depends(get_review_dimension_service)
-    ] = None,
+    service: Annotated[ReviewDimensionService, Depends(get_review_dimension_service)] = None,
 ):
     return await service.update_review_dimension(record.id, dim_update)
 

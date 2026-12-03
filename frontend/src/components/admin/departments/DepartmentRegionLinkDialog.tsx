@@ -1,5 +1,4 @@
-// src/components/admin/departments/DepartmentRegionLinkDialog.tsx
-import { useState } from 'react';
+import { useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -15,38 +14,35 @@ import {
     CircularProgress,
     Chip,
     Divider,
-} from '@mui/material';
-import LinkOffIcon from '@mui/icons-material/LinkOff';
-import { useQuery } from '@tanstack/react-query';
-import type { DepartmentNode } from './departmentApi';
-import { fetchRegions } from '../regions/regionApi';
-import type { DepartmentRegionLink } from './departmentRegionLinkApi';
-import { useDepartmentRegionLinkMutations } from './useDepartmentRegionLinkMutations';
-import { REGION_QK } from '../../../utils/queryKeys.ts';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
-import cfl from '../../../utils/helpers.ts';
-import type { SnackbarType } from '../../../types/types.ts';
+} from "@mui/material";
+import LinkOffIcon from "@mui/icons-material/LinkOff";
+import { useQuery } from "@tanstack/react-query";
+import type { DepartmentNode } from "./departmentApi";
+import { fetchRegions } from "../regions/regionApi";
+import type { DepartmentRegionLink } from "./departmentRegionLinkApi";
+import { useDepartmentRegionLinkMutations } from "./useDepartmentRegionLinkMutations";
+import { REGION_QK } from "../../../utils/queryKeys.ts";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
+import cfl from "../../../utils/helpers.ts";
+import type { SnackbarType } from "../../../types/types.ts";
 
 interface Props {
     node: DepartmentNode | null;
-    /** Existing link for this department, if any. */
     currentLink: DepartmentRegionLink | null;
     onClose: () => void;
     setSnackbar: (s: SnackbarType) => void;
 }
 
-// Body mounts fresh per department/link (keyed) inside the Dialog, so the
-// selected region initializes from the current link — no reset effect.
 export function DepartmentRegionLinkDialog({ node, currentLink, onClose, setSnackbar }: Props) {
     const getString = useString({ str });
 
     return (
         <Dialog open={!!node} onClose={onClose} maxWidth="xs" fullWidth>
-            <DialogTitle>{cfl(getString('assignRegion')) || 'Assign Region'}</DialogTitle>
+            <DialogTitle>{cfl(getString("assignRegion")) || "Assign Region"}</DialogTitle>
             {node && (
                 <RegionLinkBody
-                    key={`${node.id}:${currentLink?.id ?? 'none'}`}
+                    key={`${node.id}:${currentLink?.id ?? "none"}`}
                     node={node}
                     currentLink={currentLink}
                     onClose={onClose}
@@ -57,14 +53,9 @@ export function DepartmentRegionLinkDialog({ node, currentLink, onClose, setSnac
     );
 }
 
-function RegionLinkBody({
-    node,
-    currentLink,
-    onClose,
-    setSnackbar,
-}: Omit<Props, 'node'> & { node: DepartmentNode }) {
+function RegionLinkBody({ node, currentLink, onClose, setSnackbar }: Omit<Props, "node"> & { node: DepartmentNode }) {
     const getString = useString({ str });
-    const [regionId, setRegionId] = useState<number | ''>(currentLink?.region_id ?? '');
+    const [regionId, setRegionId] = useState<number | "">(currentLink?.region_id ?? "");
 
     const { data: regions = [], isLoading: regionsLoading } = useQuery({
         queryKey: REGION_QK,
@@ -79,11 +70,10 @@ function RegionLinkBody({
         onDeleteSuccess: onClose,
     });
 
-    const isPending =
-        createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+    const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
     const handleSave = () => {
-        if (regionId === '') return;
+        if (regionId === "") return;
         if (currentLink) {
             if (currentLink.region_id === regionId) {
                 onClose();
@@ -107,15 +97,15 @@ function RegionLinkBody({
     return (
         <>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
                     <Typography variant="body2" color="text.secondary">
-                        {getString('department') || 'Department'}: <strong>{node.name}</strong>
+                        {getString("department") || "Department"}: <strong>{node.name}</strong>
                     </Typography>
 
                     {currentLink?.region && (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                             <Typography variant="caption" color="text.secondary">
-                                {getString('currentRegion') || 'Current region'}:
+                                {getString("currentRegion") || "Current region"}:
                             </Typography>
                             <Chip size="small" color="primary" label={currentLink.region.name} />
                         </Box>
@@ -124,10 +114,10 @@ function RegionLinkBody({
                     <Divider />
 
                     <FormControl fullWidth size="small" disabled={regionsLoading || isPending}>
-                        <InputLabel>{cfl(getString('region')) || 'Region'}</InputLabel>
+                        <InputLabel>{cfl(getString("region")) || "Region"}</InputLabel>
                         <Select
-                            label={cfl(getString('region')) || 'Region'}
-                            value={regionId === '' ? '' : String(regionId)}
+                            label={cfl(getString("region")) || "Region"}
+                            value={regionId === "" ? "" : String(regionId)}
                             onChange={(e) => setRegionId(Number(e.target.value))}
                         >
                             {regions.map((r) => (
@@ -139,35 +129,30 @@ function RegionLinkBody({
                     </FormControl>
 
                     <Typography variant="caption" color="text.disabled">
-                        {getString('regionCategoryHint') ||
-                            'Only departments of category board, store or directorate can have a region.'}
+                        {getString("regionCategoryHint") ||
+                            "Only departments of category board, store or directorate can have a region."}
                     </Typography>
                 </Box>
             </DialogContent>
-            <DialogActions sx={{ justifyContent: 'space-between' }}>
+            <DialogActions sx={{ justifyContent: "space-between" }}>
                 <Box>
                     {currentLink && (
-                        <Button
-                            color="error"
-                            startIcon={<LinkOffIcon />}
-                            onClick={handleUnlink}
-                            disabled={isPending}
-                        >
-                            {getString('unlink') || 'Unlink'}
+                        <Button color="error" startIcon={<LinkOffIcon />} onClick={handleUnlink} disabled={isPending}>
+                            {getString("unlink") || "Unlink"}
                         </Button>
                     )}
                 </Box>
-                <Box sx={{ display: 'flex', gap: 1 }}>
+                <Box sx={{ display: "flex", gap: 1 }}>
                     <Button variant="outlined" onClick={onClose} disabled={isPending}>
-                        {getString('cancel') || 'Cancel'}
+                        {getString("cancel") || "Cancel"}
                     </Button>
                     <Button
                         variant="contained"
                         onClick={handleSave}
-                        disabled={isPending || regionId === ''}
+                        disabled={isPending || regionId === ""}
                         startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
                     >
-                        {getString('save') || 'Save'}
+                        {getString("save") || "Save"}
                     </Button>
                 </Box>
             </DialogActions>

@@ -9,7 +9,6 @@ class ProcessRoleHolderDepartmentLinkBase(BaseModel):
 
 
 class ProcessRoleHolderDepartmentLinkCreate(ProcessRoleHolderDepartmentLinkBase):
-    # process_role_id is derived server-side from the holder, never from the client
     pass
 
 

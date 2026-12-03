@@ -12,12 +12,8 @@ from sqlalchemy import delete, select
 class TrainingTypeJobLinkRepository(BaseRepository):
     model = TrainingTypeJobLink
 
-    async def get_links_for_training_type(
-        self, training_type_id: int
-    ) -> Sequence[TrainingTypeJobLink]:
-        stmt = select(TrainingTypeJobLink).where(
-            TrainingTypeJobLink.training_type_id == training_type_id
-        )
+    async def get_links_for_training_type(self, training_type_id: int) -> Sequence[TrainingTypeJobLink]:
+        stmt = select(TrainingTypeJobLink).where(TrainingTypeJobLink.training_type_id == training_type_id)
         result = await self.session.execute(stmt)
         return result.scalars().all()
 
@@ -28,16 +24,12 @@ class TrainingTypeJobLinkRepository(BaseRepository):
 
     async def delete_links_for_training_type(self, training_type_id: int) -> None:
         await self.session.execute(
-            delete(TrainingTypeJobLink).where(
-                TrainingTypeJobLink.training_type_id == training_type_id
-            )
+            delete(TrainingTypeJobLink).where(TrainingTypeJobLink.training_type_id == training_type_id)
         )
         await self.session.commit()
 
     async def delete_links_for_job(self, job_id: int) -> None:
-        await self.session.execute(
-            delete(TrainingTypeJobLink).where(TrainingTypeJobLink.job_id == job_id)
-        )
+        await self.session.execute(delete(TrainingTypeJobLink).where(TrainingTypeJobLink.job_id == job_id))
         await self.session.commit()
 
     async def get_jobs_by_ids(self, job_ids: list[int]) -> Sequence[Job]:
@@ -45,9 +37,7 @@ class TrainingTypeJobLinkRepository(BaseRepository):
         result = await self.session.execute(stmt)
         return result.scalars().all()
 
-    async def get_training_types_by_ids(
-        self, training_type_ids: list[int]
-    ) -> Sequence[TrainingType]:
+    async def get_training_types_by_ids(self, training_type_ids: list[int]) -> Sequence[TrainingType]:
         stmt = select(TrainingType).where(TrainingType.id.in_(training_type_ids))
         result = await self.session.execute(stmt)
         return result.scalars().all()

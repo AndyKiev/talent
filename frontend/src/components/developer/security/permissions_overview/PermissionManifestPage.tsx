@@ -1,5 +1,4 @@
-// src/components/developer/security/permissions_overview/PermissionManifestPage.tsx
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from "@tanstack/react-query";
 import {
     Accordion,
     AccordionDetails,
@@ -13,21 +12,16 @@ import {
     Paper,
     Stack,
     Typography,
-} from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import RefreshIcon from '@mui/icons-material/Refresh';
+} from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import RefreshIcon from "@mui/icons-material/Refresh";
 
-import useString from '../../../../hooks/useString';
-import str from '../../../../strings/str';
-import cfl, { snakeToCamel } from '../../../../utils/helpers.ts';
-import type { GetStringFn } from '../../../../types/getStringFn';
-import {
-    fetchPermissionManifest,
-    PERMISSION_MANIFEST_QK,
-    type PermissionEntry,
-} from './permissionManifestApi';
+import useString from "../../../../hooks/useString";
+import str from "../../../../strings/str";
+import cfl, { snakeToCamel } from "../../../../utils/helpers.ts";
+import type { GetStringFn } from "../../../../types/getStringFn";
+import { fetchPermissionManifest, PERMISSION_MANIFEST_QK, type PermissionEntry } from "./permissionManifestApi";
 
-// Logical verb order for display (read -> build -> relate -> remove).
 const VERB_RANK: Record<string, number> = {
     view: 0,
     create: 1,
@@ -42,8 +36,7 @@ const VERB_RANK: Record<string, number> = {
 };
 
 const byVerb = (a: PermissionEntry, b: PermissionEntry) =>
-    (VERB_RANK[a.operation] ?? 99) - (VERB_RANK[b.operation] ?? 99) ||
-    a.operation.localeCompare(b.operation);
+    (VERB_RANK[a.operation] ?? 99) - (VERB_RANK[b.operation] ?? 99) || a.operation.localeCompare(b.operation);
 
 interface PermGroup {
     key: string;
@@ -51,8 +44,6 @@ interface PermGroup {
     perms: PermissionEntry[];
 }
 
-// Single-essence permissions are grouped under their resource; multi-essence
-// (link) permissions are gathered into one "Links" section at the end.
 const groupPermissions = (perms: PermissionEntry[], getString: GetStringFn): PermGroup[] => {
     const single = new Map<string, PermissionEntry[]>();
     const links: PermissionEntry[] = [];
@@ -71,18 +62,16 @@ const groupPermissions = (perms: PermissionEntry[], getString: GetStringFn): Per
     [...single.keys()].sort().forEach((essence) => {
         groups.push({
             key: essence,
-            title: cfl(getString(snakeToCamel(essence)) || essence.replace(/_/g, ' ')),
+            title: cfl(getString(snakeToCamel(essence)) || essence.replace(/_/g, " ")),
             perms: single.get(essence)!.slice().sort(byVerb),
         });
     });
 
     if (links.length) {
-        links.sort(
-            (a, b) => a.essences.join('+').localeCompare(b.essences.join('+')) || byVerb(a, b),
-        );
+        links.sort((a, b) => a.essences.join("+").localeCompare(b.essences.join("+")) || byVerb(a, b));
         groups.push({
-            key: '__links__',
-            title: cfl(getString('links') || 'links'),
+            key: "__links__",
+            title: cfl(getString("links") || "links"),
             perms: links,
         });
     }
@@ -90,17 +79,9 @@ const groupPermissions = (perms: PermissionEntry[], getString: GetStringFn): Per
     return groups;
 };
 
-const StatTile = ({
-    label,
-    value,
-    warning = false,
-}: {
-    label: string;
-    value: number;
-    warning?: boolean;
-}) => (
+const StatTile = ({ label, value, warning = false }: { label: string; value: number; warning?: boolean }) => (
     <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, flex: 1, minWidth: 140 }}>
-        <Typography variant="h4" fontWeight={700} color={warning ? 'warning.main' : 'text.primary'}>
+        <Typography variant="h4" fontWeight={700} color={warning ? "warning.main" : "text.primary"}>
             {value}
         </Typography>
         <Typography variant="body2" color="text.secondary">
@@ -109,21 +90,15 @@ const StatTile = ({
     </Paper>
 );
 
-const PermissionRow = ({
-    perm,
-    getString,
-}: {
-    perm: PermissionEntry;
-    getString: GetStringFn;
-}) => (
+const PermissionRow = ({ perm, getString }: { perm: PermissionEntry; getString: GetStringFn }) => (
     <Accordion
         disableGutters
         elevation={0}
         sx={{
             border: 1,
-            borderColor: 'divider',
+            borderColor: "divider",
             borderRadius: 2,
-            '&:before': { display: 'none' },
+            "&:before": { display: "none" },
             mb: 1,
         }}
     >
@@ -131,7 +106,7 @@ const PermissionRow = ({
             <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ rowGap: 0.5 }}>
                 <Chip label={perm.operation} color="primary" size="small" />
                 <Typography variant="body2" color="text.disabled">
-                    ·
+                    -
                 </Typography>
                 {perm.essences.map((e) => (
                     <Chip key={e} label={e} size="small" variant="outlined" />
@@ -140,16 +115,12 @@ const PermissionRow = ({
             </Stack>
         </AccordionSummary>
         <AccordionDetails>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                {cfl(getString('coveredEndpoints') || 'Covered endpoints')}
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+                {cfl(getString("coveredEndpoints") || "Covered endpoints")}
             </Typography>
             <Stack spacing={0.5}>
                 {perm.endpoints.map((ep) => (
-                    <Typography
-                        key={ep}
-                        variant="body2"
-                        sx={{ fontFamily: 'monospace', color: 'text.secondary' }}
-                    >
+                    <Typography key={ep} variant="body2" sx={{ fontFamily: "monospace", color: "text.secondary" }}>
                         {ep}
                     </Typography>
                 ))}
@@ -174,47 +145,37 @@ export function PermissionManifestPage() {
 
     return (
         <Box>
-            <Stack
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                sx={{ mb: 3 }}
-            >
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
                 <Typography variant="h5" fontWeight={700}>
-                    {cfl(getString('permissionsOverview') || 'Permissions overview')}
+                    {cfl(getString("permissionsOverview") || "Permissions overview")}
                 </Typography>
-                <Button
-                    size="small"
-                    startIcon={<RefreshIcon />}
-                    onClick={() => refetch()}
-                    disabled={isFetching}
-                >
-                    {cfl(getString('refresh') || 'Refresh')}
+                <Button size="small" startIcon={<RefreshIcon />} onClick={() => refetch()} disabled={isFetching}>
+                    {cfl(getString("refresh") || "Refresh")}
                 </Button>
             </Stack>
 
             {isLoading && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
                     <CircularProgress />
                 </Box>
             )}
 
-            {isError && <Alert severity="error">{getString('loadFailed') || 'Failed to load'}</Alert>}
+            {isError && <Alert severity="error">{getString("loadFailed") || "Failed to load"}</Alert>}
 
             {data && (
                 <>
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3 }}>
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3 }}>
                         <StatTile
-                            label={cfl(getString('guardedEndpoints') || 'Guarded endpoints')}
+                            label={cfl(getString("guardedEndpoints") || "Guarded endpoints")}
                             value={data.summary.guarded_endpoints}
                         />
                         <StatTile
-                            label={cfl(getString('unguardedEndpoints') || 'Not yet guarded')}
+                            label={cfl(getString("unguardedEndpoints") || "Not yet guarded")}
                             value={data.summary.unguarded_endpoints}
                             warning
                         />
                         <StatTile
-                            label={cfl(getString('distinctPermissions') || 'Distinct permissions')}
+                            label={cfl(getString("distinctPermissions") || "Distinct permissions")}
                             value={data.summary.distinct_permissions}
                         />
                     </Stack>
@@ -223,20 +184,19 @@ export function PermissionManifestPage() {
                         <Stack spacing={1} sx={{ mb: 3 }}>
                             {missingOps.length > 0 && (
                                 <Alert severity="warning">
-                                    {cfl(getString('missingOperations') || 'Missing operations')}:{' '}
-                                    {missingOps.join(', ')}
+                                    {cfl(getString("missingOperations") || "Missing operations")}:{" "}
+                                    {missingOps.join(", ")}
                                 </Alert>
                             )}
                             {missingEss.length > 0 && (
                                 <Alert severity="warning">
-                                    {cfl(getString('missingEssences') || 'Missing essences')}:{' '}
-                                    {missingEss.join(', ')}
+                                    {cfl(getString("missingEssences") || "Missing essences")}: {missingEss.join(", ")}
                                 </Alert>
                             )}
                         </Stack>
                     ) : (
                         <Alert severity="success" sx={{ mb: 3 }}>
-                            {getString('catalogComplete') || 'Catalog complete — nothing to seed'}
+                            {getString("catalogComplete") || "Catalog complete - nothing to seed"}
                         </Alert>
                     )}
 
@@ -244,7 +204,7 @@ export function PermissionManifestPage() {
 
                     {groups.length === 0 ? (
                         <Typography variant="body2" color="text.secondary">
-                            {getString('noGuardedEndpoints') || 'No guarded endpoints yet'}
+                            {getString("noGuardedEndpoints") || "No guarded endpoints yet"}
                         </Typography>
                     ) : (
                         groups.map((g) => (
@@ -252,7 +212,7 @@ export function PermissionManifestPage() {
                                 <Typography
                                     variant="subtitle2"
                                     color="text.secondary"
-                                    sx={{ mb: 1, ml: 0.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                                    sx={{ mb: 1, ml: 0.5, textTransform: "uppercase", letterSpacing: "0.04em" }}
                                 >
                                     {g.title}
                                 </Typography>

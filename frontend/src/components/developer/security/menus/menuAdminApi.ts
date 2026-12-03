@@ -1,13 +1,11 @@
-// src/components/developer/security/menus/menuAdminApi.ts
-import { axiosInstance } from '../../../../api/axiosInstance';
-import { BASE_URL } from '../../../../utils/eNums';
-import type { MutationResponse } from '../../../../types/mutationResponse';
+import { axiosInstance } from "../../../../api/axiosInstance";
+import { BASE_URL } from "../../../../utils/eNums";
+import type { MutationResponse } from "../../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/menus`;
 
-/** Visibility mode used by the form (derived from the three model flags). */
-export type MenuVisibilityMode = 'all_employees' | 'all_groups' | 'specific';
+export type MenuVisibilityMode = "all_employees" | "all_groups" | "specific";
 
 export interface MenuAdmin {
     id: number;
@@ -43,9 +41,7 @@ export const fetchMenusManage = async (): Promise<MenuAdmin[]> => {
     return res.data ?? [];
 };
 
-export const createMenu = async (
-    body: MenuCreate,
-): Promise<MutationResponse<MenuAdmin>> => {
+export const createMenu = async (body: MenuCreate): Promise<MutationResponse<MenuAdmin>> => {
     const res = await axiosInstance.post<MutationResponse<MenuAdmin>>(BASE, body);
     return res.data;
 };
@@ -61,7 +57,6 @@ export const updateMenu = async ({
     return res.data;
 };
 
-// DELETE /menus/{id} → 200 with a translated detail (no typed body needed here)
 export const deleteMenu = async (id: number): Promise<void> => {
     await axiosInstance.delete(`${BASE}/${id}`);
 };

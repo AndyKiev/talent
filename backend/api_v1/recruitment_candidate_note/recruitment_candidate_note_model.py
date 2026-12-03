@@ -15,8 +15,6 @@ if TYPE_CHECKING:
 
 
 class RecruitmentCandidateNote(IntIdPkMixin, Base):
-    """A free-text note on a candidate's timeline, attributed to its creator."""
-
     __tablename__ = "recruitment_candidate_notes"
 
     candidate_id: Mapped[int] = mapped_column(
@@ -24,17 +22,11 @@ class RecruitmentCandidateNote(IntIdPkMixin, Base):
         ForeignKey("recruitment_candidates.id", ondelete="CASCADE"),
         nullable=False,
     )
-    created_by: Mapped[int] = mapped_column(
-        Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
-    )
+    created_by: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     candidate: Mapped["RecruitmentCandidate"] = relationship(back_populates="notes")
-    # NOLOAD: the service fills the creator mini (id/name/code) via a column
-    # query — a full Employee eager-load drags its whole selectin graph.
     creator: Mapped["Employee"] = relationship(foreign_keys=[created_by], lazy="noload")
 
     def __repr__(self) -> str:

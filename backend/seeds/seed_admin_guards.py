@@ -1,22 +1,3 @@
-# backend/seeds/seed_admin_guards.py
-#
-# Idempotent grant seeder for the admin-CRUD endpoint-guarding pass.
-#
-# For each essence in SPEC it ensures the full grant chain exists and is held
-# by the target user group (default 'admin'):
-#
-#   essences row
-#     -> essence_sets (fingerprint = str(essence_id))  + essence_set_members
-#       -> operation_essence_set_links (one per verb)
-#         -> user_group_operation_essence_set_links (grant to the group)
-#
-# Re-runnable: every step is get-or-create, so running twice adds nothing.
-#
-# Lookups go through AccessGraph (see backend/seeds/access_graph.py), which
-# preloads the whole graph with column-only selects. Entity selects here are
-# pathological: the access tables form a cycle of lazy="selectin" relationships,
-# so loading one row drags in admin's entire grant neighbourhood.
-#
 import asyncio
 
 from sqlalchemy import select
@@ -26,7 +7,6 @@ from backend.api_v1.user_group.user_group_model import UserGroup
 from backend.database.db_helper import db_helper
 from backend.seeds.access_graph import AccessGraph
 
-# essence name -> verbs to grant
 SPEC: dict[str, list[str]] = {
     "setting_value_type": ["view", "create", "modify", "delete"],
     "process": ["view", "create", "modify", "delete"],
@@ -38,8 +18,6 @@ SPEC: dict[str, list[str]] = {
     "review_dimension_criterion": ["create", "modify", "delete"],
     "review_level": ["create", "modify", "delete"],
     "review_level_requirement": ["create", "modify", "delete"],
-    # Employee development missions. Admin holds full CRUD so a mistake made by an
-    # oversight manager can be fixed; every admin write is still change_log'd.
     "employee_mission": ["view", "create", "modify", "delete"],
     "employee_mission_status": ["view", "create", "modify", "delete"],
     "employee_mission_kpi": ["view", "create", "modify", "delete"],
@@ -47,9 +25,6 @@ SPEC: dict[str, list[str]] = {
     "employee_mission_comment": ["view", "create", "modify", "delete"],
     "employee_development_vision": ["view", "create", "modify", "delete"],
     "employee_mission_history": ["view"],
-    # Recommended trainings. Admin holds full CRUD for the same reason as the
-    # missions above: an oversight manager's or employee's mistake must be
-    # fixable. The status lookup is seeded, so admin only needs to read it.
     "employee_recommended_training": ["view", "create", "modify", "delete"],
     "employee_recommended_training_status": ["view"],
 }
@@ -59,10 +34,7 @@ TARGET_GROUP = "admin"
 
 async def main():
     async with db_helper.session_factory() as s:
-        # Column selects, not entity selects — see AccessGraph.
-        group_id = (
-            await s.execute(select(UserGroup.id).where(UserGroup.name == TARGET_GROUP))
-        ).scalar_one_or_none()
+        group_id = (await s.execute(select(UserGroup.id).where(UserGroup.name == TARGET_GROUP))).scalar_one_or_none()
         if not group_id:
             raise SystemExit(f"user group {TARGET_GROUP!r} not found")
 
@@ -77,9 +49,7 @@ async def main():
             for verb in verbs:
                 op_id = ops.get(verb)
                 if not op_id:
-                    raise SystemExit(
-                        f"operation {verb!r} missing from operations table"
-                    )
+                    raise SystemExit(f"operation {verb!r} missing from operations table")
                 oesl_id = await acc.oesl_id(op_id, set_id)
                 if acc.grant(group_id, oesl_id):
                     granted += 1

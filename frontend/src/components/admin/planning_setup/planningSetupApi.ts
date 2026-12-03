@@ -1,14 +1,11 @@
-// src/components/admin/planning_setup/planningSetupApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const STATUSES = `${BASE_URL}/admin/plan_session_statuses`;
 const CATEGORY_DEFAULTS = `${BASE_URL}/admin/plan_category_defaults`;
 const SCOPE_DEFAULTS = `${BASE_URL}/admin/plan_scope_defaults`;
-
-// ── Plan session status ───────────────────────────────────────────────────────
 
 export interface PlanSessionStatus {
     id: number;
@@ -59,8 +56,6 @@ export const deletePlanSessionStatus = async (id: number): Promise<MutationRespo
     return res.data;
 };
 
-// ── Nested ref shapes (reused below) ──────────────────────────────────────────
-
 export interface RefDepartmentCategory {
     id: number;
     name: string;
@@ -76,8 +71,6 @@ export interface RefTalentStatus {
     key: string;
     name: string;
 }
-
-// ── Plan category default (DPDCS) ─────────────────────────────────────────────
 
 export interface PlanCategoryDefault {
     id: number;
@@ -106,8 +99,6 @@ export const deletePlanCategoryDefault = async (id: number): Promise<MutationRes
     const res = await axiosInstance.delete<MutationResponse<null>>(`${CATEGORY_DEFAULTS}/${id}`);
     return res.data;
 };
-
-// ── Plan scope default (DPDJTSS) ──────────────────────────────────────────────
 
 export interface PlanScopeDefault {
     id: number;
@@ -140,17 +131,12 @@ export const deletePlanScopeDefault = async (id: number): Promise<MutationRespon
     return res.data;
 };
 
-// ── Lookups for selects ───────────────────────────────────────────────────────
-
 export const fetchDepartmentCategoriesRef = async (): Promise<RefDepartmentCategory[]> => {
-    const res = await axiosInstance.get<RefDepartmentCategory[]>(
-        `${BASE_URL}/admin/department_categories`,
-    );
+    const res = await axiosInstance.get<RefDepartmentCategory[]>(`${BASE_URL}/admin/department_categories`);
     return res.data ?? [];
 };
 
 export const fetchJobGroupsRef = async (): Promise<RefJobGroup[]> => {
-    // Job groups router is mounted at /job_groups (no /admin prefix)
     const res = await axiosInstance.get<RefJobGroup[]>(`${BASE_URL}/job_groups`);
     return res.data ?? [];
 };

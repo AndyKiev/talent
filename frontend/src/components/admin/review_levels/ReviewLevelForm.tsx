@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -9,43 +9,30 @@ import {
     Stack,
     Switch,
     FormControlLabel,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import useString from '../../../hooks/useString';
-import { useTranslationsStore } from '../../../store/useTranslationsStore';
-import { slugifyKey, uniqueKey } from '../../../utils/keySlug';
-import type {
-    ReviewLevelCreate,
-    ReviewLevelUpdate,
-    ReviewLevel,
-    MutationResponse,
-} from './reviewLevelApi';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import useString from "../../../hooks/useString";
+import { useTranslationsStore } from "../../../store/useTranslationsStore";
+import { slugifyKey, uniqueKey } from "../../../utils/keySlug";
+import type { ReviewLevelCreate, ReviewLevelUpdate, ReviewLevel, MutationResponse } from "./reviewLevelApi";
 
 interface Props {
     open: boolean;
     onClose: () => void;
-    /** When set, the dialog edits this row; otherwise it creates a new one. */
     editing?: ReviewLevel | null;
     createMutation: UseMutationResult<MutationResponse<ReviewLevel>, Error, ReviewLevelCreate>;
-    updateMutation: UseMutationResult<
-        MutationResponse<ReviewLevel>,
-        Error,
-        { id: number; data: ReviewLevelUpdate }
-    >;
+    updateMutation: UseMutationResult<MutationResponse<ReviewLevel>, Error, { id: number; data: ReviewLevelUpdate }>;
 }
 
-// The body mounts fresh per open (MUI unmounts Dialog children when closed)
-// and per edited row (key) — every useState initializes straight from
-// `editing`, so no reset-on-open effect is needed.
 export function ReviewLevelForm({ open, onClose, editing, createMutation, updateMutation }: Props) {
     const getString = useString();
     const isEdit = !!editing;
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-            <DialogTitle>{getString(isEdit ? 'editReviewLevel' : 'addReviewLevel')}</DialogTitle>
+            <DialogTitle>{getString(isEdit ? "editReviewLevel" : "addReviewLevel")}</DialogTitle>
             <ReviewLevelFormBody
-                key={editing?.id ?? 'new'}
+                key={editing?.id ?? "new"}
                 onClose={onClose}
                 editing={editing}
                 createMutation={createMutation}
@@ -55,16 +42,16 @@ export function ReviewLevelForm({ open, onClose, editing, createMutation, update
     );
 }
 
-function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation }: Omit<Props, 'open'>) {
+function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation }: Omit<Props, "open">) {
     const getString = useString();
     const strings = useTranslationsStore((s) => s.strings);
-    const [nameKey, setNameKey] = useState(editing?.name_key ?? '');
-    const [nameEng, setNameEng] = useState('');
-    const [nameUkr, setNameUkr] = useState('');
+    const [nameKey, setNameKey] = useState(editing?.name_key ?? "");
+    const [nameEng, setNameEng] = useState("");
+    const [nameUkr, setNameUkr] = useState("");
     const [nameKeyTouched, setNameKeyTouched] = useState(!!editing);
-    const [descKey, setDescKey] = useState(editing?.description_key ?? '');
-    const [descEng, setDescEng] = useState('');
-    const [descUkr, setDescUkr] = useState('');
+    const [descKey, setDescKey] = useState(editing?.description_key ?? "");
+    const [descEng, setDescEng] = useState("");
+    const [descUkr, setDescUkr] = useState("");
     const [descKeyTouched, setDescKeyTouched] = useState(!!editing);
     const [sortOrder, setSortOrder] = useState(String(editing?.sort_order ?? 0));
     const [isActive, setIsActive] = useState(editing?.is_active ?? true);
@@ -73,15 +60,13 @@ function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation 
 
     const keyExists = useMemo(() => (k: string) => !!strings?.[k], [strings]);
 
-    // Auto-derive collision-free keys from the EN text (derived, not stored — avoids
-    // cascading-render setState in an effect). The admin's manual edit wins once made.
     const derivedNameKey = useMemo(() => {
-        const base = slugifyKey('reviewLevelName_', nameEng.trim());
-        return base === 'reviewLevelName_' ? '' : uniqueKey(base, keyExists);
+        const base = slugifyKey("reviewLevelName_", nameEng.trim());
+        return base === "reviewLevelName_" ? "" : uniqueKey(base, keyExists);
     }, [nameEng, keyExists]);
     const derivedDescKey = useMemo(() => {
-        const base = slugifyKey('reviewLevelDesc_', descEng.trim());
-        return base === 'reviewLevelDesc_' ? '' : uniqueKey(base, keyExists);
+        const base = slugifyKey("reviewLevelDesc_", descEng.trim());
+        return base === "reviewLevelDesc_" ? "" : uniqueKey(base, keyExists);
     }, [descEng, keyExists]);
     const effectiveNameKey = nameKeyTouched ? nameKey : derivedNameKey;
     const effectiveDescKey = descKeyTouched ? descKey : derivedDescKey;
@@ -124,25 +109,25 @@ function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation 
                     {!isEdit && (
                         <>
                             <TextField
-                                label={getString('nameEng')}
+                                label={getString("nameEng")}
                                 value={nameEng}
                                 onChange={(e) => setNameEng(e.target.value)}
                                 fullWidth
                                 required
-                                inputProps={{ name: 'nameEng' }}
+                                inputProps={{ name: "nameEng" }}
                             />
                             <TextField
-                                label={getString('nameUkr')}
+                                label={getString("nameUkr")}
                                 value={nameUkr}
                                 onChange={(e) => setNameUkr(e.target.value)}
                                 fullWidth
                                 required
-                                inputProps={{ name: 'nameUkr' }}
+                                inputProps={{ name: "nameUkr" }}
                             />
                         </>
                     )}
                     <TextField
-                        label={getString('nameKeyCol')}
+                        label={getString("nameKeyCol")}
                         value={effectiveNameKey}
                         onChange={(e) => {
                             setNameKeyTouched(true);
@@ -150,20 +135,20 @@ function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation 
                         }}
                         fullWidth
                         required
-                        helperText={isEdit ? undefined : getString('keyAutoFromTextHint')}
+                        helperText={isEdit ? undefined : getString("keyAutoFromTextHint")}
                     />
 
                     {!isEdit && (
                         <>
                             <TextField
-                                label={getString('descriptionEng')}
+                                label={getString("descriptionEng")}
                                 value={descEng}
                                 onChange={(e) => setDescEng(e.target.value)}
                                 fullWidth
                                 multiline
                             />
                             <TextField
-                                label={getString('descriptionUkr')}
+                                label={getString("descriptionUkr")}
                                 value={descUkr}
                                 onChange={(e) => setDescUkr(e.target.value)}
                                 fullWidth
@@ -172,7 +157,7 @@ function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation 
                         </>
                     )}
                     <TextField
-                        label={getString('descriptionKeyCol')}
+                        label={getString("descriptionKeyCol")}
                         value={effectiveDescKey}
                         onChange={(e) => {
                             setDescKeyTouched(true);
@@ -181,7 +166,7 @@ function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation 
                         fullWidth
                     />
                     <TextField
-                        label={getString('sortOrderCol')}
+                        label={getString("sortOrderCol")}
                         type="number"
                         value={sortOrder}
                         onChange={(e) => setSortOrder(e.target.value)}
@@ -189,14 +174,14 @@ function ReviewLevelFormBody({ onClose, editing, createMutation, updateMutation 
                     />
                     <FormControlLabel
                         control={<Switch checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />}
-                        label={getString('isActiveCol')}
+                        label={getString("isActiveCol")}
                     />
                 </Stack>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>{getString('cancel')}</Button>
+                <Button onClick={onClose}>{getString("cancel")}</Button>
                 <Button variant="contained" onClick={handleSubmit} disabled={!canSubmit}>
-                    {pending ? getString('saving') : getString(isEdit ? 'save' : 'create')}
+                    {pending ? getString("saving") : getString(isEdit ? "save" : "create")}
                 </Button>
             </DialogActions>
         </>

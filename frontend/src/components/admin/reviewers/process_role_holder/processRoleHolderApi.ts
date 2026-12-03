@@ -1,7 +1,6 @@
-// src/components/admin/reviewers/process_role_holder/processRoleHolderApi.ts
-import { axiosInstance } from '../../../../api/axiosInstance';
-import { BASE_URL } from '../../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../../types/mutationResponse';
+import { axiosInstance } from "../../../../api/axiosInstance";
+import { BASE_URL } from "../../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/admin/process_role_holders`;
@@ -23,9 +22,10 @@ export interface ProcessRoleHolderCreate {
     holder_employee_id: number;
 }
 
-export const fetchProcessRoleHolders = async (
-    params?: { process_role_id?: number; holder_employee_id?: number },
-): Promise<ProcessRoleHolder[]> => {
+export const fetchProcessRoleHolders = async (params?: {
+    process_role_id?: number;
+    holder_employee_id?: number;
+}): Promise<ProcessRoleHolder[]> => {
     const res = await axiosInstance.get<ProcessRoleHolder[]>(BASE, { params });
     return res.data ?? [];
 };

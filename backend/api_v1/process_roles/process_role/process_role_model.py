@@ -29,16 +29,10 @@ class ProcessRole(IntIdPkMixin, TimestampMixin, Base):
         index=True,
     )
     name: Mapped[str] = mapped_column(String(128), nullable=False)
-    # Compact label for tight UIs (jobs-grid chips); falls back to name when NULL.
     short_name: Mapped[str | None] = mapped_column(String(32), nullable=True)
     key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # What this role's holders are linked to: 'employee' (oversight-style roster)
-    # or 'department' (supervision — department subtree). Drives both the admin
-    # assignment picker and the people-review visibility resolver.
-    link_target: Mapped[str] = mapped_column(
-        String(16), nullable=False, default="employee", server_default="employee"
-    )
+    link_target: Mapped[str] = mapped_column(String(16), nullable=False, default="employee", server_default="employee")
 
     process: Mapped["Process"] = relationship(
         back_populates="roles",
@@ -54,7 +48,4 @@ class ProcessRole(IntIdPkMixin, TimestampMixin, Base):
         return self.process.name if self.process else None
 
     def __repr__(self) -> str:
-        return (
-            f"<ProcessRole(id={self.id}, process_id={self.process_id}, "
-            f"name='{self.name}')>"
-        )
+        return f"<ProcessRole(id={self.id}, process_id={self.process_id}, name='{self.name}')>"

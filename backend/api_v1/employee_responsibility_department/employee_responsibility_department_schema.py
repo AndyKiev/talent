@@ -7,8 +7,6 @@ from backend.api_v1.department_type.department_type_schema import (
 )
 from pydantic import BaseModel, ConfigDict
 
-# ── Input schemas ──────────────────────────────────────────────────────────────
-
 
 class EmployeeResponsibilityDepartmentCreate(BaseModel):
     department_type_id: int
@@ -16,9 +14,6 @@ class EmployeeResponsibilityDepartmentCreate(BaseModel):
 
 class EmployeeResponsibilityDepartmentUpdate(BaseModel):
     department_type_id: int | None = None
-
-
-# ── Read schema ────────────────────────────────────────────────────────────────
 
 
 class EmployeeResponsibilityDepartmentSchema(BaseModel):

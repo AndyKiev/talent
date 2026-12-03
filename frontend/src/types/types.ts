@@ -1,5 +1,3 @@
-
-
 export interface User {
     id: number;
     code: string;
@@ -9,6 +7,5 @@ export interface User {
 export interface SnackbarType {
     open: boolean;
     message: string;
-    severity: 'success' | 'error';
+    severity: "success" | "error";
 }
-

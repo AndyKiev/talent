@@ -1,4 +1,3 @@
-# backend/api_v1/msg_bulk/msg_bulk_service.py
 import io
 import json
 
@@ -26,12 +25,6 @@ _KEY_FILL = PatternFill(start_color="D6E4F0", end_color="D6E4F0", fill_type="sol
 
 
 class MsgBulkService:
-    """
-    Handles bulk import/export of translations in JSON and Excel formats.
-    Delegates all read/write of individual MsgKey records to MsgFullService
-    so there is a single source of truth for upsert logic.
-    """
-
     def __init__(
         self,
         repository: MsgFullRepository,
@@ -39,10 +32,7 @@ class MsgBulkService:
     ) -> None:
         self._repository = repository
         self._session = session
-        # Reuse MsgFullService so upsert rules live in one place
         self._full_svc = MsgFullService(repository, session)
-
-    # ── Helpers ────────────────────────────────────────────────────────────
 
     async def _lang_short_to_id(self) -> dict[str, int]:
         from backend.api_v1.lang.lang_model import Lang
@@ -56,33 +46,15 @@ class MsgBulkService:
         result = await self._session.execute(select(Lang))
         return {lang.id: lang.short_name for lang in result.scalars().all()}
 
-    # ── JSON export ────────────────────────────────────────────────────────
-
     async def export_json(self) -> bytes:
-        """
-        Returns UTF-8–encoded JSON bytes.
-        Shape: { "camelCaseKey": { "ukr": "...", "eng": "..." }, ... }
-        """
         msg_keys = await self._repository.get_all()
         out: dict = {}
         for mk in msg_keys:
-            lang_map = {
-                msg.lang_data.short_name: msg.value
-                for msg in (mk.msg or [])
-                if msg.lang_data
-            }
+            lang_map = {msg.lang_data.short_name: msg.value for msg in (mk.msg or []) if msg.lang_data}
             out[to_camel_case(mk.name)] = lang_map
-        return json.dumps(
-            dict(sorted(out.items())), ensure_ascii=False, indent=2
-        ).encode("utf-8")
-
-    # ── JSON import ────────────────────────────────────────────────────────
+        return json.dumps(dict(sorted(out.items())), ensure_ascii=False, indent=2).encode("utf-8")
 
     async def import_json(self, raw: bytes) -> BulkImportResult:
-        """
-        Accepts raw JSON bytes (from file upload or pasted text).
-        Expected shape: { "keyName": { "ukr": "...", "eng": "..." }, ... }
-        """
         try:
             data = json.loads(raw.decode("utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
@@ -99,17 +71,9 @@ class MsgBulkService:
 
         return await self._upsert_from_dict(data)
 
-    # ── Excel export ───────────────────────────────────────────────────────
-
     async def export_excel(self) -> bytes:
-        """
-        Returns XLSX bytes.
-        Columns: key_name | <lang_short_name> ...
-        One row per MsgKey, one column per language.
-        """
         msg_keys = await self._repository.get_all()
 
-        # Collect ordered language short names
         lang_short_names: list[str] = []
         seen: set[str] = set()
         for mk in msg_keys:
@@ -123,7 +87,6 @@ class MsgBulkService:
         ws = wb.active
         ws.title = "Translations"
 
-        # Header row
         headers = ["key_name"] + lang_short_names
         for col_idx, header in enumerate(headers, start=1):
             cell = ws.cell(row=1, column=col_idx, value=header)
@@ -131,13 +94,8 @@ class MsgBulkService:
             cell.fill = _HEADER_FILL
             cell.alignment = Alignment(horizontal="center")
 
-        # Data rows
         for row_idx, mk in enumerate(msg_keys, start=2):
-            lang_value_map = {
-                msg.lang_data.short_name: msg.value
-                for msg in (mk.msg or [])
-                if msg.lang_data
-            }
+            lang_value_map = {msg.lang_data.short_name: msg.value for msg in (mk.msg or []) if msg.lang_data}
             ws.cell(row=row_idx, column=1, value=mk.name).fill = _KEY_FILL
             for col_idx, short_name in enumerate(lang_short_names, start=2):
                 ws.cell(
@@ -146,7 +104,6 @@ class MsgBulkService:
                     value=lang_value_map.get(short_name, ""),
                 )
 
-        # Column widths
         ws.column_dimensions[get_column_letter(1)].width = 40
         for col_idx in range(2, len(headers) + 1):
             ws.column_dimensions[get_column_letter(col_idx)].width = 50
@@ -155,16 +112,7 @@ class MsgBulkService:
         wb.save(buf)
         return buf.getvalue()
 
-    # ── Excel import ───────────────────────────────────────────────────────
-
     async def import_excel(self, raw: bytes) -> BulkImportResult:
-        """
-        Accepts XLSX bytes.
-        Expected layout:
-          Row 1 (header): key_name | <lang1> | <lang2> ...
-          Row 2+:         <key>    | <value1> | <value2> ...
-        Empty value cells are skipped (not deleted).
-        """
         try:
             wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
         except Exception as exc:
@@ -188,7 +136,7 @@ class MsgBulkService:
                 detail="First column header must be 'key'",
             )
 
-        lang_cols: list[str] = header[1:]  # short_names in column order
+        lang_cols: list[str] = header[1:]
 
         data: dict[str, dict[str, str]] = {}
         for row in rows[1:]:
@@ -210,25 +158,17 @@ class MsgBulkService:
 
         return await self._upsert_from_dict(data)
 
-    # ── Shared upsert logic ────────────────────────────────────────────────
-
-    async def _upsert_from_dict(
-        self, data: dict[str, dict[str, str]]
-    ) -> BulkImportResult:
-        """
-        table_data shape: { "key_name": { "lang_short": "value", ... }, ... }
-        Uses MsgFullService for consistent create/update rules.
-        """
+    async def _upsert_from_dict(self, data: dict[str, dict[str, str]]) -> BulkImportResult:
         lang_short_to_id = await self._lang_short_to_id()
         success, errors = 0, []
 
         for name, translations in data.items():
             name = name.strip()
             if not name:
-                errors.append("Empty key — skipped")
+                errors.append("Empty key - skipped")
                 continue
             if not isinstance(translations, dict):
-                errors.append(f"Key '{name}': translations must be an object — skipped")
+                errors.append(f"Key '{name}': translations must be an object - skipped")
                 continue
 
             msg_items = [
@@ -237,19 +177,15 @@ class MsgBulkService:
                 if k in lang_short_to_id and isinstance(v, str) and v.strip()
             ]
             if not msg_items:
-                errors.append(f"Key '{name}': no valid translations — skipped")
+                errors.append(f"Key '{name}': no valid translations - skipped")
                 continue
 
             try:
                 existing = await self._repository.get_by_field("name", name)
                 if existing:
-                    await self._full_svc.update_full_message(
-                        existing.id, FullMsgUpdate(name=name, msg=msg_items)
-                    )
+                    await self._full_svc.update_full_message(existing.id, FullMsgUpdate(name=name, msg=msg_items))
                 else:
-                    await self._full_svc.create_full_messages(
-                        [FullMsgCreate(name=name, msg=msg_items)]
-                    )
+                    await self._full_svc.create_full_messages([FullMsgCreate(name=name, msg=msg_items)])
                 success += 1
             except HTTPException as exc:
                 errors.append(f"Key '{name}': {exc.detail}")

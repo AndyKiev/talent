@@ -1,8 +1,6 @@
 from backend.api_v1.base.errors import DomainError, NotFoundError
 from backend.api_v1.base.success import DomainSuccess
 
-# ── Errors ────────────────────────────────────────────────────────────────────
-
 
 class PersonEventNotFound(NotFoundError):
     message_key = "personEventNotFound"
@@ -18,14 +16,11 @@ class PersonEventTypeNotFound(NotFoundError):
 
     def __init__(self, key: str) -> None:
         self.template_vars = {"key": key}
-        self.fallback = f"Person event type '{key}' not found — run the seed"
+        self.fallback = f"Person event type '{key}' not found - run the seed"
         super().__init__("PersonEventType", "key", key)
 
 
 class PersonEventNotPermittedForSex(DomainError):
-    """The surname-change event is restricted to women by default (the case it
-    was built for is marriage). An app setting can lift the restriction."""
-
     message_key = "personEventNotPermittedForSex"
 
     def __init__(self) -> None:
@@ -35,10 +30,6 @@ class PersonEventNotPermittedForSex(DomainError):
 
 
 class PersonEventSexUnknown(DomainError):
-    """persons.sex_id is nullable, so "not a woman" and "we do not know" are
-    different answers and must not share a message: one is a refusal, the other
-    is a missing prerequisite the user can fix."""
-
     message_key = "personEventSexUnknown"
 
     def __init__(self) -> None:
@@ -48,8 +39,6 @@ class PersonEventSexUnknown(DomainError):
 
 
 class PersonEventOutOfScope(DomainError):
-    """HRM may only record events for people inside their department scope."""
-
     message_key = "personEventOutOfScope"
 
     def __init__(self) -> None:
@@ -68,18 +57,12 @@ class PersonEventInvalidTransition(DomainError):
 
 
 class PersonEventNotEditable(DomainError):
-    """An applied event is history: correct it with a new event, not by editing
-    the record of what already happened."""
-
     message_key = "personEventNotEditable"
 
     def __init__(self) -> None:
         self.template_vars = {}
         self.fallback = "An applied person event can no longer be edited or deleted"
         super().__init__(self.fallback)
-
-
-# ── Success ───────────────────────────────────────────────────────────────────
 
 
 class PersonEventCreateSuccess(DomainSuccess):

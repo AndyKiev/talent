@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,39 +48,27 @@ class ProcessService(BaseService):
         records = await self.get_all(params=filters or None, sort_json=sort)
         return [ProcessSchema.model_validate(r) for r in records]
 
-    async def create_process(
-        self, process_in: ProcessCreate
-    ) -> MutationResponse[ProcessSchema]:
+    async def create_process(self, process_in: ProcessCreate) -> MutationResponse[ProcessSchema]:
         await self.exists_by_name(process_in.name, already_exists_exc=ProcessNameTaken)
         try:
             record = await self.create(process_in)
             schema = ProcessSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                ProcessCreateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(ProcessCreateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
             raise await self._resolve_domain_error(ProcessNameTaken(process_in.name))
 
-    async def update_process(
-        self, process_id: int, process_update: ProcessUpdate
-    ) -> MutationResponse[ProcessSchema]:
+    async def update_process(self, process_id: int, process_update: ProcessUpdate) -> MutationResponse[ProcessSchema]:
         if process_update.name:
-            await self.exists_by_name(
-                process_update.name, already_exists_exc=ProcessNameTaken
-            )
+            await self.exists_by_name(process_update.name, already_exists_exc=ProcessNameTaken)
         try:
             orm_record = await self.get_by_id(process_id)
             updated = await self.update(orm_record, process_update, partial=True)
             schema = ProcessSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                ProcessUpdateSuccess(schema.name)
-            )
+            detail = await self._resolve_domain_success(ProcessUpdateSuccess(schema.name))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                ProcessNameTaken(process_update.name or "")
-            )
+            raise await self._resolve_domain_error(ProcessNameTaken(process_update.name or ""))
 
     async def delete_process(self, process_id: int) -> None:
         record = await self.get_by_id(process_id)

@@ -1,4 +1,3 @@
-# backend/api_v1/planning/plan_report/plan_report_service.py
 from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +19,6 @@ from backend.api_v1.planning.plan_scope.plan_scope_schema import (
 )
 from backend.api_v1.region.region_schema import RegionSlim
 
-# Bucket key: (plan_department_id, job_group_id, talent_status_id)
 FactKey = tuple[int, int, int]
 
 
@@ -32,7 +30,6 @@ class PlanReportService(BaseService):
         session: AsyncSession | None = None,
     ):
         super().__init__(repository, user=user, session=session)
-        # Sibling repo shares the same AsyncSession.
         self.department_repo = DepartmentRepository(session=session)
 
     async def get_report(self, plan_session_id: int) -> PlanReportSchema:
@@ -43,18 +40,12 @@ class PlanReportService(BaseService):
         fact_rows = await self.repository.get_fact_rows()
         org_index = await self.department_repo.get_org_unit_index()
 
-        # The set of plan-row department instances we must match against.
         plan_dept_ids: set[int] = {s.department_id for s in scopes}
 
-        # Compute fact counts keyed by (plan_dept, job_group, talent_status_id).
-        per_status_counts = self.compute_fact_counts(
-            fact_rows, plan_dept_ids, org_index
-        )
+        per_status_counts = self.compute_fact_counts(fact_rows, plan_dept_ids, org_index)
 
-        # Region per department (one-to-one) for the region filter.
         region_map = await self.repository.get_region_map(plan_dept_ids)
 
-        # 3) Emit one report row per valued scope.
         rows: list[PlanReportRow] = []
         for scope in scopes:
             schema = PlanScopeSchema.model_validate(scope)
@@ -66,7 +57,7 @@ class PlanReportService(BaseService):
                     department_id=scope.department_id,
                     job_group_id=scope.job_group_id,
                     talent_status_id=scope.talent_status_id,
-                    plan=int(scope.value),  # guaranteed NOT NULL by the query
+                    plan=int(scope.value),
                     fact=fact,
                     department=schema.department,
                     job_group=schema.job_group,
@@ -77,10 +68,6 @@ class PlanReportService(BaseService):
 
         return PlanReportSchema(plan_session_id=plan_session_id, rows=rows)
 
-    # ------------------------------------------------------------------
-    # helpers
-    # ------------------------------------------------------------------
-
     @classmethod
     def compute_fact_counts(
         cls,
@@ -88,18 +75,6 @@ class PlanReportService(BaseService):
         plan_dept_ids: set[int],
         org_index: dict[int, tuple],
     ) -> dict[FactKey, int]:
-        """Bucket audit facts into counts keyed by
-        (plan_department_id, job_group_id, talent_status_id).
-
-        Per employee: pick the winning target period (lowest qty_months),
-        keep the DISTINCT (job_group, talent_status) pairs of the winning job
-        (job↔group is M2M, so a job in N groups counts toward N rows). A fact
-        maps to every plan department that is ancestor-or-self of the
-        employee's main department.
-
-        Shared by the plan report and the plan matrix so both use one source
-        of truth.
-        """
         min_qty: dict[int, int] = {}
         for fr in fact_rows:
             cur = min_qty.get(fr.employee_id)
@@ -115,9 +90,7 @@ class PlanReportService(BaseService):
             if prev is None or fr.main_department_id < prev:
                 emp_main_dept[fr.employee_id] = fr.main_department_id
             if fr.job_group_id is not None:
-                emp_pairs.setdefault(fr.employee_id, set()).add(
-                    (fr.job_group_id, fr.talent_status_id)
-                )
+                emp_pairs.setdefault(fr.employee_id, set()).add((fr.job_group_id, fr.talent_status_id))
 
         per_status_counts: dict[FactKey, int] = {}
         for employee_id, pairs in emp_pairs.items():
@@ -137,12 +110,6 @@ class PlanReportService(BaseService):
         plan_dept_ids: set[int],
         org_index: dict[int, tuple],
     ) -> set[int]:
-        """Walk UP from the employee's main department; collect every plan
-        department that is ancestor-or-self along the chain.
-
-        `org_index` maps dept id -> (parent_id, name, category_key).
-        Cycle-safe via `seen`.
-        """
         hits: set[int] = set()
         seen: set[int] = set()
         current: int | None = main_department_id
@@ -159,15 +126,8 @@ class PlanReportService(BaseService):
         scope,
         per_status_counts: dict[FactKey, int],
     ) -> int:
-        """Combined scope (talent_status_id IS NULL) => sum over all statuses
-        for that (department, job_group). Per-status scope => that status only.
-        """
         dept_id = scope.department_id
         jg_id = scope.job_group_id
         if scope.talent_status_id is None:
-            return sum(
-                cnt
-                for (d, j, _s), cnt in per_status_counts.items()
-                if d == dept_id and j == jg_id
-            )
+            return sum(cnt for (d, j, _s), cnt in per_status_counts.items() if d == dept_id and j == jg_id)
         return per_status_counts.get((dept_id, jg_id, scope.talent_status_id), 0)

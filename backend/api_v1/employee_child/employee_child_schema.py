@@ -8,8 +8,6 @@ class EmployeeChildBase(BaseModel):
 
 
 class EmployeeChildCreate(EmployeeChildBase):
-    # The HTTP API speaks employee_id; the service resolves it to the
-    # employee's person_id (children belong to the person).
     employee_id: int
 
 

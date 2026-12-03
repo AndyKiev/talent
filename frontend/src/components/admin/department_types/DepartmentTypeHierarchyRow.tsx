@@ -1,40 +1,27 @@
-// src/components/admin/department_types/DepartmentTypeHierarchyRow.tsx
-import { useState, useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-    Box,
-    Chip,
-    CircularProgress,
-    Collapse,
-    IconButton,
-    Switch,
-    Tooltip,
-    Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import LinkOffIcon from '@mui/icons-material/LinkOff';
-import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
+import { useState, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Box, Chip, CircularProgress, Collapse, IconButton, Switch, Tooltip, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import LinkOffIcon from "@mui/icons-material/LinkOff";
+import DriveFileMoveIcon from "@mui/icons-material/DriveFileMove";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 
-import type { DepartmentType } from './departmentTypeApi';
-import {
-    fetchChildrenByParent,
-    type DepartmentTypeChild,
-} from './departmentTypeParentalLinkApi';
-import { deptTypeChildrenQK } from './useDepartmentTypeLinkMutations';
-import type { PendingEdit } from '../../ui/FieldEditConfirmDialog';
-import type { UseMutationResult } from '@tanstack/react-query';
-import type { MutationResponse } from './departmentTypeParentalLinkApi';
-import { DepartmentTypeLinkDialog } from './DepartmentTypeLinkDialog';
-import { DepartmentTypeMoveDialog } from './DepartmentTypeMoveDialog';
-import { TextEditCell } from '../TextEditCell';
-import { ReadonlyCell } from '../ReadonlyCell';
-import { formatToUkrDate } from '../../../utils/dateFormatter';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
+import type { DepartmentType } from "./departmentTypeApi";
+import { fetchChildrenByParent, type DepartmentTypeChild } from "./departmentTypeParentalLinkApi";
+import { deptTypeChildrenQK } from "./useDepartmentTypeLinkMutations";
+import type { PendingEdit } from "../../ui/FieldEditConfirmDialog";
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { MutationResponse } from "./departmentTypeParentalLinkApi";
+import { DepartmentTypeLinkDialog } from "./DepartmentTypeLinkDialog";
+import { DepartmentTypeMoveDialog } from "./DepartmentTypeMoveDialog";
+import { TextEditCell } from "../TextEditCell";
+import { ReadonlyCell } from "../ReadonlyCell";
+import { formatToUkrDate } from "../../../utils/dateFormatter";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
 
 interface MoveVars {
     linkId: number;
@@ -55,32 +42,35 @@ interface Props {
     updateIsPending: boolean;
     deleteIsPending: boolean;
     deleteLinkIsPending: boolean;
-    createLinkMutation: UseMutationResult<MutationResponse<unknown>, Error, { child_id: number; parent_id: number; is_active?: boolean }>;
+    createLinkMutation: UseMutationResult<
+        MutationResponse<unknown>,
+        Error,
+        { child_id: number; parent_id: number; is_active?: boolean }
+    >;
     updateLinkMutation: UseMutationResult<MutationResponse<unknown>, Error, MoveVars>;
     toggleLinkActiveMutation: UseMutationResult<MutationResponse<unknown>, Error, ToggleLinkVars>;
     onToggleActive: (type: DepartmentType) => void;
     onDeleteClick: (type: DepartmentType) => void;
     onRequestEdit: (pending: PendingEdit) => void;
     onDeleteLink: (linkId: number, parentId: number) => void;
-    /** Snackbar setter — passed down for the link dialog */
-    setSnackbar: (s: { open: boolean; message: string; severity: 'success' | 'error' }) => void;
+    setSnackbar: (s: { open: boolean; message: string; severity: "success" | "error" }) => void;
 }
 
 export function DepartmentTypeHierarchyRow({
-                                               type,
-                                               allTypes,
-                                               depth = 0,
-                                               updateIsPending,
-                                               deleteIsPending,
-                                               deleteLinkIsPending,
-                                               createLinkMutation,
-                                               updateLinkMutation,
-                                               toggleLinkActiveMutation,
-                                               onToggleActive,
-                                               onDeleteClick,
-                                               onRequestEdit,
-                                               onDeleteLink,
-                                           }: Props) {
+    type,
+    allTypes,
+    depth = 0,
+    updateIsPending,
+    deleteIsPending,
+    deleteLinkIsPending,
+    createLinkMutation,
+    updateLinkMutation,
+    toggleLinkActiveMutation,
+    onToggleActive,
+    onDeleteClick,
+    onRequestEdit,
+    onDeleteLink,
+}: Props) {
     const getString = useString({ str });
 
     const [expanded, setExpanded] = useState(false);
@@ -88,8 +78,6 @@ export function DepartmentTypeHierarchyRow({
     const [linkDialogOpen, setLinkDialogOpen] = useState(false);
     const [moveChild, setMoveChild] = useState<DepartmentTypeChild | null>(null);
 
-    // Always fetch children (cheap + cached) so we know leaf-status & count
-    // up front — no API change needed.
     const {
         data: children = [],
         isLoading: childrenLoading,
@@ -107,8 +95,8 @@ export function DepartmentTypeHierarchyRow({
         (val: string) => {
             onRequestEdit({
                 id: type.id,
-                fieldLabel: getString('name') || 'Name',
-                field: 'name',
+                fieldLabel: getString("name") || "Name",
+                field: "name",
                 newValue: val,
                 oldValue: type.name,
             });
@@ -133,45 +121,39 @@ export function DepartmentTypeHierarchyRow({
 
     return (
         <Box>
-            {/* ── Row ────────────────────────────────────────────────────────── */}
             <Box
                 sx={{
-                    display: 'flex',
-                    alignItems: 'center',
+                    display: "flex",
+                    alignItems: "center",
                     gap: 1,
-                    pl: depth > 0 ? '12px' : `${indentPx + 8}px`,
+                    pl: depth > 0 ? "12px" : `${indentPx + 8}px`,
                     pr: 1,
                     py: 0.75,
                     minHeight: 48,
-                    borderLeft: depth > 0 ? '2px solid' : 'none',
-                    borderLeftColor: 'divider',
+                    borderLeft: depth > 0 ? "2px solid" : "none",
+                    borderLeftColor: "divider",
                     ml: depth > 0 ? `${indentPx - 4}px` : 0,
-                    '&:hover': { bgcolor: 'action.hover' },
-                    transition: 'background-color 0.15s',
+                    "&:hover": { bgcolor: "action.hover" },
+                    transition: "background-color 0.15s",
                     borderRadius: 1,
                 }}
             >
-                {/* Expand toggle — or leaf dot when no children */}
                 {isLeaf ? (
-                    <Tooltip title={getString('leafDepartmentType') || 'No child types (leaf)'}>
+                    <Tooltip title={getString("leafDepartmentType") || "No child types (leaf)"}>
                         <Box
                             sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
                                 width: 28,
                                 flexShrink: 0,
                             }}
                         >
-                            <FiberManualRecordIcon sx={{ fontSize: 8, color: 'text.disabled' }} />
+                            <FiberManualRecordIcon sx={{ fontSize: 8, color: "text.disabled" }} />
                         </Box>
                     </Tooltip>
                 ) : (
-                    <IconButton
-                        size="small"
-                        onClick={() => setExpanded((p) => !p)}
-                        sx={{ p: 0.25, flexShrink: 0 }}
-                    >
+                    <IconButton size="small" onClick={() => setExpanded((p) => !p)} sx={{ p: 0.25, flexShrink: 0 }}>
                         {expanded ? (
                             <ExpandMoreIcon sx={{ fontSize: 18 }} />
                         ) : (
@@ -180,12 +162,8 @@ export function DepartmentTypeHierarchyRow({
                     </IconButton>
                 )}
 
-                {/* Name inline edit */}
-                <Box
-                    sx={{ minWidth: 160, flex: '1 1 auto' }}
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    {editingField === 'name' ? (
+                <Box sx={{ minWidth: 160, flex: "1 1 auto" }} onClick={(e) => e.stopPropagation()}>
+                    {editingField === "name" ? (
                         <TextEditCell
                             value={type.name}
                             onSave={handleNameSave}
@@ -195,36 +173,36 @@ export function DepartmentTypeHierarchyRow({
                     ) : (
                         <ReadonlyCell
                             value={type.name}
-                            onEdit={(e) => { e.stopPropagation(); setEditingField('name'); }}
-                            editTitle={getString('editName') || 'Edit name'}
+                            onEdit={(e) => {
+                                e.stopPropagation();
+                                setEditingField("name");
+                            }}
+                            editTitle={getString("editName") || "Edit name"}
                         />
                     )}
                 </Box>
 
-                {/* Child count badge (branches only) */}
                 {!isLeaf && childCount > 0 && (
-                    <Tooltip title={getString('childTypesCount') || 'Linked child types'}>
+                    <Tooltip title={getString("childTypesCount") || "Linked child types"}>
                         <Chip
                             label={childCount}
                             size="small"
                             variant="outlined"
                             color="primary"
-                            sx={{ fontSize: '0.7rem', height: 20, minWidth: 28, flexShrink: 0 }}
+                            sx={{ fontSize: "0.7rem", height: 20, minWidth: 28, flexShrink: 0 }}
                         />
                     </Tooltip>
                 )}
 
-                {/* Active badge */}
                 <Chip
-                    label={type.is_active ? (getString('active') || 'Active') : (getString('inactive') || 'Inactive')}
+                    label={type.is_active ? getString("active") || "Active" : getString("inactive") || "Inactive"}
                     size="small"
-                    color={type.is_active ? 'success' : 'default'}
-                    sx={{ fontSize: '0.7rem', height: 20, flexShrink: 0 }}
+                    color={type.is_active ? "success" : "default"}
+                    sx={{ fontSize: "0.7rem", height: 20, flexShrink: 0 }}
                 />
 
-                {/* Active toggle */}
                 <Box onClick={(e) => e.stopPropagation()} sx={{ flexShrink: 0 }}>
-                    <Tooltip title={getString('toggleActive') || 'Toggle active'}>
+                    <Tooltip title={getString("toggleActive") || "Toggle active"}>
                         <Switch
                             size="small"
                             checked={type.is_active}
@@ -234,41 +212,48 @@ export function DepartmentTypeHierarchyRow({
                     </Tooltip>
                 </Box>
 
-                {/* Created at */}
                 <Typography
                     variant="caption"
-                    sx={{ color: 'text.disabled', fontFamily: 'monospace', flexShrink: 0, display: { xs: 'none', md: 'block' } }}
+                    sx={{
+                        color: "text.disabled",
+                        fontFamily: "monospace",
+                        flexShrink: 0,
+                        display: { xs: "none", md: "block" },
+                    }}
                 >
                     {formatToUkrDate(type.created_at)}
                 </Typography>
 
-                {/* ID badge */}
                 <Typography
                     variant="caption"
-                    sx={{ color: 'text.disabled', fontFamily: 'monospace', ml: 'auto', flexShrink: 0 }}
+                    sx={{ color: "text.disabled", fontFamily: "monospace", ml: "auto", flexShrink: 0 }}
                 >
                     #{type.id}
                 </Typography>
 
-                {/* Add child link */}
-                <Tooltip title={getString('addChildDepartmentType') || 'Add child type link'}>
+                <Tooltip title={getString("addChildDepartmentType") || "Add child type link"}>
                     <IconButton
                         size="small"
                         color="primary"
-                        onClick={(e) => { e.stopPropagation(); setLinkDialogOpen(true); }}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setLinkDialogOpen(true);
+                        }}
                     >
                         <AddIcon sx={{ fontSize: 16 }} />
                     </IconButton>
                 </Tooltip>
 
-                {/* Delete type */}
-                <Tooltip title={getString('delete') || 'Delete'}>
+                <Tooltip title={getString("delete") || "Delete"}>
                     <span>
                         <IconButton
                             size="small"
                             color="error"
                             disabled={deleteIsPending}
-                            onClick={(e) => { e.stopPropagation(); onDeleteClick(type); }}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteClick(type);
+                            }}
                         >
                             <DeleteIcon sx={{ fontSize: 16 }} />
                         </IconButton>
@@ -276,11 +261,10 @@ export function DepartmentTypeHierarchyRow({
                 </Tooltip>
             </Box>
 
-            {/* ── Children (branches only, when expanded) ─────────────────── */}
             {!isLeaf && (
                 <Collapse in={expanded} timeout="auto" unmountOnExit>
                     {childrenLoading && (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 1, pl: `${indentPx + 40}px` }}>
+                        <Box sx={{ display: "flex", justifyContent: "center", py: 1, pl: `${indentPx + 40}px` }}>
                             <CircularProgress size={18} />
                         </Box>
                     )}
@@ -303,7 +287,6 @@ export function DepartmentTypeHierarchyRow({
                 </Collapse>
             )}
 
-            {/* ── Add link dialog ─────────────────────────────────────────── */}
             <DepartmentTypeLinkDialog
                 open={linkDialogOpen}
                 parentType={type}
@@ -313,7 +296,6 @@ export function DepartmentTypeHierarchyRow({
                 onClose={() => setLinkDialogOpen(false)}
             />
 
-            {/* ── Move child dialog ───────────────────────────────────────── */}
             <DepartmentTypeMoveDialog
                 open={!!moveChild}
                 childType={moveChild ? { ...type, id: moveChild.id, name: moveChild.name } : null}
@@ -326,8 +308,6 @@ export function DepartmentTypeHierarchyRow({
         </Box>
     );
 }
-
-// ── Small sub-component for a linked child row ──────────────────────────────
 
 interface ChildLinkRowProps {
     child: DepartmentTypeChild;
@@ -342,52 +322,49 @@ interface ChildLinkRowProps {
 }
 
 function ChildLinkRow({
-                          child,
-                          parentId,
-                          indentPx,
-                          deleteLinkIsPending,
-                          toggleLinkIsPending,
-                          onDeleteLink,
-                          onToggleLinkActive,
-                          onMoveClick,
-                          getString,
-                      }: ChildLinkRowProps) {
+    child,
+    parentId,
+    indentPx,
+    deleteLinkIsPending,
+    toggleLinkIsPending,
+    onDeleteLink,
+    onToggleLinkActive,
+    onMoveClick,
+    getString,
+}: ChildLinkRowProps) {
     return (
         <Box
             sx={{
-                display: 'flex',
-                alignItems: 'center',
+                display: "flex",
+                alignItems: "center",
                 gap: 1,
                 pl: `${indentPx}px`,
                 pr: 1,
                 py: 0.5,
                 minHeight: 36,
-                borderLeft: '2px solid',
-                borderLeftColor: 'primary.light',
+                borderLeft: "2px solid",
+                borderLeftColor: "primary.light",
                 ml: `${indentPx - 4}px`,
-                '&:hover': { bgcolor: 'action.hover' },
+                "&:hover": { bgcolor: "action.hover" },
                 borderRadius: 1,
             }}
         >
-            {/* Child name */}
-            <Typography variant="body2" sx={{ flex: 1, pl: '12px' }}>
+            <Typography variant="body2" sx={{ flex: 1, pl: "12px" }}>
                 {child.name}
             </Typography>
 
-            {/* Active chip */}
             <Chip
-                label={child.is_active ? (getString('active') || 'Active') : (getString('inactive') || 'Inactive')}
+                label={child.is_active ? getString("active") || "Active" : getString("inactive") || "Inactive"}
                 size="small"
-                color={child.is_active ? 'success' : 'default'}
-                sx={{ fontSize: '0.7rem', height: 20 }}
+                color={child.is_active ? "success" : "default"}
+                sx={{ fontSize: "0.7rem", height: 20 }}
             />
 
-            {/* Link-active toggle */}
             <Tooltip
                 title={
                     child.link_is_active
-                        ? getString('linkActive') || 'Link active — click to deactivate'
-                        : getString('linkInactive') || 'Link inactive — click to activate'
+                        ? getString("linkActive") || "Link active - click to deactivate"
+                        : getString("linkInactive") || "Link inactive - click to activate"
                 }
             >
                 <span>
@@ -401,16 +378,11 @@ function ChildLinkRow({
                 </span>
             </Tooltip>
 
-            {/* link_id badge */}
-            <Typography
-                variant="caption"
-                sx={{ color: 'text.disabled', fontFamily: 'monospace' }}
-            >
+            <Typography variant="caption" sx={{ color: "text.disabled", fontFamily: "monospace" }}>
                 link #{child.link_id}
             </Typography>
 
-            {/* Move button */}
-            <Tooltip title={getString('moveDepartmentType') || 'Move to another parent'}>
+            <Tooltip title={getString("moveDepartmentType") || "Move to another parent"}>
                 <span>
                     <IconButton
                         size="small"
@@ -423,8 +395,7 @@ function ChildLinkRow({
                 </span>
             </Tooltip>
 
-            {/* Unlink button */}
-            <Tooltip title={getString('removeLink') || 'Remove link'}>
+            <Tooltip title={getString("removeLink") || "Remove link"}>
                 <span>
                     <IconButton
                         size="small"

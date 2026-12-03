@@ -1,5 +1,3 @@
-# from fastapi import APIRouter, Depends, status, Query
-# from fastapi.security import HTTPBearer
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -10,7 +8,6 @@ from backend.api_v1.msg_key.msg_key_dependencies import (
     msg_key_by_id,
 )
 
-# from pydantic import BaseModel
 from backend.api_v1.msg_key.msg_key_model import MsgKey as MsgKeyModel
 from backend.api_v1.msg_key.msg_key_schema import (
     MsgKey as MsgKeySchema,
@@ -26,7 +23,6 @@ from backend.utils.enums import EssenceName, OperationVerb
 router = APIRouter(
     prefix="/msg_keys",
     tags=["Message Keys"],
-    # dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
 
@@ -67,7 +63,7 @@ async def create_msg_key(
 )
 async def update_msg_key(
     msg_key_update: MsgKeyUpdate,
-    msg_key: MsgKeyModel = Depends(msg_key_by_id),  # ← LangModel not LangSchema
+    msg_key: MsgKeyModel = Depends(msg_key_by_id),
     service: Annotated[MsgKeyService, Depends(get_msg_key_service)] = None,
 ):
     return await service.update(msg_key, msg_key_update)
@@ -80,6 +76,6 @@ async def update_msg_key(
 )
 async def delete_msg_key(
     service: Annotated[MsgKeyService, Depends(get_msg_key_service)],
-    msg_key: MsgKeyModel = Depends(msg_key_by_id),  # ← LangModel not LangSchema
+    msg_key: MsgKeyModel = Depends(msg_key_by_id),
 ):
     await service.delete(msg_key)

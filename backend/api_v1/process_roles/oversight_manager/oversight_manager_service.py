@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,10 +35,6 @@ from backend.api_v1.process_roles.process_role_holder_employee_link.process_role
     ProcessRoleHolderEmployeeLinkRepository,
 )
 
-# Self-service "pick my oversight manager" within people-review. The oversight role
-# is the people_review process role(s) with link_target='employee' (the same roster
-# concept the admin assigns). Candidates are EXISTING holders only — the employee
-# cannot create a new reviewer here.
 PEOPLE_REVIEW_PROCESS_KEY = "people_review"
 
 
@@ -54,9 +49,6 @@ class OversightManagerService(BaseService):
         self.holder_repository = ProcessRoleHolderRepository(session=session)
 
     async def _oversight_role_ids(self) -> list[int]:
-        """Active people_review roles whose holders are linked to employees
-        (link_target='employee') — i.e. the 'oversight' roles. Realistically one;
-        querying as a set keeps it correct if more than one is ever configured."""
         stmt = (
             select(ProcessRole.id)
             .join(Process, ProcessRole.process_id == Process.id)
@@ -69,15 +61,7 @@ class OversightManagerService(BaseService):
         result = await self.session.scalars(stmt)
         return list(result.all())
 
-    async def get_candidate_managers(
-        self, short: bool = False
-    ) -> list[OversightManagerOption]:
-        """Existing oversight reviewers the user may pick, excluding themselves.
-
-        When ``short=True``, the list is built directly from employees whose main
-        department falls within the user's branch (own department + parent +
-        siblings) AND whose job is linked to the oversight role. Holder records
-        are auto-created for qualified employees who don't have one yet."""
+    async def get_candidate_managers(self, short: bool = False) -> list[OversightManagerOption]:
         role_ids = await self._oversight_role_ids()
         if not role_ids:
             return []
@@ -85,7 +69,6 @@ class OversightManagerService(BaseService):
         if short:
             return await self._build_short_list(role_ids)
 
-        # Full list: all existing oversight holders (excluding self).
         stmt = (
             select(ProcessRoleHolder)
             .where(
@@ -106,26 +89,18 @@ class OversightManagerService(BaseService):
             for h in holders
         ]
 
-    async def _build_short_list(
-        self, oversight_role_ids: list[int]
-    ) -> list[OversightManagerOption]:
-        """Build the short list from employees (not existing holders). Finds
-        employees whose main department falls within the user's branch AND whose
-        job is linked to oversight. Auto-creates ProcessRoleHolder records for
-        qualified employees who don't have one yet."""
+    async def _build_short_list(self, oversight_role_ids: list[int]) -> list[OversightManagerOption]:
 
-        # 1. Get current user's main department
         main_dept = await self.session.scalar(
             select(EmployeeDepartment).where(
                 EmployeeDepartment.employee_id == self.user.id,
             )
         )
         if not main_dept:
-            return []  # User has no main department → no short list possible
+            return []
 
         department_ids = {main_dept.department_id}
 
-        # 2. Get parent + sibling departments
         parent_dept_id = await self.session.scalar(
             select(Department.parent_id).where(
                 Department.id == main_dept.department_id,
@@ -140,7 +115,6 @@ class OversightManagerService(BaseService):
             )
             department_ids.update(sibling_ids_result.all())
 
-        # 3. Find employees whose main department is in department_ids
         employee_ids_in_scope_result = await self.session.scalars(
             select(EmployeeDepartment.employee_id).where(
                 EmployeeDepartment.department_id.in_(department_ids),
@@ -150,7 +124,6 @@ class OversightManagerService(BaseService):
         if not employee_ids_in_scope:
             return []
 
-        # 4. Among those, find employees whose job is linked to oversight
         job_linked_result = await self.session.scalars(
             select(Employee.id)
             .join(JobProcessRoleLink, Employee.job_id == JobProcessRoleLink.job_id)
@@ -160,13 +133,10 @@ class OversightManagerService(BaseService):
             )
         )
         qualified_employee_ids = set(job_linked_result.all())
-        # Exclude self
         qualified_employee_ids.discard(self.user.id)
         if not qualified_employee_ids:
             return []
 
-        # 5. For each qualified employee, ensure a ProcessRoleHolder exists.
-        #    Use the first oversight role_id (typically there is just one).
         first_role_id = oversight_role_ids[0]
         options: list[OversightManagerOption] = []
 
@@ -183,19 +153,12 @@ class OversightManagerService(BaseService):
                     )
                 )
 
-        # Commit so the auto-created holders survive for the subsequent
-        # set_my_oversight_manager PUT request.
         await self.session.commit()
 
-        # Sort by holder name for stable UI ordering
         options.sort(key=lambda o: o.holder_name or o.holder_code or "")
         return options
 
-    async def _ensure_holder(
-        self, employee_id: int, process_role_id: int
-    ) -> ProcessRoleHolder | None:
-        """Return the existing ProcessRoleHolder for (role, employee) or create
-        one if it doesn't exist. Returns None if the employee doesn't exist."""
+    async def _ensure_holder(self, employee_id: int, process_role_id: int) -> ProcessRoleHolder | None:
         existing = await self.session.scalar(
             select(ProcessRoleHolder).where(
                 ProcessRoleHolder.process_role_id == process_role_id,
@@ -205,10 +168,7 @@ class OversightManagerService(BaseService):
         if existing:
             return existing
 
-        # Verify the employee exists
-        emp = await self.session.scalar(
-            select(Employee).where(Employee.id == employee_id)
-        )
+        emp = await self.session.scalar(select(Employee).where(Employee.id == employee_id))
         if not emp:
             return None
 
@@ -219,13 +179,10 @@ class OversightManagerService(BaseService):
         )
         self.session.add(holder)
         await self.session.flush()
-        # Refresh to load relationships (holder, assigner names)
         await self.session.refresh(holder)
         return holder
 
     async def get_my_manager(self) -> MyOversightManager | None:
-        """The current user's chosen oversight manager (their single oversight
-        link), or None when they have not picked one."""
         role_ids = await self._oversight_role_ids()
         if not role_ids:
             return None
@@ -246,26 +203,17 @@ class OversightManagerService(BaseService):
             holder_name=holder.holder_name if holder else None,
         )
 
-    async def set_my_manager(
-        self, payload: SetOversightManager
-    ) -> MutationResponse[MyOversightManager]:
-        """Set (or replace) the current user's oversight manager. The chosen holder
-        must be an existing oversight holder and not the user themselves. The unique
-        (process_role_id, employee_id) constraint allows one oversight manager per
-        employee, so any prior oversight link of the user is replaced."""
+    async def set_my_manager(self, payload: SetOversightManager) -> MutationResponse[MyOversightManager]:
         role_ids = await self._oversight_role_ids()
         if not role_ids:
             raise await self._resolve_domain_error(OversightRoleNotConfigured())
 
         holder = await self.holder_repository.get_by_id(payload.process_role_holder_id)
         if holder is None or holder.process_role_id not in role_ids:
-            raise await self._resolve_domain_error(
-                OversightHolderInvalid(payload.process_role_holder_id)
-            )
+            raise await self._resolve_domain_error(OversightHolderInvalid(payload.process_role_holder_id))
         if holder.holder_employee_id == self.user.id:
             raise await self._resolve_domain_error(OversightManagerSelf())
 
-        # Drop any existing oversight link(s) for self, then create the chosen one.
         existing = (
             await self.session.scalars(
                 select(ProcessRoleHolderEmployeeLink).where(
@@ -276,12 +224,11 @@ class OversightManagerService(BaseService):
         ).all()
         for link in existing:
             await self.session.delete(link)
-        # Emit the deletes before inserting so we don't trip the unique slot.
         await self.session.flush()
 
         new_link = ProcessRoleHolderEmployeeLink(
             process_role_holder_id=holder.id,
-            process_role_id=holder.process_role_id,  # derived from holder, never client
+            process_role_id=holder.process_role_id,
             employee_id=self.user.id,
         )
         self.session.add(new_link)
@@ -295,15 +242,11 @@ class OversightManagerService(BaseService):
             holder_code=holder.holder_code,
             holder_name=holder.holder_name,
         )
-        label = (
-            holder.holder_name or holder.holder_code or str(holder.holder_employee_id)
-        )
+        label = holder.holder_name or holder.holder_code or str(holder.holder_employee_id)
         detail = await self._resolve_domain_success(OversightManagerSetSuccess(label))
         return MutationResponse(detail=detail, data=data)
 
     async def clear_my_manager(self) -> MutationResponse[None]:
-        """Disconnect the current user's oversight manager (delete their oversight
-        link, if any). Idempotent — succeeds even when nothing was set."""
         role_ids = await self._oversight_role_ids()
         if role_ids:
             existing = (

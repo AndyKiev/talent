@@ -1,7 +1,6 @@
-// CopyButtonNew.tsx
-import { IconButton } from '@mui/material';
-import FileCopyIcon from '@mui/icons-material/FileCopy';
-import React from 'react';
+import { IconButton } from "@mui/material";
+import FileCopyIcon from "@mui/icons-material/FileCopy";
+import React from "react";
 
 interface CopyButtonProps {
     textToCopy: string;
@@ -9,19 +8,19 @@ interface CopyButtonProps {
     successMessage: string;
     title: string;
     disabled?: boolean;
-    size?: 'small' | 'medium';
+    size?: "small" | "medium";
     sx?: object;
 }
 
 export default function CopyButton({
-                                       textToCopy,
-                                       onCopy,
-                                       successMessage,
-                                       title,
-                                       disabled = false,
-                                       size = 'small',
-                                       sx = {}
-                                   }: CopyButtonProps) {
+    textToCopy,
+    onCopy,
+    successMessage,
+    title,
+    disabled = false,
+    size = "small",
+    sx = {},
+}: CopyButtonProps) {
     const handleClick = (event: React.MouseEvent) => {
         event.stopPropagation();
         onCopy(textToCopy, successMessage);
@@ -33,9 +32,9 @@ export default function CopyButton({
         <IconButton
             size={size}
             sx={{
-                padding: '2px',
-                '& .MuiSvgIcon-root': { fontSize: '16px' },
-                ...sx
+                padding: "2px",
+                "& .MuiSvgIcon-root": { fontSize: "16px" },
+                ...sx,
             }}
             color="default"
             onClick={handleClick}

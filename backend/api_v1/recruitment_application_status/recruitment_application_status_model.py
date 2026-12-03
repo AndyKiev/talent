@@ -15,12 +15,8 @@ if TYPE_CHECKING:
 class RecruitmentApplicationStatus(IntIdPkMixin, Base):
     __tablename__ = "recruitment_application_statuses"
 
-    # Fixed set seeded by migration: applied / screen / interview / offer /
-    # hired / rejected. Transitions enforced by the pipeline state machine.
     name: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     description: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    # Stage order (applied=0 … rejected=5); drives the kanban column order and
-    # the "furthest stage" derivation on a candidate.
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     applications: Mapped[list["RecruitmentApplication"]] = relationship(

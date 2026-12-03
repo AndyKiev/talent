@@ -1,11 +1,10 @@
-// src/components/admin/department_categories/useDepartmentCategoryColumns.tsx
-import React from 'react';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
+import React from "react";
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 
-import type { DepartmentCategory } from './departmentCategoryApi.ts';
-import type { GetStringFn } from '../../../types/getStringFn.ts';
-import { formatToUkrDate } from '../../../utils/dateFormatter.ts';
-import { makeTextEditCol, makeToggleCol, deleteActionCol, type EditingState } from '../../../utils/columnBuilders';
+import type { DepartmentCategory } from "./departmentCategoryApi.ts";
+import type { GetStringFn } from "../../../types/getStringFn.ts";
+import { formatToUkrDate } from "../../../utils/dateFormatter.ts";
+import { makeTextEditCol, makeToggleCol, deleteActionCol, type EditingState } from "../../../utils/columnBuilders";
 
 interface Params {
     getString: GetStringFn;
@@ -38,27 +37,30 @@ export function useDepartmentCategoryColumns({
     deleteIsPending,
     orderColumn,
 }: Params): GridColDef[] {
-
     const textEditCol = makeTextEditCol<DepartmentCategory>({
-        getString, editingState, onEditFieldClick, onRequestSave, onCancelEdit, updateIsPending,
+        getString,
+        editingState,
+        onEditFieldClick,
+        onRequestSave,
+        onCancelEdit,
+        updateIsPending,
     });
 
     const toggleCol = makeToggleCol<DepartmentCategory>({ getString, toggleIsPending });
 
     return [
         ...(orderColumn ? [orderColumn] : []),
-        textEditCol('name', 'name', 200, 1),
-        textEditCol('key', 'key', 160, 0.7),
-        textEditCol('description', 'description', 240, 1),
-        toggleCol('is_active', 'isActive', onToggleActive),
-        toggleCol('is_main', 'isMain', onToggleMain),
-        toggleCol('is_responsibility', 'isResponsibility', onToggleResponsibility),
+        textEditCol("name", "name", 200, 1),
+        textEditCol("key", "key", 160, 0.7),
+        textEditCol("description", "description", 240, 1),
+        toggleCol("is_active", "isActive", onToggleActive),
+        toggleCol("is_main", "isMain", onToggleMain),
+        toggleCol("is_responsibility", "isResponsibility", onToggleResponsibility),
         {
-            field: 'created_at',
-            headerName: getString('createdAt'),
+            field: "created_at",
+            headerName: getString("createdAt"),
             width: 160,
-            renderCell: (params: GridRenderCellParams<DepartmentCategory>) =>
-                formatToUkrDate(params.row.created_at),
+            renderCell: (params: GridRenderCellParams<DepartmentCategory>) => formatToUkrDate(params.row.created_at),
         },
         deleteActionCol<DepartmentCategory>({ getString, onDeleteClick, deleteIsPending }),
     ];

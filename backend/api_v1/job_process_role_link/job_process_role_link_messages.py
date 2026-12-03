@@ -11,13 +11,8 @@ class JobProcessRoleLinkNotFound(NotFoundError):
 
     def __init__(self, job_id: int, process_role_id: int) -> None:
         self.template_vars = {"jobId": job_id, "processRoleId": process_role_id}
-        self.fallback = (
-            f"Link between job ID {job_id} and process role ID {process_role_id} "
-            f"not found"
-        )
-        super().__init__(
-            "JobProcessRoleLink", "job_id/process_role_id", f"{job_id}/{process_role_id}"
-        )
+        self.fallback = f"Link between job ID {job_id} and process role ID {process_role_id} not found"
+        super().__init__("JobProcessRoleLink", "job_id/process_role_id", f"{job_id}/{process_role_id}")
 
 
 class JobAlreadyLinkedToProcessRole(AlreadyExistsError):
@@ -29,13 +24,8 @@ class JobAlreadyLinkedToProcessRole(AlreadyExistsError):
             "processName": process_name,
             "roleName": role_name,
         }
-        self.fallback = (
-            f"Job '{job_name}' is already linked to "
-            f"'{process_name} / {role_name}'"
-        )
-        super().__init__(
-            "JobProcessRoleLink", "job/process_role", f"{job_name}/{process_name}/{role_name}"
-        )
+        self.fallback = f"Job '{job_name}' is already linked to '{process_name} / {role_name}'"
+        super().__init__("JobProcessRoleLink", "job/process_role", f"{job_name}/{process_name}/{role_name}")
 
 
 class JobProcessRoleLinkDeleteError(DeleteError):
@@ -43,10 +33,7 @@ class JobProcessRoleLinkDeleteError(DeleteError):
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"Job process role link '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Job process role link '{name}' cannot be deleted because it is referenced by other records"
         super().__init__("JobProcessRoleLink", name)
 
 
@@ -86,10 +73,7 @@ class JobProcessRoleLinkCreateSuccess(CreateSuccess):
             "processName": process_name,
             "roleName": role_name,
         }
-        self.fallback = (
-            f"Job '{job_name}' successfully linked to "
-            f"process role '{process_name} / {role_name}'"
-        )
+        self.fallback = f"Job '{job_name}' successfully linked to process role '{process_name} / {role_name}'"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -102,9 +86,7 @@ class JobProcessRoleLinkDepartmentTypesSetSuccess(DomainSuccess):
             "roleName": role_name,
             "count": count,
         }
-        self.fallback = (
-            f"'{job_name}' / '{role_name}': now overseeing {count} department type(s)"
-        )
+        self.fallback = f"'{job_name}' / '{role_name}': now overseeing {count} department type(s)"
         DomainSuccess.__init__(self, self.fallback)
 
 
@@ -117,8 +99,5 @@ class JobProcessRoleLinkDeleteSuccess(DeleteSuccess):
             "processName": process_name,
             "roleName": role_name,
         }
-        self.fallback = (
-            f"Job '{job_name}' successfully removed from "
-            f"process role '{process_name} / {role_name}'"
-        )
+        self.fallback = f"Job '{job_name}' successfully removed from process role '{process_name} / {role_name}'"
         DomainSuccess.__init__(self, self.fallback)

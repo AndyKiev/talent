@@ -1,6 +1,3 @@
-// src/components/layout/AccessTestDialog.tsx
-// Developer-only dialog to enter/update/exit "test as group" mode: act as only
-// the selected authorisation groups (losing bypass) to manually test access.
 import { type FC, useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -44,13 +41,10 @@ const AccessTestDialog: FC<AccessTestDialogProps> = ({ open, onClose, onNotify }
         staleTime: 0,
     });
 
-    // Seed the checkboxes from the persisted mode whenever the dialog (re)opens.
     useEffect(() => {
         if (open && state) setSelected(new Set(state.group_ids));
     }, [open, state]);
 
-    // After any change: refresh identity (groups + flags) then blow away every
-    // cached query so menus and permission-gated views re-evaluate immediately.
     const refreshIdentity = async (message: string) => {
         const me = await authApi.me();
         setUser(me);
@@ -60,18 +54,13 @@ const AccessTestDialog: FC<AccessTestDialogProps> = ({ open, onClose, onNotify }
     };
 
     const onError = (err: unknown) => {
-        const detail = isAxiosError(err)
-            ? (err.response?.data as { detail?: string } | undefined)?.detail
-            : undefined;
+        const detail = isAxiosError(err) ? (err.response?.data as { detail?: string } | undefined)?.detail : undefined;
         onNotify(detail || getString("updateFailed"), "error");
     };
 
     const enterMutation = useMutation({
         mutationFn: () => accessTestApi.setContext([...selected]),
-        onSuccess: (res) =>
-            refreshIdentity(
-                getString("accessTestingEntered", { groups: res.group_names.join(", ") })
-            ),
+        onSuccess: (res) => refreshIdentity(getString("accessTestingEntered", { groups: res.group_names.join(", ") })),
         onError,
     });
 

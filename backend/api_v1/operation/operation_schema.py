@@ -1,5 +1,3 @@
-# backend/api_v1/schemas/operation_schema.py
-
 from pydantic import BaseModel, ConfigDict, Field
 
 

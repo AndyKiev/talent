@@ -28,9 +28,7 @@ async def get_talent_audit_interview_status_service(
 
 async def talent_audit_interview_status_by_id(
     talent_audit_interview_status_id: int,
-    service: TalentAuditInterviewStatusService = Depends(
-        get_talent_audit_interview_status_service
-    ),
+    service: TalentAuditInterviewStatusService = Depends(get_talent_audit_interview_status_service),
 ) -> TalentAuditInterviewStatusSchema:
     record = await service.get_by_id(talent_audit_interview_status_id)
     return TalentAuditInterviewStatusSchema.model_validate(record)

@@ -1,19 +1,8 @@
-// src/components/admin/departments/organigram/buildDepartmentGraph.ts
-//
-// Pure helpers turning the department tree (GET /departments/tree) into the
-// organigram's drawn nodes. Departments have ONE parent, so a department is
-// drawn at most once; the node key is still its path (`/rootId/…/id`) to fit
-// the generic OrganigramTree. The type-structure match is NOT computed here —
-// it comes from the backend (`matches_type_structure`).
-import type { DepartmentNode } from '../departmentApi';
+import type { DepartmentNode } from "../departmentApi";
 
 export interface DepartmentGraph {
-    /** Every department (hidden ones too), the original backend nodes — their
-     *  `children` are complete, unlike a depth-cut drawn node. */
     deptById: Map<number, DepartmentNode>;
-    /** Visible roots (no parent), by name. */
     roots: DepartmentNode[];
-    /** Visible children of a department, by name. */
     visibleChildren: (dept: DepartmentNode) => DepartmentNode[];
 }
 
@@ -21,9 +10,7 @@ export interface DeptTreeNode {
     key: string;
     dept: DepartmentNode;
     children: DeptTreeNode[];
-    /** Total visible children (drawn or cut by depth). */
     childCount: number;
-    /** Children not drawn because the depth limit was reached. */
     hiddenChildCount: number;
 }
 
@@ -44,12 +31,11 @@ export function buildDepartmentGraph(tree: DepartmentNode[], hideInactive: boole
     };
 }
 
-/** The drawn subtree under `dept`, `depth` levels deep. */
 export function buildDeptSubtree(
     graph: DepartmentGraph,
     dept: DepartmentNode,
     depth: number,
-    parentKey = '',
+    parentKey = "",
 ): DeptTreeNode {
     const key = `${parentKey}/${dept.id}`;
     const kids = graph.visibleChildren(dept);
@@ -62,7 +48,6 @@ export function buildDeptSubtree(
     };
 }
 
-/** Root → … → id following parent_id upward. */
 export function deptChain(graph: DepartmentGraph, id: number): DepartmentNode[] {
     const chain: DepartmentNode[] = [];
     const seen = new Set<number>();
@@ -75,7 +60,6 @@ export function deptChain(graph: DepartmentGraph, id: number): DepartmentNode[] 
     return chain;
 }
 
-/** True when `id` is `ancestor` itself or lies under it (move = cycle). */
 export function isInSubtree(graph: DepartmentGraph, ancestor: number, id: number): boolean {
     let cur = graph.deptById.get(id);
     const seen = new Set<number>();

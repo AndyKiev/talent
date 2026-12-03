@@ -1,12 +1,12 @@
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/recruitment_interviews`;
 const FEEDBACK_BASE = `${BASE_URL}/recruitment_interview_feedbacks`;
 
-export type Recommendation = 'hire' | 'no_hire' | 'maybe';
+export type Recommendation = "hire" | "no_hire" | "maybe";
 
 export interface RecruitmentInterviewEmployeeMini {
     id: number;

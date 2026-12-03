@@ -1,17 +1,10 @@
-// src/components/admin/reviewers/oversight_assignment/oversightAssignmentApi.ts
-import { axiosInstance } from '../../../../api/axiosInstance';
-import { BASE_URL } from '../../../../utils/eNums';
+import { axiosInstance } from "../../../../api/axiosInstance";
+import { BASE_URL } from "../../../../utils/eNums";
 
 const BASE = `${BASE_URL}/admin/oversight_assignment`;
 
-export type OversightAssignmentStatus =
-    | 'assigned'
-    | 'overwritten'
-    | 'already_assigned'
-    | 'failed';
+export type OversightAssignmentStatus = "assigned" | "overwritten" | "already_assigned" | "failed";
 
-// reason_key values are translation keys resolved via getString:
-// notParametrized | noHolderFound | onlySelfCandidate | multipleCandidates
 export interface OversightAssignmentResultRow {
     employee_id: number;
     employee_code: string | null;

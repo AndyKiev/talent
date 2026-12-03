@@ -1,26 +1,3 @@
-"""
-Translations for employee facts — the numbered lines that used to live as text
-in `review_session_employee_evaluations.facts` / `.improvement`, plus the pool
-of lines registered before a competence was chosen.
-
-Run from anywhere:
-
-    python backend/seeds/seed_employee_fact_translations.py
-
-UPSERT, so re-running corrects wording this change owns. Safe to run repeatedly.
-lang_id 2 = English, lang_id 3 = Ukrainian.
-
-Deliberately NOT re-keyed here:
-  * `factsAndAchievements`, `directionsForImprovement`, `addFact`,
-    `addImprovement`, `deleteFact`, `deleteImprovement`,
-    `typeFactPlaceholder`, `typeImprovementPlaceholder`, `moveFactTitle`,
-    `moveFactConfirm`, `moveImprovementTitle`, `moveImprovementConfirm` already
-    exist and read correctly for the row-backed lists.
-  * `evaluationNotEditable` is reused by the fact write path on purpose: to the
-    user a frozen review is ONE editable surface, so a second wording would only
-    invite drift.
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -35,9 +12,7 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# (name, eng_value, ukr_value)
 TRANSLATIONS: list[tuple[str, str, str]] = [
-    # -- Frontend: the unlinked pool --
     (
         "unlinkedFacts",
         "Unfiled facts",
@@ -45,8 +20,8 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "unlinkedFactsTooltip",
-        "Facts registered without a competence — drag one onto a competence tab to file it",
-        "Факти, зареєстровані без компетенції — перетягніть на вкладку компетенції, щоб закріпити",
+        "Facts registered without a competence - drag one onto a competence tab to file it",
+        "Факти, зареєстровані без компетенції - перетягніть на вкладку компетенції, щоб закріпити",
     ),
     (
         "unlinkedFactsHint",
@@ -92,9 +67,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "File into a competence",
         "Віднести до компетенції",
     ),
-    # -- Frontend: the two lists under a competence --
-    # Pre-existing gap: both keys were already used by the evaluation page and
-    # rendered as the raw key. Seeded here with the change that touches them.
     (
         "addImprovement",
         "Add direction",
@@ -112,10 +84,9 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "areYouSureDeleteFact",
-        "The line will be deleted for good — it is not moved to the unfiled facts.",
-        "Запис буде видалено остаточно — він не потрапить до незакріплених фактів.",
+        "The line will be deleted for good - it is not moved to the unfiled facts.",
+        "Запис буде видалено остаточно - він не потрапить до незакріплених фактів.",
     ),
-    # -- Frontend: copying a line into the competence summary --
     (
         "clearComment",
         "Clear the input",
@@ -131,7 +102,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "Open «${competence}» for editing in the summary above, then copy the line",
         "Відкрийте «${competence}» для редагування в підсумку вище, потім копіюйте запис",
     ),
-    # -- Backend: errors --
     (
         "employeeFactNotFound",
         "Fact with ID ${factId} not found",
@@ -149,12 +119,9 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "employeeFactTypeKeyNotFound",
-        "Fact type '${key}' is missing — run the seed that creates the "
-        "'fact' and 'improvement' rows",
-        "Тип запису '${key}' відсутній — запустіть сід, який створює рядки "
-        "'fact' та 'improvement'",
+        "Fact type '${key}' is missing - run the seed that creates the 'fact' and 'improvement' rows",
+        "Тип запису '${key}' відсутній - запустіть сід, який створює рядки 'fact' та 'improvement'",
     ),
-    # -- Backend: success --
     (
         "employeeFactSaveSuccess",
         "Fact saved",
@@ -186,9 +153,7 @@ async def seed_translations():
             existing_keys = {row[0]: row[1] for row in result.all()}
 
         result = await session.execute(select(Msg))
-        by_pair: dict[tuple[int, int], Msg] = {
-            (m.msg_key_id, m.lang_id): m for m in result.scalars().all()
-        }
+        by_pair: dict[tuple[int, int], Msg] = {(m.msg_key_id, m.lang_id): m for m in result.scalars().all()}
 
         new_msgs = 0
         updated_msgs = 0
@@ -210,7 +175,7 @@ async def seed_translations():
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted, {updated_msgs} updated")
         if new_keys == 0 and new_msgs == 0 and updated_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

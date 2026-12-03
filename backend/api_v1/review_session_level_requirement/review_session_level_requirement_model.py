@@ -12,21 +12,8 @@ if TYPE_CHECKING:
 
 
 class ReviewSessionLevelRequirement(IntIdPkMixin, TimestampMixin, Base):
-    """A level requirement (level description) frozen into a session at open time.
-
-    Child of ReviewSessionLevel. text_key + sort_order are COPIED from the live
-    requirement; source_requirement_id keeps the live id so saved employee
-    answers (which reference the LIVE requirement id) can be matched back to the
-    frozen requirement for display. Mirrors ReviewSessionCriterion semantics.
-    """
-
     __tablename__ = "review_session_level_requirements"
-    session_level_id: Mapped[int] = mapped_column(
-        ForeignKey("review_session_levels.id"), nullable=False
-    )
-    # Live requirement this was copied from; ON DELETE SET NULL so a frozen
-    # requirement whose source is later deleted keeps its text copy (the back-link
-    # used to map employee answers is cleared).
+    session_level_id: Mapped[int] = mapped_column(ForeignKey("review_session_levels.id"), nullable=False)
     source_requirement_id: Mapped[int | None] = mapped_column(
         ForeignKey("review_level_requirements.id", ondelete="SET NULL"),
         nullable=True,

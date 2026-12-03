@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,9 +37,7 @@ class EmployeeEventDirectionTypeService(BaseService):
     async def get_by_id(self, id: int) -> EmployeeEventDirectionTypeSchema:
         result = await self.repository.get_by_id(id)
         if not result:
-            raise await self._resolve_domain_error(
-                EmployeeEventDirectionTypeNotFound(id)
-            )
+            raise await self._resolve_domain_error(EmployeeEventDirectionTypeNotFound(id))
         return result
 
     async def get_employee_event_direction_types(
@@ -51,9 +48,7 @@ class EmployeeEventDirectionTypeService(BaseService):
         if code:
             record = await self.get_by_field("code", code)
             if not record:
-                raise await self._resolve_domain_error(
-                    EmployeeEventDirectionTypeNotFoundByCode(code)
-                )
+                raise await self._resolve_domain_error(EmployeeEventDirectionTypeNotFoundByCode(code))
             return [EmployeeEventDirectionTypeSchema.model_validate(record)]
         records = await self.get_all(sort_json=sort)
         return [EmployeeEventDirectionTypeSchema.model_validate(r) for r in records]
@@ -62,20 +57,14 @@ class EmployeeEventDirectionTypeService(BaseService):
         self, type_in: EmployeeEventDirectionTypeCreate
     ) -> MutationResponse[EmployeeEventDirectionTypeSchema]:
         if await self.get_by_field("code", type_in.code):
-            raise await self._resolve_domain_error(
-                EmployeeEventDirectionTypeCodeTaken(type_in.code)
-            )
+            raise await self._resolve_domain_error(EmployeeEventDirectionTypeCodeTaken(type_in.code))
         try:
             record = await self.create(type_in)
             schema = EmployeeEventDirectionTypeSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                EmployeeEventDirectionTypeCreateSuccess(schema.code)
-            )
+            detail = await self._resolve_domain_success(EmployeeEventDirectionTypeCreateSuccess(schema.code))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                EmployeeEventDirectionTypeCodeTaken(type_in.code)
-            )
+            raise await self._resolve_domain_error(EmployeeEventDirectionTypeCodeTaken(type_in.code))
 
     async def update_employee_event_direction_type(
         self, type_id: int, type_update: EmployeeEventDirectionTypeUpdate
@@ -84,14 +73,10 @@ class EmployeeEventDirectionTypeService(BaseService):
             orm_record = await self.get_by_id(type_id)
             updated = await self.update(orm_record, type_update, partial=True)
             schema = EmployeeEventDirectionTypeSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                EmployeeEventDirectionTypeUpdateSuccess(schema.code)
-            )
+            detail = await self._resolve_domain_success(EmployeeEventDirectionTypeUpdateSuccess(schema.code))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                EmployeeEventDirectionTypeCodeTaken(orm_record.code)
-            )
+            raise await self._resolve_domain_error(EmployeeEventDirectionTypeCodeTaken(orm_record.code))
 
     async def delete_employee_event_direction_type(self, type_id: int) -> None:
         record = await self.get_by_id(type_id)

@@ -1,11 +1,5 @@
-// src/components/layout/menuApi.ts
-//
-// Dynamic main-navigation menus (menus table). GET /menus/my returns the flat
-// list the current user may see (backend filters by groups; group-less
-// 'regular' users get only visible_to_regular items). GET /menus returns every
-// active item — used by the developer default-menu select.
-import { axiosInstance } from '../../api/axiosInstance';
-import { BASE_URL } from '../../utils/eNums';
+import { axiosInstance } from "../../api/axiosInstance";
+import { BASE_URL } from "../../utils/eNums";
 
 const BASE = `${BASE_URL}/menus`;
 

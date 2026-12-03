@@ -19,7 +19,6 @@ from backend.api_v1.employee_events.employee_event_change.employee_event_change_
 from backend.auth.guards import Guard
 from backend.utils.enums import EssenceName, OperationVerb
 
-# Mount on the employee router with prefix="/employees"
 router = APIRouter(
     tags=["Employee Event Changes"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
@@ -34,9 +33,7 @@ router = APIRouter(
 async def get_event_changes(
     employee_id: int,
     event_id: int,
-    service: Annotated[
-        EmployeeEventChangeService, Depends(get_employee_event_change_service)
-    ],
+    service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)],
 ):
     return await service.get_event_changes(event_id=event_id)
 
@@ -64,9 +61,7 @@ async def create_event_change(
     employee_id: int,
     event_id: int,
     change_in: EmployeeEventChangeCreate,
-    service: Annotated[
-        EmployeeEventChangeService, Depends(get_employee_event_change_service)
-    ],
+    service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)],
 ):
     return await service.create_event_change(event_id=event_id, change_in=change_in)
 
@@ -81,9 +76,7 @@ async def update_event_change(
     event_id: int,
     change_update: EmployeeEventChangeUpdate,
     record: EmployeeEventChangeSchema = Depends(employee_event_change_by_id),
-    service: Annotated[
-        EmployeeEventChangeService, Depends(get_employee_event_change_service)
-    ] = None,
+    service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)] = None,
 ):
     return await service.update_event_change(record.id, change_update)
 
@@ -97,8 +90,6 @@ async def delete_event_change(
     employee_id: int,
     event_id: int,
     change_id: int,
-    service: Annotated[
-        EmployeeEventChangeService, Depends(get_employee_event_change_service)
-    ],
+    service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)],
 ):
     await service.delete_event_change(change_id)

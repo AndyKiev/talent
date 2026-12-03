@@ -1,5 +1,3 @@
-# backend/api_v1/employee_user_group_link/employee_user_group_link_repository.py
-
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -14,10 +12,7 @@ from backend.api_v1.user_group.user_group_model import UserGroup
 class EmployeeUserGroupLinkRepository(BaseRepository):
     model = EmployeeUserGroupLink
 
-    async def get_by_composite_key(
-        self, employee_id: int, user_group_id: int
-    ) -> EmployeeUserGroupLink | None:
-        """Fetch a single link by its unique (employee_id, user_group_id) pair."""
+    async def get_by_composite_key(self, employee_id: int, user_group_id: int) -> EmployeeUserGroupLink | None:
         return (
             await self.session.execute(
                 select(EmployeeUserGroupLink).where(
@@ -28,24 +23,15 @@ class EmployeeUserGroupLinkRepository(BaseRepository):
         ).scalar_one_or_none()
 
     async def get_by_employee(self, employee_id: int) -> list[EmployeeUserGroupLink]:
-        """All links for one employee, with the user_group (+ its type) eager-loaded."""
         stmt = (
             select(EmployeeUserGroupLink)
             .where(EmployeeUserGroupLink.employee_id == employee_id)
-            .options(
-                selectinload(EmployeeUserGroupLink.user_group).selectinload(
-                    UserGroup.user_group_type
-                )
-            )
+            .options(selectinload(EmployeeUserGroupLink.user_group).selectinload(UserGroup.user_group_type))
         )
         result = await self.session.scalars(stmt)
         return list(result.all())
 
     async def get_employees_with_groups(self) -> list[Employee]:
-        """
-        All employees with their group links (+ each group's type) eager-loaded.
-        Powers the Users management grid.
-        """
         stmt = (
             select(Employee)
             .options(

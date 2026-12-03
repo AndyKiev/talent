@@ -1,30 +1,21 @@
-// components/Customized/Admin/Locale/BulkActionsToolbar.tsx
-//
-// Drop this inside your existing translations page toolbar.
-// It manages all dialog state locally so the parent page stays clean.
-
-import React, { useState } from 'react';
-import {
-    Stack,
-    Button,
-    Divider,
-} from '@mui/material';
+import React, { useState } from "react";
+import { Stack, Button, Divider } from "@mui/material";
 import {
     FileDownload as FileDownloadIcon,
     FileUpload as FileUploadIcon,
     TableChart as TableChartIcon,
     DataObject as DataObjectIcon,
     TextSnippet as TextSnippetIcon,
-} from '@mui/icons-material';
+} from "@mui/icons-material";
 
-import useString from '../../../../hooks/useString';
+import useString from "../../../../hooks/useString";
 
-import { ExportJsonDialog } from './dialogs/ExportJsonDialog';
-import { ExportExcelDialog } from './dialogs/ExportExcelDialog';
-import { ImportFileDialog, ImportMode } from './dialogs/ImportFileDialog';
-import { ImportJsonTextDialogNew } from './dialogs/ImportJsonTextDialogNew.tsx';
-import type { ImportResult } from './dialogs/ImportJsonTextDialogNew.tsx';
-import {useBulkTranslations} from "../useBulkTranslations.ts";
+import { ExportJsonDialog } from "./dialogs/ExportJsonDialog";
+import { ExportExcelDialog } from "./dialogs/ExportExcelDialog";
+import { ImportFileDialog, ImportMode } from "./dialogs/ImportFileDialog";
+import { ImportJsonTextDialogNew } from "./dialogs/ImportJsonTextDialogNew.tsx";
+import type { ImportResult } from "./dialogs/ImportJsonTextDialogNew.tsx";
+import { useBulkTranslations } from "../useBulkTranslations.ts";
 
 export const BulkActionsToolbar: React.FC = () => {
     const getString = useString();
@@ -36,25 +27,20 @@ export const BulkActionsToolbar: React.FC = () => {
         importExcelMutation,
     } = useBulkTranslations();
 
-    // ── dialog open flags ──────────────────────────────────────────────────
     const [exportJsonOpen, setExportJsonOpen] = useState(false);
     const [exportExcelOpen, setExportExcelOpen] = useState(false);
     const [importJsonFileOpen, setImportJsonFileOpen] = useState(false);
     const [importJsonTextOpen, setImportJsonTextOpen] = useState(false);
     const [importExcelOpen, setImportExcelOpen] = useState(false);
 
-    // ── shared export state ────────────────────────────────────────────────
     const [useCustomJsonName, setUseCustomJsonName] = useState(false);
-    const [customJsonFilename, setCustomJsonFilename] = useState('');
+    const [customJsonFilename, setCustomJsonFilename] = useState("");
     const [useCustomExcelName, setUseCustomExcelName] = useState(false);
-    const [customExcelFilename, setCustomExcelFilename] = useState('');
+    const [customExcelFilename, setCustomExcelFilename] = useState("");
 
-    // ── import result state ────────────────────────────────────────────────
     const [jsonFileResult, setJsonFileResult] = useState<ImportResult | null>(null);
     const [jsonTextResult, setJsonTextResult] = useState<ImportResult | null>(null);
     const [excelResult, setExcelResult] = useState<ImportResult | null>(null);
-
-    // ── handlers ───────────────────────────────────────────────────────────
 
     const handleExportJson = () => {
         downloadJsonMutation.mutate({ useCustomName: useCustomJsonName, customFilename: customJsonFilename });
@@ -88,7 +74,6 @@ export const BulkActionsToolbar: React.FC = () => {
     return (
         <>
             <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
-                {/* Export */}
                 <Button
                     size="small"
                     variant="outlined"
@@ -96,7 +81,7 @@ export const BulkActionsToolbar: React.FC = () => {
                     endIcon={<DataObjectIcon fontSize="small" />}
                     onClick={() => setExportJsonOpen(true)}
                 >
-                    {getString('exportJson')}
+                    {getString("exportJson")}
                 </Button>
 
                 <Button
@@ -106,29 +91,34 @@ export const BulkActionsToolbar: React.FC = () => {
                     endIcon={<TableChartIcon fontSize="small" />}
                     onClick={() => setExportExcelOpen(true)}
                 >
-                    {getString('exportExcel')}
+                    {getString("exportExcel")}
                 </Button>
 
                 <Divider orientation="vertical" flexItem />
 
-                {/* Import */}
                 <Button
                     size="small"
                     variant="outlined"
                     startIcon={<FileUploadIcon />}
                     endIcon={<DataObjectIcon fontSize="small" />}
-                    onClick={() => { setJsonFileResult(null); setImportJsonFileOpen(true); }}
+                    onClick={() => {
+                        setJsonFileResult(null);
+                        setImportJsonFileOpen(true);
+                    }}
                 >
-                    {getString('importJsonFile')}
+                    {getString("importJsonFile")}
                 </Button>
 
                 <Button
                     size="small"
                     variant="outlined"
                     startIcon={<TextSnippetIcon />}
-                    onClick={() => { setJsonTextResult(null); setImportJsonTextOpen(true); }}
+                    onClick={() => {
+                        setJsonTextResult(null);
+                        setImportJsonTextOpen(true);
+                    }}
                 >
-                    {getString('importJsonText')}
+                    {getString("importJsonText")}
                 </Button>
 
                 <Button
@@ -136,13 +126,14 @@ export const BulkActionsToolbar: React.FC = () => {
                     variant="outlined"
                     startIcon={<FileUploadIcon />}
                     endIcon={<TableChartIcon fontSize="small" />}
-                    onClick={() => { setExcelResult(null); setImportExcelOpen(true); }}
+                    onClick={() => {
+                        setExcelResult(null);
+                        setImportExcelOpen(true);
+                    }}
                 >
-                    {getString('importExcel')}
+                    {getString("importExcel")}
                 </Button>
             </Stack>
-
-            {/* ── Dialogs ─────────────────────────────────────────────────── */}
 
             <ExportJsonDialog
                 open={exportJsonOpen}

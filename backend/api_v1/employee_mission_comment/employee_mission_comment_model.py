@@ -11,20 +11,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeMissionComment(IntIdPkMixin, TimestampMixin, Base):
-    """
-    A comment written ON a mission. This is the EMPLOYEE's write surface: missions
-    themselves are read-only to them (only the oversight manager, or admin/dev,
-    may create/edit/delete a mission and set KPI percentages), but an employee may
-    comment on their own missions. Admin/dev may CRUD any comment; everyone else
-    who can see the mission sees the comments read-only.
-
-    ``author_employee_id`` is NOT the "who last touched it" attribution column
-    that ``employee_missions`` deliberately lacks — it is a domain fact (WHOSE
-    content this is), always known, and it is what the edit/delete rule keys on.
-    Mutation attribution still goes to ``change_log`` under the essence key
-    'employee_mission_comment'.
-    """
-
     __tablename__ = "employee_mission_comments"
 
     mission_id: Mapped[int] = mapped_column(

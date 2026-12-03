@@ -16,9 +16,6 @@ from backend.auth.guards import Guard
 from backend.auth.jwt_auth import get_current_active_auth_user
 from backend.utils.enums import EssenceName, OperationVerb
 
-# Admin batch tool: auto-assign the oversight manager to the employees of a
-# department subtree (writes process_role_holder_employee_links — same guard
-# as the manual reviewer-assignment endpoints).
 router = APIRouter(
     prefix="/admin/oversight_assignment",
     tags=["Oversight Assignment"],
@@ -33,8 +30,6 @@ router = APIRouter(
 )
 async def run_oversight_assignment(
     payload: OversightAssignmentRunRequest,
-    service: Annotated[
-        OversightAssignmentService, Depends(get_oversight_assignment_service)
-    ],
+    service: Annotated[OversightAssignmentService, Depends(get_oversight_assignment_service)],
 ):
     return await service.run(payload)

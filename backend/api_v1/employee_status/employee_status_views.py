@@ -74,9 +74,7 @@ async def create_employee_status(
 async def update_employee_status(
     type_update: EmployeeStatusUpdate,
     record: EmployeeStatusSchema = Depends(employee_status_by_id),
-    service: Annotated[
-        EmployeeStatusService, Depends(get_employee_status_service)
-    ] = None,
+    service: Annotated[EmployeeStatusService, Depends(get_employee_status_service)] = None,
 ):
     return await service.update_employee_status(record.id, type_update)
 

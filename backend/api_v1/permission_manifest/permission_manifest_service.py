@@ -1,12 +1,3 @@
-# backend/api_v1/permission_manifest/permission_manifest_service.py
-#
-# Read-only introspection service. NOT a CRUD essence, so it deliberately does
-# NOT extend BaseService — it only needs a session to read the operations /
-# essences tables for the seed diff. Everything else is computed by walking the
-# live FastAPI route table and reading the metadata that has_access_set stamps
-# onto every guard dependency (_is_access_guard / _access_operation /
-# _access_essences). Nothing here writes to the database.
-#
 from collections.abc import Iterable
 
 from fastapi.routing import APIRoute
@@ -16,27 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api_v1.essence.essence_model import Essence
 from backend.api_v1.operation.operation_model import Operation
 
-# ── Pure route-walking helpers ────────────────────────────────────────────────
-
 
 def _iter_dependants(dependant):
-    """Depth-first walk over a route's dependant tree (signature + decorator deps)."""
     yield dependant
     for sub in dependant.dependencies:
         yield from _iter_dependants(sub)
 
 
 def _route_guards(route: APIRoute) -> list[tuple[str, tuple[str, ...]]]:
-    """
-    Every access guard on a route, as (operation, (essence, ...)) tuples.
-
-    A guard is any dependency callable carrying the `_is_access_guard` stamp set
-    inside has_access_set(). This catches all three call styles —
-        Guard(...) in dependencies=[],
-        Depends(has_access_set(...)) in the signature,
-        legacy has_access(...) shim
-    — because every one of them routes through has_access_set and is stamped there.
-    """
     found: list[tuple[str, tuple[str, ...]]] = []
     for dep in _iter_dependants(route.dependant):
         call = dep.call
@@ -70,9 +48,7 @@ def _collect_endpoints(
             referenced_essences.update(essences)
             perms.append({"operation": op, "essences": list(essences)})
 
-        methods = sorted(
-            m for m in (route.methods or set()) if m not in {"HEAD", "OPTIONS"}
-        )
+        methods = sorted(m for m in (route.methods or set()) if m not in {"HEAD", "OPTIONS"})
         for method in methods:
             endpoints.append(
                 {
@@ -89,12 +65,11 @@ def _collect_endpoints(
 
 
 def _distinct_permissions(endpoints: list[dict]) -> list[dict]:
-    """Collapse endpoints down to the unique (operation, essence-set) permissions."""
     bucket: dict[str, dict] = {}
     for ep in endpoints:
         for p in ep["permissions"]:
             essences = sorted(p["essences"])
-            key = f'{p["operation"]}::{"+".join(essences)}'
+            key = f"{p['operation']}::{'+'.join(essences)}"
             entry = bucket.setdefault(
                 key,
                 {
@@ -104,7 +79,7 @@ def _distinct_permissions(endpoints: list[dict]) -> list[dict]:
                     "endpoints": [],
                 },
             )
-            ref = f'{ep["method"]} {ep["path"]}'
+            ref = f"{ep['method']} {ep['path']}"
             if ref not in entry["endpoints"]:
                 entry["endpoints"].append(ref)
 
@@ -115,18 +90,13 @@ def _distinct_permissions(endpoints: list[dict]) -> list[dict]:
     return permissions
 
 
-# ── Service ───────────────────────────────────────────────────────────────────
-
-
 class PermissionManifestService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
     async def _db_catalog(self) -> tuple[set[str], set[str]]:
         ops = set((await self.session.execute(select(Operation.name))).scalars().all())
-        essences = set(
-            (await self.session.execute(select(Essence.name))).scalars().all()
-        )
+        essences = set((await self.session.execute(select(Essence.name))).scalars().all())
         return ops, essences
 
     async def build(self, app) -> dict:

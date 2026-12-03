@@ -1,41 +1,33 @@
-// src/components/admin/user_groups/UserGroupCrud.tsx
-import React, { useCallback, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-    Alert,
-    Box,
-    Button,
-    Paper,
-    Snackbar,
-    Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import { DataGrid } from '@mui/x-data-grid';
+import React, { useCallback, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Box, Button, Paper, Snackbar, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { DataGrid } from "@mui/x-data-grid";
 
-import { fetchUserGroups, type UserGroup } from './userGroupApi';
-import { useUserGroupMutations } from './useUserGroupMutations';
-import { useUserGroupColumns, type EditingState } from './useUserGroupColumns';
+import { fetchUserGroups, type UserGroup } from "./userGroupApi";
+import { useUserGroupMutations } from "./useUserGroupMutations";
+import { useUserGroupColumns, type EditingState } from "./useUserGroupColumns";
 
-import { FieldEditConfirmDialog, type PendingEdit } from '../../ui/FieldEditConfirmDialog';
-import { UserGroupTypeSelectDialog } from './UserGroupTypeSelectDialog';
-import { UserGroupPermissionSetsDialog } from './UserGroupPermissionSetsDialog';
-import { fetchUserGroupTypes } from '../user_group_types/userGroupTypeApi';
-import { useDataGridLocale } from '../../../hooks/useDataGridLocale';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
-import cfl from '../../../utils/helpers.ts';
-import { UserGroupForm } from './UserGroupForm';
-import {USER_GROUP_QK, USER_GROUP_TYPE_QK} from "../../../utils/queryKeys.ts";
-import ConfirmDeleteDialog from '../../ui/ConfirmDeleteDialog';
-import { AsyncContent } from '../../ui/AsyncContent';
+import { FieldEditConfirmDialog, type PendingEdit } from "../../ui/FieldEditConfirmDialog";
+import { UserGroupTypeSelectDialog } from "./UserGroupTypeSelectDialog";
+import { UserGroupPermissionSetsDialog } from "./UserGroupPermissionSetsDialog";
+import { fetchUserGroupTypes } from "../user_group_types/userGroupTypeApi";
+import { useDataGridLocale } from "../../../hooks/useDataGridLocale";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
+import cfl from "../../../utils/helpers.ts";
+import { UserGroupForm } from "./UserGroupForm";
+import { USER_GROUP_QK, USER_GROUP_TYPE_QK } from "../../../utils/queryKeys.ts";
+import ConfirmDeleteDialog from "../../ui/ConfirmDeleteDialog";
+import { AsyncContent } from "../../ui/AsyncContent";
 
 export function UserGroupCrud() {
     const getString = useString({ str });
 
     const [snackbar, setSnackbar] = useState({
         open: false,
-        message: '',
-        severity: 'success' as 'success' | 'error',
+        message: "",
+        severity: "success" as "success" | "error",
     });
 
     const [formOpen, setFormOpen] = useState(false);
@@ -47,7 +39,11 @@ export function UserGroupCrud() {
 
     const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 });
 
-    const { data: rows = [], isLoading, error } = useQuery({
+    const {
+        data: rows = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: USER_GROUP_QK,
         queryFn: fetchUserGroups,
         staleTime: 2 * 60 * 1000,
@@ -61,7 +57,7 @@ export function UserGroupCrud() {
 
     const { createMutation, updateMutation, deleteMutation } = useUserGroupMutations({
         setSnackbar,
-        deleteSuccessMessage: getString('userGroupDeleteSuccess') || 'Group deleted successfully',
+        deleteSuccessMessage: getString("userGroupDeleteSuccess") || "Group deleted successfully",
         onCreateSuccess: () => setFormOpen(false),
         onUpdateSuccess: () => {
             setEditingState({ rowId: null, field: null });
@@ -74,26 +70,23 @@ export function UserGroupCrud() {
 
     const localeText = useDataGridLocale();
 
-    const handleEditFieldClick = useCallback(
-        (row: UserGroup, field: string, e: React.MouseEvent) => {
-            e.stopPropagation();
-            setEditingState({ rowId: row.id, field });
-        },
-        [],
-    );
+    const handleEditFieldClick = useCallback((row: UserGroup, field: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setEditingState({ rowId: row.id, field });
+    }, []);
 
     const handleRequestSave = useCallback(
         (row: UserGroup, field: string, newValue: string) => {
             const fieldLabelMap: Record<string, string> = {
-                name: getString('name') || 'Name',
-                description: getString('description') || 'Description',
+                name: getString("name") || "Name",
+                description: getString("description") || "Description",
             };
             setPendingEdit({
                 id: row.id,
                 fieldLabel: fieldLabelMap[field] ?? field,
                 field,
                 newValue,
-                oldValue: String((row as unknown as Record<string, unknown>)[field] ?? ''),
+                oldValue: String((row as unknown as Record<string, unknown>)[field] ?? ""),
             });
         },
         [getString],
@@ -120,8 +113,8 @@ export function UserGroupCrud() {
         (row: UserGroup) => {
             setPendingEdit({
                 id: row.id,
-                fieldLabel: getString('isProtected') || 'Protected',
-                field: 'is_protected',
+                fieldLabel: getString("isProtected") || "Protected",
+                field: "is_protected",
                 newValue: !row.is_protected,
                 oldValue: row.is_protected,
             });
@@ -167,22 +160,17 @@ export function UserGroupCrud() {
 
     return (
         <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
                 <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>
-                    {getString('userGroups') || 'User Groups'}
+                    {getString("userGroups") || "User Groups"}
                 </Typography>
-                <Button
-                    variant="contained"
-                    size="medium"
-                    startIcon={<AddIcon />}
-                    onClick={() => setFormOpen(true)}
-                >
-                    {cfl(getString('addUserGroup')) || 'Add Group'}
+                <Button variant="contained" size="medium" startIcon={<AddIcon />} onClick={() => setFormOpen(true)}>
+                    {cfl(getString("addUserGroup")) || "Add Group"}
                 </Button>
             </Box>
 
             <AsyncContent isLoading={isLoading} error={error}>
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -191,19 +179,15 @@ export function UserGroupCrud() {
                         pageSizeOptions={[5, 10, 25, 50]}
                         disableRowSelectionOnClick
                         getRowId={(row) => row.id}
-                        getRowHeight={() => 'auto'}
+                        getRowHeight={() => "auto"}
                         localeText={localeText}
                         hideFooterSelectedRowCount
-                        sx={{ '& .MuiDataGrid-cell': { alignItems: 'center', py: 1 } }}
+                        sx={{ "& .MuiDataGrid-cell": { alignItems: "center", py: 1 } }}
                     />
                 </Paper>
             </AsyncContent>
 
-            <UserGroupForm
-                open={formOpen}
-                onClose={() => setFormOpen(false)}
-                createMutation={createMutation}
-            />
+            <UserGroupForm open={formOpen} onClose={() => setFormOpen(false)} createMutation={createMutation} />
 
             <FieldEditConfirmDialog
                 pending={pendingEdit}
@@ -214,8 +198,11 @@ export function UserGroupCrud() {
 
             <ConfirmDeleteDialog
                 open={!!rowToDelete}
-                title={getString('deleteUserGroup') || 'Delete Group'}
-                message={getString('areYouSureDeleteUserGroup') || `Are you sure you want to delete "${rowToDelete?.name}"? This action cannot be undone.`}
+                title={getString("deleteUserGroup") || "Delete Group"}
+                message={
+                    getString("areYouSureDeleteUserGroup") ||
+                    `Are you sure you want to delete "${rowToDelete?.name}"? This action cannot be undone.`
+                }
                 isDeleting={deleteMutation.isPending}
                 onConfirm={handleConfirmDelete}
                 onClose={() => setRowToDelete(null)}
@@ -228,9 +215,8 @@ export function UserGroupCrud() {
                 onCancel={() => setTypeSelectGroup(null)}
             />
 
-            {/* Set-grain permissions — re-mounted per group for fresh oesl_ids */}
             <UserGroupPermissionSetsDialog
-                key={`set-${permissionSetsGroup?.id ?? 'none'}`}
+                key={`set-${permissionSetsGroup?.id ?? "none"}`}
                 group={permissionSetsGroup}
                 onClose={() => setPermissionSetsGroup(null)}
                 getString={getString}
@@ -240,12 +226,12 @@ export function UserGroupCrud() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
                 <Alert
                     severity={snackbar.severity}
                     onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                    sx={{ width: '100%' }}
+                    sx={{ width: "100%" }}
                 >
                     {snackbar.message}
                 </Alert>

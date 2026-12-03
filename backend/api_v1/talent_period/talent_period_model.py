@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
 
 class TalentPeriod(IntIdPkMixin, TimestampMixin, Base):
-
     name: Mapped[str] = mapped_column(String(32), nullable=False)
     description: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

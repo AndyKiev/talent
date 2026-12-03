@@ -1,4 +1,3 @@
-# backend/api_v1/employee_training/employee_training_model.py
 from typing import TYPE_CHECKING
 
 from backend.api_v1.base.base_model import Base
@@ -15,21 +14,10 @@ if TYPE_CHECKING:
 
 
 class EmployeeTraining(IntIdPkMixin, TimestampMixin, Base):
-    """
-    An employee's assignment to a training type + its current status. Accepts
-    ANY training_type_id regardless of eligibility rules — eligibility only
-    filters the picker on the frontend (see TrainingTypeService.get_eligible_for_employee),
-    it is never enforced here.
-    """
-
     __tablename__ = "employee_trainings"
-    __table_args__ = (
-        UniqueConstraint("employee_id", "training_type_id", name="uq_employee_training"),
-    )
+    __table_args__ = (UniqueConstraint("employee_id", "training_type_id", name="uq_employee_training"),)
 
-    employee_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False
-    )
+    employee_id: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False)
     training_type_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("training_types.id", ondelete="RESTRICT"), nullable=False
     )

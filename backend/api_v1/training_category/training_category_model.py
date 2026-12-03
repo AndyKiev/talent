@@ -1,4 +1,3 @@
-# backend/api_v1/training_category/training_category_model.py
 from typing import TYPE_CHECKING
 
 from backend.api_v1.base.base_model import Base
@@ -11,13 +10,6 @@ if TYPE_CHECKING:
 
 
 class TrainingCategory(IntIdPkMixin, TimestampMixin, Base):
-    """
-    User-managed grouping for training types (e.g. "School", "Courses").
-    Unlike JobCategory, this carries a stored `name` — the set is created at
-    runtime by users, not fixed/seeded, so there's no i18n key to resolve a
-    label from.
-    """
-
     __tablename__ = "training_categories"
 
     name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)

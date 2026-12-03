@@ -17,8 +17,6 @@ from backend.auth.guards import Guard
 from backend.auth.jwt_auth import get_current_active_auth_user
 from backend.utils.enums import EssenceName, OperationVerb
 
-# Notes are children of a candidate — guarded on the RECRUITMENT_CANDIDATE essence
-# (view to read the timeline, modify to add a note).
 router = APIRouter(
     prefix="/recruitment_candidate_notes",
     tags=["RecruitmentCandidate Notes"],
@@ -32,9 +30,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.RECRUITMENT_CANDIDATE)],
 )
 async def get_candidate_notes(
-    service: Annotated[
-        RecruitmentCandidateNoteService, Depends(get_candidate_note_service)
-    ],
+    service: Annotated[RecruitmentCandidateNoteService, Depends(get_candidate_note_service)],
     candidate_id: int | None = None,
 ):
     return await service.get_candidate_notes(candidate_id=candidate_id)
@@ -48,8 +44,6 @@ async def get_candidate_notes(
 )
 async def create_candidate_note(
     note_in: RecruitmentCandidateNoteCreate,
-    service: Annotated[
-        RecruitmentCandidateNoteService, Depends(get_candidate_note_service)
-    ],
+    service: Annotated[RecruitmentCandidateNoteService, Depends(get_candidate_note_service)],
 ):
     return await service.create_candidate_note(note_in)

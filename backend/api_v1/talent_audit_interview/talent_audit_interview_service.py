@@ -1,4 +1,3 @@
-
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,10 +47,6 @@ class TalentAuditInterviewService(BaseService):
     ):
         super().__init__(repository, user=user, session=session)
 
-    # ------------------------------------------------------------------
-    # Helpers — status
-    # ------------------------------------------------------------------
-
     async def _get_status_id_by_key(self, key: str) -> int:
         stmt = select(TalentAuditJobStatus).where(TalentAuditJobStatus.key == key)
         result = await self.session.execute(stmt)
@@ -60,26 +55,13 @@ class TalentAuditInterviewService(BaseService):
             raise ValueError(f"TalentAuditJobStatus with key='{key}' not found in DB")
         return status.id
 
-    async def _set_audit_jobs_status(
-        self, audit_job_ids: list[int], status_key: str
-    ) -> None:
+    async def _set_audit_jobs_status(self, audit_job_ids: list[int], status_key: str) -> None:
         status_id = await self._get_status_id_by_key(status_key)
-        stmt = (
-            update(TalentAuditJob)
-            .where(TalentAuditJob.id.in_(audit_job_ids))
-            .values(status_id=status_id)
-        )
+        stmt = update(TalentAuditJob).where(TalentAuditJob.id.in_(audit_job_ids)).values(status_id=status_id)
         await self.session.execute(stmt)
 
-    # ------------------------------------------------------------------
-    # Helpers — period resolution
-    # ------------------------------------------------------------------
-
     async def _get_link_details(self, link_id: int) -> TalentStatusPeriodLink | None:
-        """Get the full link with talent_period and talent_status loaded."""
-        stmt = select(TalentStatusPeriodLink).where(
-            TalentStatusPeriodLink.id == link_id
-        )
+        stmt = select(TalentStatusPeriodLink).where(TalentStatusPeriodLink.id == link_id)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -88,14 +70,8 @@ class TalentAuditInterviewService(BaseService):
         job_assessments: list,
         free_jobs: list[TalentAuditJob],
     ) -> None:
-        """
-        Validate HRS assessments: qty_months must be strictly ascending
-        and no duplicates across jobs.
-        """
-        # Build map: audit_job_id → free_job ORM
         free_map = {j.id: j for j in free_jobs}
 
-        # Collect (qty_months, audit_job_id) for each assessment
         hrs_months = []
         for assessment in job_assessments:
             link = await self._get_link_details(assessment.talent_status_period_link_id)
@@ -103,54 +79,32 @@ class TalentAuditInterviewService(BaseService):
                 continue
             hrs_months.append(link.talent_period.qty_months)
 
-        # Check duplicates
         if len(hrs_months) != len(set(hrs_months)):
             seen = set()
             for m in hrs_months:
                 if m in seen:
-                    raise await self._resolve_domain_error(
-                        TalentAuditInterviewDuplicatePeriod(m)
-                    )
+                    raise await self._resolve_domain_error(TalentAuditInterviewDuplicatePeriod(m))
                 seen.add(m)
 
-        # Check ascending
         for i in range(1, len(hrs_months)):
             if hrs_months[i] <= hrs_months[i - 1]:
                 raise await self._resolve_domain_error(
-                    TalentAuditInterviewPeriodsNotAscending(
-                        hrs_months[i], hrs_months[i - 1]
-                    )
+                    TalentAuditInterviewPeriodsNotAscending(hrs_months[i], hrs_months[i - 1])
                 )
-
-    # ------------------------------------------------------------------
-    # Read
-    # ------------------------------------------------------------------
 
     async def get_by_id(self, interview_id: int):
         record = await self.repository.get_by_id(interview_id)
         if not record:
-            raise await self._resolve_domain_error(
-                TalentAuditInterviewNotFound(interview_id)
-            )
+            raise await self._resolve_domain_error(TalentAuditInterviewNotFound(interview_id))
         return record
 
-    async def get_by_talent_audit_id(
-        self, talent_audit_id: int
-    ) -> list[TalentAuditInterviewSchema]:
-        records = await self.repository.get_all(
-            filters={"talent_audit_id": talent_audit_id}
-        )
+    async def get_by_talent_audit_id(self, talent_audit_id: int) -> list[TalentAuditInterviewSchema]:
+        records = await self.repository.get_all(filters={"talent_audit_id": talent_audit_id})
         return [TalentAuditInterviewSchema.model_validate(r) for r in records]
 
-    async def get_talent_audit_interviews(
-        self, sort: str | None = None
-    ) -> list[TalentAuditInterviewSchema]:
+    async def get_talent_audit_interviews(self, sort: str | None = None) -> list[TalentAuditInterviewSchema]:
         records = await self.get_all(sort_json=sort)
         return [TalentAuditInterviewSchema.model_validate(r) for r in records]
-
-    # ------------------------------------------------------------------
-    # Helpers — free jobs
-    # ------------------------------------------------------------------
 
     async def _get_free_audit_jobs(self, talent_audit_id: int) -> list[TalentAuditJob]:
         created_status_id = await self._get_status_id_by_key(STATUS_KEY_CREATED)
@@ -185,47 +139,31 @@ class TalentAuditInterviewService(BaseService):
                 {
                     "id": j.id,
                     "target_job_id": j.target_job_id,
-                    "job_name": (
-                        j.target_job.name if j.target_job else str(j.target_job_id)
-                    ),
+                    "job_name": (j.target_job.name if j.target_job else str(j.target_job_id)),
                     "hrm_status_period_label": hrm_label,
                     "hrm_qty_months": qty_months,
                     "hrm_status_key": hrm_status_key,
                     "hrm_talent_status_period_link_id": j.talent_status_period_link_id,
                 }
             )
-        # Sort by qty_months ascending so frontend gets them in order
         result.sort(key=lambda x: x["hrm_qty_months"])
         return result
-
-    # ------------------------------------------------------------------
-    # Write
-    # ------------------------------------------------------------------
 
     async def create_talent_audit_interview(
         self, interview_in: TalentAuditInterviewCreate
     ) -> MutationResponse[TalentAuditInterviewSchema]:
         free_jobs = await self._get_free_audit_jobs(interview_in.talent_audit_id)
         free_job_ids = {j.id for j in free_jobs}
-        requested_job_ids = {
-            a.talent_audit_job_id for a in interview_in.job_assessments
-        }
+        requested_job_ids = {a.talent_audit_job_id for a in interview_in.job_assessments}
 
         if not requested_job_ids:
-            raise await self._resolve_domain_error(
-                TalentAuditInterviewNoFreeJobs(interview_in.talent_audit_id)
-            )
+            raise await self._resolve_domain_error(TalentAuditInterviewNoFreeJobs(interview_in.talent_audit_id))
 
         invalid_ids = requested_job_ids - free_job_ids
         if invalid_ids:
-            raise await self._resolve_domain_error(
-                TalentAuditInterviewNoFreeJobs(interview_in.talent_audit_id)
-            )
+            raise await self._resolve_domain_error(TalentAuditInterviewNoFreeJobs(interview_in.talent_audit_id))
 
-        # Validate HRS periods ascending + no duplicates
-        await self._validate_hrs_periods_ascending(
-            interview_in.job_assessments, free_jobs
-        )
+        await self._validate_hrs_periods_ascending(interview_in.job_assessments, free_jobs)
 
         try:
             user_id = self.user.id if self.user else 0
@@ -248,24 +186,18 @@ class TalentAuditInterviewService(BaseService):
                 )
                 self.session.add(ij)
 
-            await self._set_audit_jobs_status(
-                list(requested_job_ids), STATUS_KEY_CLOSED
-            )
+            await self._set_audit_jobs_status(list(requested_job_ids), STATUS_KEY_CLOSED)
 
             await self.session.commit()
 
             interview_loaded = await self.repository.get_by_id(interview_instance.id)
             schema = TalentAuditInterviewSchema.model_validate(interview_loaded)
-            detail = await self._resolve_domain_success(
-                TalentAuditInterviewCreateSuccess(schema.id)
-            )
+            detail = await self._resolve_domain_success(TalentAuditInterviewCreateSuccess(schema.id))
             return MutationResponse(detail=detail, data=schema)
 
         except IntegrityError:
             await self.session.rollback()
-            raise await self._resolve_domain_error(
-                TalentAuditInterviewNotFound(interview_in.talent_audit_id)
-            )
+            raise await self._resolve_domain_error(TalentAuditInterviewNotFound(interview_in.talent_audit_id))
 
     async def update_talent_audit_interview(
         self, interview_id: int, interview_update: TalentAuditInterviewUpdate
@@ -277,16 +209,12 @@ class TalentAuditInterviewService(BaseService):
             instance_update=update_data,
         )
         schema = TalentAuditInterviewSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            TalentAuditInterviewUpdateSuccess(schema.id)
-        )
+        detail = await self._resolve_domain_success(TalentAuditInterviewUpdateSuccess(schema.id))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_talent_audit_interview(self, interview_id: int) -> None:
         interview = await self.get_by_id(interview_id)
-        audit_job_ids = [
-            ij.talent_audit_job_id for ij in (interview.interview_jobs or [])
-        ]
+        audit_job_ids = [ij.talent_audit_job_id for ij in (interview.interview_jobs or [])]
         if audit_job_ids:
             await self._set_audit_jobs_status(audit_job_ids, STATUS_KEY_CREATED)
         await self.session.delete(interview)

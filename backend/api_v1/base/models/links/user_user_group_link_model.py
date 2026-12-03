@@ -11,7 +11,6 @@ if TYPE_CHECKING:
 
 
 class UserUserGroupLink(IntIdPkMixin, TimestampMixin, Base):
-    # __tablename__ = "user_user_group_link"
     __table_args__ = (
         UniqueConstraint(
             "user_id",
@@ -23,6 +22,4 @@ class UserUserGroupLink(IntIdPkMixin, TimestampMixin, Base):
     user_group_id: Mapped[int] = mapped_column(ForeignKey("user_groups.id"))
 
     user: Mapped["User"] = relationship(back_populates="user_groups", lazy="selectin")
-    user_group: Mapped["UserGroup"] = relationship(
-        back_populates="users", lazy="selectin"
-    )
+    user_group: Mapped["UserGroup"] = relationship(back_populates="users", lazy="selectin")

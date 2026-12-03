@@ -31,14 +31,6 @@ class ReviewSessionEmployeeFeedbackTypeSchema(BaseModel):
 async def list_rows(
     session: Annotated[AsyncSession, Depends(db_helper.session_getter)],
 ):
-    """Read-only: the seeded rows in display order.
-
-    Open to any authenticated user — the people-review page needs these ids and
-    labels, and neither the reviewee nor their manager is necessarily an admin.
-    There is deliberately no create/update/delete: the KEYS are a code contract
-    (they drive the transition table / the two feedback boxes), so an editable
-    row could silently break the rules that resolve by key.
-    """
     rows = (
         await session.execute(
             select(ReviewSessionEmployeeFeedbackType).order_by(

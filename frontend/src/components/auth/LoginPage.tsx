@@ -1,4 +1,3 @@
-// src/components/auth/LoginPage.tsx
 import React, { useState, type FC } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +18,7 @@ import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { useAuthStore } from "../../store/authStore.ts";
 import { authApi } from "../../api/authApi.ts";
 import { AUTH_REGISTER_CONFIG_QK } from "../../utils/queryKeys.ts";
-import { useTheme } from '../theme/useTheme';
+import { useTheme } from "../theme/useTheme";
 import ThemeSwitch from "../theme/ThemeSwitch.tsx";
 import useString from "../../hooks/useString.ts";
 import str from "../../strings/str.ts";
@@ -27,9 +26,6 @@ import cfl from "../../utils/helpers.ts";
 import { loginErrorLabel } from "./loginError.ts";
 import { registerErrorLabel } from "./registerError.ts";
 
-// Employee code convention: "UKR" + 1-7 uppercase letters/digits (e.g.
-// UKR7101004). Mirrors the backend regex in jwt_auth.py's /jwt/register —
-// keep both in sync if the convention ever changes.
 const EMPLOYEE_CODE_REGEX = /^UKR[A-Z0-9]{1,7}$/;
 const registerCodeSchema = z.string().regex(EMPLOYEE_CODE_REGEX, "invalidEmployeeCode");
 
@@ -46,8 +42,6 @@ const LoginPage: FC = () => {
     const [success, setSuccess] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
-    // Self-registration (offered only when the app setting is on). Fetch
-    // failure (backend unreachable / endpoint missing) just hides the option.
     const { data: registerConfig = null } = useQuery({
         queryKey: AUTH_REGISTER_CONFIG_QK,
         queryFn: authApi.registerConfig,
@@ -59,7 +53,6 @@ const LoginPage: FC = () => {
     const [regCodeError, setRegCodeError] = useState<string | null>(null);
     const [regName, setRegName] = useState("");
     const [regEmailLocal, setRegEmailLocal] = useState("");
-    // User's explicit pick wins; otherwise default to the first allowed domain.
     const [regDomainPick, setRegDomainPick] = useState("");
     const regDomain = regDomainPick || registerConfig?.domains[0] || "";
 
@@ -68,8 +61,6 @@ const LoginPage: FC = () => {
             setError(cfl(getString("fillAllRegisterFields")) || "Please fill in all fields.");
             return;
         }
-        // Validate the normalised code (trim + uppercase) so "ukr7101004" still
-        // passes — the backend applies the same normalisation before re-checking.
         const normalizedCode = regCode.trim().toUpperCase();
         const codeCheck = registerCodeSchema.safeParse(normalizedCode);
         if (!codeCheck.success) {
@@ -82,12 +73,10 @@ const LoginPage: FC = () => {
         try {
             const email = `${regEmailLocal.trim()}@${regDomain}`;
             await authApi.register(normalizedCode, regName.trim(), email);
-            // Back to login, prefill the username with the new code.
             setUsername(normalizedCode);
             setMode("login");
             setSuccess(cfl(getString("registrationSuccess")) || "Registration successful.");
         } catch (err: unknown) {
-            // Same as login: the backend answers pre-auth in English.
             setError(cfl(registerErrorLabel(err, getString)));
         } finally {
             setLoading(false);
@@ -96,7 +85,7 @@ const LoginPage: FC = () => {
 
     const handleSubmit = async () => {
         if (!username.trim() || !password.trim()) {
-            setError(cfl(getString("inputLoginAndPasswordPlease"))||"Please enter both username and password.");
+            setError(cfl(getString("inputLoginAndPasswordPlease")) || "Please enter both username and password.");
             return;
         }
 
@@ -104,18 +93,11 @@ const LoginPage: FC = () => {
         setLoading(true);
 
         try {
-            // 1. Get token. RootLayout's effect fetches the user profile on
-            //    access_token change, so we don't await /me here — navigating
-            //    immediately keeps the redirect tight.
             const { access_token, refresh_token } = await authApi.login(username.trim(), password);
             setTokens(access_token, refresh_token);
 
-            // 2. Navigate to the root dispatcher, which forwards to the user's
-            //    default menu (replace so Back doesn't return to login).
             await navigate({ to: "/", replace: true });
         } catch (err: unknown) {
-            // The backend answers a failed login in English (the user's
-            // language is unknown pre-auth) - show our own translated text.
             setError(cfl(loginErrorLabel(err, getString)));
         } finally {
             setLoading(false);
@@ -126,9 +108,6 @@ const LoginPage: FC = () => {
         if (e.key === "Enter") await handleSubmit();
     };
 
-    // Once authenticated we're mid-redirect. If the translations gate in
-    // RootLayout remounts this route during the transition, show a spinner
-    // (matching RootLayout's) instead of a fresh, empty login form.
     if (access_token) {
         return (
             <Box
@@ -153,12 +132,10 @@ const LoginPage: FC = () => {
                 transition: "background 0.3s",
             }}
         >
-            {/* Theme toggle — top right */}
             <Box sx={{ position: "fixed", top: 20, right: 24, zIndex: 10 }}>
                 <ThemeSwitch />
             </Box>
 
-            {/* Hero image — left side on desktop, hidden on mobile */}
             <Box
                 sx={{
                     flex: 1,
@@ -170,7 +147,6 @@ const LoginPage: FC = () => {
                 }}
             />
 
-            {/* Form column — right side on desktop, full width on mobile */}
             <Box
                 sx={{
                     flex: 1,
@@ -194,7 +170,6 @@ const LoginPage: FC = () => {
                         border: `1px solid ${t.borderLight}`,
                     }}
                 >
-                    {/* Logo / heading with subtitle */}
                     <Box mb={4}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                             <Box
@@ -207,20 +182,12 @@ const LoginPage: FC = () => {
                                     flexShrink: 0,
                                 }}
                             />
-                            <Typography
-                                variant="h6"
-                                fontWeight={600}
-                                letterSpacing="-0.02em"
-                                color={t.text}
-                            >
-                                {mode === "register"
-                                    ? getString("registerTitle")
-                                    : getString("signUpToTalentHRM")}
+                            <Typography variant="h6" fontWeight={600} letterSpacing="-0.02em" color={t.text}>
+                                {mode === "register" ? getString("registerTitle") : getString("signUpToTalentHRM")}
                             </Typography>
                         </Box>
                     </Box>
 
-                    {/* Error alert */}
                     {error && (
                         <Alert
                             severity="error"
@@ -236,7 +203,6 @@ const LoginPage: FC = () => {
                         </Alert>
                     )}
 
-                    {/* Success alert (after registration) */}
                     {success && (
                         <Alert
                             severity="success"
@@ -253,17 +219,19 @@ const LoginPage: FC = () => {
                     )}
 
                     {mode === "register" ? (
-                        /* ── Register form ─────────────────────────────────────── */
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                             <TextField
                                 label={cfl(getString("employeeCode"))}
                                 value={regCode}
-                                onChange={(e) => { setRegCode(e.target.value); setRegCodeError(null); }}
+                                onChange={(e) => {
+                                    setRegCode(e.target.value);
+                                    setRegCodeError(null);
+                                }}
                                 autoFocus
                                 size="small"
                                 fullWidth
                                 error={!!regCodeError}
-                                helperText={regCodeError ? (getString(regCodeError) || regCodeError) : " "}
+                                helperText={regCodeError ? getString(regCodeError) || regCodeError : " "}
                                 sx={fieldSx(t)}
                                 slotProps={{ htmlInput: { maxLength: 10 } }}
                             />
@@ -329,109 +297,114 @@ const LoginPage: FC = () => {
                             <Button
                                 variant="text"
                                 size="small"
-                                onClick={() => { setMode("login"); setError(null); }}
+                                onClick={() => {
+                                    setMode("login");
+                                    setError(null);
+                                }}
                                 sx={{ textTransform: "none", fontSize: 13, color: t.textMuted }}
                             >
                                 {cfl(getString("backToSignIn"))}
                             </Button>
                         </Box>
                     ) : (
-                    /* ── Login form ────────────────────────────────────────────── */
-                    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                        <TextField
-                            label={cfl(getString("username"))}
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            autoComplete="username"
-                            autoFocus
-                            size="small"
-                            fullWidth
-                            sx={fieldSx(t)}
-                            slotProps={{
-                                inputLabel: {
-                                    sx: {
-                                        marginBottom: '4px',
-                                    }
-                                }
-                            }}
-                        />
-
-                        <TextField
-                            label={cfl(getString("password"))}
-                            type={showPassword ? "text" : "password"}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            autoComplete="current-password"
-                            size="small"
-                            fullWidth
-                            sx={fieldSx(t)}
-                            slotProps={{
-                                inputLabel: {
-                                    sx: {
-                                        marginBottom: '4px',
-                                    }
-                                },
-                                input: {
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => setShowPassword((v) => !v)}
-                                                edge="end"
-                                                sx={{ color: t.textMuted }}
-                                            >
-                                                {showPassword ? (
-                                                    <VisibilityOff fontSize="small" />
-                                                ) : (
-                                                    <Visibility fontSize="small" />
-                                                )}
-                                            </IconButton>
-                                        </InputAdornment>
-                                    ),
-                                },
-                            }}
-                        />
-
-                        <Button
-                            variant="contained"
-                            disableElevation
-                            fullWidth
-                            onClick={handleSubmit}
-                            disabled={loading}
-                            sx={{
-                                mt: 0.5,
-                                py: 1.25,
-                                borderRadius: "10px",
-                                background: `linear-gradient(135deg, ${t.accent}, #2d5eed)`,
-                                fontSize: 14,
-                                fontWeight: 600,
-                                letterSpacing: "0.01em",
-                                boxShadow: `0 4px 14px ${t.accent}40`,
-                                "&:hover": { opacity: 0.9 },
-                                "&.Mui-disabled": { opacity: 0.6 },
-                            }}
-                        >
-                            {loading ? (
-                                <CircularProgress size={20} sx={{ color: "#fff" }} />
-                            ) : (
-                                cfl(getString("signIn"))
-                            )}
-                        </Button>
-
-                        {/* Register link — only when the app setting enables it */}
-                        {registerConfig?.enabled && (
-                            <Button
-                                variant="text"
+                        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                            <TextField
+                                label={cfl(getString("username"))}
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                autoComplete="username"
+                                autoFocus
                                 size="small"
-                                onClick={() => { setMode("register"); setError(null); setSuccess(null); }}
-                                sx={{ textTransform: "none", fontSize: 13, color: t.textMuted }}
+                                fullWidth
+                                sx={fieldSx(t)}
+                                slotProps={{
+                                    inputLabel: {
+                                        sx: {
+                                            marginBottom: "4px",
+                                        },
+                                    },
+                                }}
+                            />
+
+                            <TextField
+                                label={cfl(getString("password"))}
+                                type={showPassword ? "text" : "password"}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                autoComplete="current-password"
+                                size="small"
+                                fullWidth
+                                sx={fieldSx(t)}
+                                slotProps={{
+                                    inputLabel: {
+                                        sx: {
+                                            marginBottom: "4px",
+                                        },
+                                    },
+                                    input: {
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => setShowPassword((v) => !v)}
+                                                    edge="end"
+                                                    sx={{ color: t.textMuted }}
+                                                >
+                                                    {showPassword ? (
+                                                        <VisibilityOff fontSize="small" />
+                                                    ) : (
+                                                        <Visibility fontSize="small" />
+                                                    )}
+                                                </IconButton>
+                                            </InputAdornment>
+                                        ),
+                                    },
+                                }}
+                            />
+
+                            <Button
+                                variant="contained"
+                                disableElevation
+                                fullWidth
+                                onClick={handleSubmit}
+                                disabled={loading}
+                                sx={{
+                                    mt: 0.5,
+                                    py: 1.25,
+                                    borderRadius: "10px",
+                                    background: `linear-gradient(135deg, ${t.accent}, #2d5eed)`,
+                                    fontSize: 14,
+                                    fontWeight: 600,
+                                    letterSpacing: "0.01em",
+                                    boxShadow: `0 4px 14px ${t.accent}40`,
+                                    "&:hover": { opacity: 0.9 },
+                                    "&.Mui-disabled": { opacity: 0.6 },
+                                }}
                             >
-                                {cfl(getString("noAccountRegister"))}
+                                {loading ? (
+                                    <CircularProgress size={20} sx={{ color: "#fff" }} />
+                                ) : (
+                                    cfl(getString("signIn"))
+                                )}
                             </Button>
-                        )}
-                    </Box>
+
+                            {registerConfig?.enabled && (
+                                <Button
+                                    variant="text"
+                                    size="small"
+                                    onClick={() => {
+                                        setMode("register");
+                                        setError(null);
+                                        setSuccess(null);
+                                    }}
+                                    sx={{ textTransform: "none", fontSize: 13, color: t.textMuted }}
+                                >
+                                    {cfl(getString("noAccountRegister"))}
+                                </Button>
+                            )}
+                        </Box>
                     )}
                 </Paper>
             </Box>
@@ -439,7 +412,6 @@ const LoginPage: FC = () => {
     );
 };
 
-// Shared TextField sx — keeps the form fields consistent with app theme
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const fieldSx = (t: any) => ({
     "& .MuiOutlinedInput-root": {
@@ -452,12 +424,12 @@ const fieldSx = (t: any) => ({
     "& .MuiInputLabel-root": {
         fontSize: 14,
         color: t.textMuted,
-        marginBottom: '8px',
+        marginBottom: "8px",
         "&.Mui-focused": { color: t.accent },
     },
     "& .MuiInputBase-input": { color: t.text },
     "& .MuiInputLabel-shrink": {
-        marginBottom: '0px',
+        marginBottom: "0px",
     },
 });
 

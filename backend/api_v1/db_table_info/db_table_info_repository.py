@@ -1,8 +1,3 @@
-"""JSON file repository for db_table_info.
-
-Reads/writes backend/db_table_info.json — no database involvement.
-"""
-
 import json
 from pathlib import Path
 
@@ -14,17 +9,12 @@ from backend.api_v1.db_table_info.db_table_info_schema import (
     TableDataFile,
 )
 
-# JSON file lives next to the backend package root.
 _JSON_PATH = Path(__file__).resolve().parents[2] / "db_table_info.json"
 
 
 class DbTableInfoRepository:
-    """File-backed storage for db_table_info records."""
-
     def __init__(self) -> None:
         self._file_path = _JSON_PATH
-
-    # ── low-level I/O ──────────────────────────────────────────────────────
 
     def _read_raw(self) -> dict:
         if not self._file_path.exists():
@@ -44,16 +34,12 @@ class DbTableInfoRepository:
         except OSError as exc:
             raise DbTableInfoFileError(str(exc))
 
-    # ── load / save parsed records ─────────────────────────────────────────
-
     def load_all(self) -> TableDataFile:
         raw = self._read_raw()
         return TableDataFile.model_validate(raw)
 
     def save_all(self, data: TableDataFile) -> None:
         self._write_raw(data.model_dump())
-
-    # ── single-record helpers ──────────────────────────────────────────────
 
     def get_by_table_name(self, table_name: str) -> DbTableInfo | None:
         data = self.load_all()
@@ -63,26 +49,22 @@ class DbTableInfoRepository:
         return None
 
     def upsert(self, record: DbTableInfo) -> None:
-        """Insert or replace a single table record."""
         data = self.load_all()
         for i, t in enumerate(data.tables):
             if t.table_name == record.table_name:
                 data.tables[i] = record
                 self.save_all(data)
                 return
-        # not found — append
         data.tables.append(record)
         self.save_all(data)
 
     def delete(self, table_name: str) -> None:
-        """Remove a table record if it exists; no-op otherwise."""
         data = self.load_all()
         new_tables = [t for t in data.tables if t.table_name != table_name]
         if len(new_tables) == len(data.tables):
-            return  # nothing removed — not an error
+            return
         data.tables = new_tables
         self.save_all(data)
 
     def replace_all(self, records: list[DbTableInfo]) -> None:
-        """Replace the entire table list atomically."""
         self._write_raw(TableDataFile(tables=records).model_dump())

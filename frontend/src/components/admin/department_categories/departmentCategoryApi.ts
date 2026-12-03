@@ -1,8 +1,7 @@
-// src/components/admin/department_categories/departmentCategoryApi.ts
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/admin/department_categories`;
 
@@ -37,7 +36,12 @@ export interface DepartmentCategoryUpdate {
     sort_order?: number;
 }
 
-const crud = createCrudApi<DepartmentCategory, DepartmentCategoryCreate, DepartmentCategoryUpdate, { is_main?: boolean; is_active?: boolean }>(BASE);
+const crud = createCrudApi<
+    DepartmentCategory,
+    DepartmentCategoryCreate,
+    DepartmentCategoryUpdate,
+    { is_main?: boolean; is_active?: boolean }
+>(BASE);
 
 export const fetchDepartmentCategories = crud.fetchAll;
 

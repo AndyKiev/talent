@@ -28,9 +28,7 @@ class RoleRequiredPolicy:
 class AuditPolicy:
     def apply(self, user: User, request: Request) -> None:
         if request.requires_audit:
-            request.audit_log.append(
-                f"{user.name} performed {request.action} on {request.path}"
-            )
+            request.audit_log.append(f"{user.name} performed {request.action} on {request.path}")
 
 
 class GrantAccessPolicy:
@@ -51,7 +49,7 @@ def main() -> None:
     user = User(
         name="Andy",
         is_active=True,
-        roles=("admin"),  # Note: should be a set, not a list
+        roles=("admin"),
         has_mfa=True,
         subscription_tier="pro",
     )
@@ -60,7 +58,7 @@ def main() -> None:
         path="/admin/users",
         action="delete",
         requires_audit=True,
-        required_role="admin",  # Note: should be string, not list
+        required_role="admin",
     )
 
     policy = CompositePolicy(

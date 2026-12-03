@@ -14,9 +14,6 @@ from backend.api_v1.audit.change_log.change_log_service import ChangeLogService
 from backend.auth.guards import Guard
 from backend.utils.enums import EssenceName, OperationVerb
 
-# -- Audit read API: change log entries ----------------------------------------
-# Mounted at /audit/change_logs. Read-only flexible query over individual
-# mutation entries (the per-run tree is served by /audit/change_sessions/{id}/logs).
 router = APIRouter(
     prefix="/audit/change_logs",
     tags=["Audit - Change Log"],
@@ -32,23 +29,11 @@ router = APIRouter(
 async def list_change_logs(
     service: Annotated[ChangeLogService, Depends(get_change_log_service)],
     change_session_id: int | None = Query(None, description="Entries of one run"),
-    essence_key: str | None = Query(
-        None, description="e.g. employee_event, talent_audit_job"
-    ),
+    essence_key: str | None = Query(None, description="e.g. employee_event, talent_audit_job"),
     entity_id: int | None = Query(None, description="PK of the changed row"),
-    parent_id: int | None = Query(
-        None, description="Entries caused by this entry (cascade children)"
-    ),
-    action: ChangeAction | None = Query(
-        None, description="create | update | delete | apply | status_change | revert"
-    ),
+    parent_id: int | None = Query(None, description="Entries caused by this entry (cascade children)"),
+    action: ChangeAction | None = Query(None, description="create | update | delete | apply | status_change | revert"),
 ):
-    """
-    Flexible change_log query (chronological, id ascending). Examples:
-      - one run's entries     → ?change_session_id=
-      - one entity's history  → ?essence_key=talent_audit_job&entity_id=42
-      - children of an entry   → ?parent_id=
-    """
     return await service.get_logs(
         change_session_id=change_session_id,
         essence_key=essence_key,

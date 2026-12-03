@@ -32,9 +32,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.JOB_REQUIREMENT)],
 )
 async def get_job_requirement_groups(
-    service: Annotated[
-        JobRequirementGroupService, Depends(get_job_requirement_group_service)
-    ],
+    service: Annotated[JobRequirementGroupService, Depends(get_job_requirement_group_service)],
     job_id: int | None = None,
     is_active: bool | None = None,
 ):
@@ -60,9 +58,7 @@ async def get_job_requirement_group(
 )
 async def create_job_requirement_group(
     group_in: JobRequirementGroupCreate,
-    service: Annotated[
-        JobRequirementGroupService, Depends(get_job_requirement_group_service)
-    ],
+    service: Annotated[JobRequirementGroupService, Depends(get_job_requirement_group_service)],
 ):
     return await service.create_job_requirement_group(group_in)
 
@@ -75,9 +71,7 @@ async def create_job_requirement_group(
 async def update_job_requirement_group(
     group_update: JobRequirementGroupUpdate,
     record: JobRequirementGroupSchema = Depends(job_requirement_group_by_id),
-    service: Annotated[
-        JobRequirementGroupService, Depends(get_job_requirement_group_service)
-    ] = None,
+    service: Annotated[JobRequirementGroupService, Depends(get_job_requirement_group_service)] = None,
 ):
     return await service.update_job_requirement_group(record.id, group_update)
 
@@ -89,8 +83,6 @@ async def update_job_requirement_group(
 )
 async def delete_job_requirement_group(
     job_requirement_group_id: int,
-    service: Annotated[
-        JobRequirementGroupService, Depends(get_job_requirement_group_service)
-    ],
+    service: Annotated[JobRequirementGroupService, Depends(get_job_requirement_group_service)],
 ):
     await service.delete_job_requirement_group(job_requirement_group_id)

@@ -29,11 +29,9 @@ def audit(user: User, request: Request) -> Request:
 
     if not request.requires_audit:
         return request
-        # audit_log=request.audit_log + [f"{user.name} performed {request.action} on {request.path}"]
     return replace(
         request,
-        audit_log=request.audit_log
-        + [f"{user.name} performed {request.action} on {request.path}"],
+        audit_log=request.audit_log + [f"{user.name} performed {request.action} on {request.path}"],
     )
 
 
@@ -49,7 +47,7 @@ def main() -> None:
     user = User(
         name="Andy",
         is_active=True,
-        roles=("admin"),  # Note: should be a set, not a list
+        roles=("admin"),
         has_mfa=True,
         subscription_tier="pro",
     )
@@ -58,7 +56,7 @@ def main() -> None:
         path="/admin/users",
         action="delete",
         requires_audit=True,
-        required_role="admin",  # Note: should be string, not list
+        required_role="admin",
     )
 
     policies = [active_user, mfa_required, role_required, audit, grant_access]

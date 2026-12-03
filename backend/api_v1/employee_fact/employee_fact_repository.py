@@ -12,9 +12,6 @@ from backend.api_v1.review_session_employee_evaluation.review_session_employee_e
     ReviewSessionEmployeeEvaluation,
 )
 
-# The columns every fact read returns, in schema order. Selecting COLUMNS rather
-# than entities is deliberate: `EmployeeFact.employee_id` / `created_by_id` point
-# at Employee, whose selectin graph is the documented people-review N+1.
 _FACT_COLUMNS = (
     EmployeeFact.id,
     EmployeeFact.employee_id,
@@ -28,8 +25,6 @@ class EmployeeFactRepository(BaseRepository):
     model = EmployeeFact
 
     async def list_unlinked(self, employee_id: int) -> Sequence:
-        """The employee's pool: facts not attached to any competence, oldest
-        first (registration order — the order the user will work through them)."""
         stmt = (
             select(*_FACT_COLUMNS)
             .join(
@@ -49,8 +44,6 @@ class EmployeeFactRepository(BaseRepository):
         return (await self.session.execute(stmt)).all()
 
     async def list_by_evaluation_ids(self, evaluation_ids: list[int]) -> Sequence:
-        """Every fact attached to any of these competences, in display order.
-        One query for the whole page — never one per evaluation."""
         if not evaluation_ids:
             return []
         stmt = (
@@ -67,11 +60,7 @@ class EmployeeFactRepository(BaseRepository):
                 EmployeeFactEvaluationLink,
                 EmployeeFactEvaluationLink.employee_fact_id == EmployeeFact.id,
             )
-            .where(
-                EmployeeFactEvaluationLink.review_session_employee_evaluation_id.in_(
-                    evaluation_ids
-                )
-            )
+            .where(EmployeeFactEvaluationLink.review_session_employee_evaluation_id.in_(evaluation_ids))
             .order_by(
                 EmployeeFactEvaluationLink.review_session_employee_evaluation_id,
                 EmployeeFactEvaluationLink.sort_order,
@@ -81,7 +70,6 @@ class EmployeeFactRepository(BaseRepository):
         return (await self.session.execute(stmt)).all()
 
     async def get_row(self, fact_id: int) -> Sequence | None:
-        """One fact + its link state, as columns."""
         stmt = (
             select(
                 *_FACT_COLUMNS,
@@ -101,7 +89,6 @@ class EmployeeFactRepository(BaseRepository):
         return (await self.session.execute(stmt)).first()
 
     async def next_sort_order(self, evaluation_id: int, type_id: int) -> int:
-        """One past the last position in that competence's list of that kind."""
         stmt = (
             select(func.max(EmployeeFactEvaluationLink.sort_order))
             .join(
@@ -109,21 +96,14 @@ class EmployeeFactRepository(BaseRepository):
                 EmployeeFact.id == EmployeeFactEvaluationLink.employee_fact_id,
             )
             .where(
-                EmployeeFactEvaluationLink.review_session_employee_evaluation_id
-                == evaluation_id,
+                EmployeeFactEvaluationLink.review_session_employee_evaluation_id == evaluation_id,
                 EmployeeFact.employee_fact_type_id == type_id,
             )
         )
         current = await self.session.scalar(stmt)
         return 0 if current is None else current + 1
 
-    async def count_evaluations_with_facts(
-        self, rse_ids: list[int], type_key: str
-    ) -> dict[int, int]:
-        """Per review record: how many of its competences carry at least one fact
-        of this kind. ONE grouped query for the whole roster — the roster used to
-        read a text column off each already-loaded evaluation, and a per-row
-        relationship here would reintroduce the documented people-review N+1."""
+    async def count_evaluations_with_facts(self, rse_ids: list[int], type_key: str) -> dict[int, int]:
         if not rse_ids:
             return {}
         stmt = (
@@ -133,8 +113,7 @@ class EmployeeFactRepository(BaseRepository):
             )
             .join(
                 EmployeeFactEvaluationLink,
-                EmployeeFactEvaluationLink.review_session_employee_evaluation_id
-                == ReviewSessionEmployeeEvaluation.id,
+                EmployeeFactEvaluationLink.review_session_employee_evaluation_id == ReviewSessionEmployeeEvaluation.id,
             )
             .join(
                 EmployeeFact,

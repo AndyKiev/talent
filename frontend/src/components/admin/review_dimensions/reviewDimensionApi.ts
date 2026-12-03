@@ -1,8 +1,8 @@
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from "../../../utils/eNums.ts"
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/review_dimensions`;
 const CRITERIA_BASE = `${BASE_URL}/review_dimension_criteria`;
@@ -54,7 +54,6 @@ export const updateReviewDimension = crud.update;
 
 export const deleteReviewDimension = crud.remove;
 
-// Criteria API
 export interface CriteriaCreate {
     dimension_id: number;
     text: string;
@@ -75,9 +74,7 @@ export const fetchCriteria = async (dimensionId: number): Promise<ReviewDimensio
     return res.data ?? [];
 };
 
-export const createCriteria = async (
-    body: CriteriaCreate,
-): Promise<MutationResponse<ReviewDimensionCriteria>> => {
+export const createCriteria = async (body: CriteriaCreate): Promise<MutationResponse<ReviewDimensionCriteria>> => {
     const res = await axiosInstance.post<MutationResponse<ReviewDimensionCriteria>>(CRITERIA_BASE, body);
     return res.data;
 };

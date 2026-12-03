@@ -20,10 +20,7 @@ class ReviewSessionEmployeeLevelAnswer(IntIdPkMixin, TimestampMixin, Base):
     review_session_employee_level_id: Mapped[int] = mapped_column(
         ForeignKey("review_session_employee_levels.id"), nullable=False
     )
-    requirement_id: Mapped[int] = mapped_column(
-        ForeignKey("review_level_requirements.id"), nullable=False
-    )
-    # Numbered list serialized like evaluation facts ("1. ...\n2. ...").
+    requirement_id: Mapped[int] = mapped_column(ForeignKey("review_level_requirements.id"), nullable=False)
     facts: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     registration: Mapped["ReviewSessionEmployeeLevel"] = relationship(

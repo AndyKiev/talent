@@ -25,9 +25,7 @@ class ProcessRoleHolderEmployeeExists(AlreadyExistsError):
 
     def __init__(self, employee: str) -> None:
         self.template_vars = {"employee": employee}
-        self.fallback = (
-            f"Employee '{employee}' is already assigned to a holder for this role"
-        )
+        self.fallback = f"Employee '{employee}' is already assigned to a holder for this role"
         super().__init__("ProcessRoleHolderEmployeeLink", "employee_id", employee)
 
 

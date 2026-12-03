@@ -1,24 +1,21 @@
-// src/components/training/training_categories/TrainingCategoryCrud.tsx
-import {
-    Box,
-} from '@mui/material';
+import { Box } from "@mui/material";
 import {
     fetchTrainingCategories,
     createTrainingCategory,
     updateTrainingCategory,
     deleteTrainingCategory,
-} from './trainingCategoryApi';
-import { useTrainingCategoryColumns } from './useTrainingCategoryColumns';
-import { TrainingCategoryForm } from './TrainingCategoryForm';
-import { useCrudGrid } from '../../../hooks/useCrudGrid';
-import { CrudDialogs } from '../../ui/CrudDialogs';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
-import cfl from '../../../utils/helpers.ts';
-import { TRAINING_CATEGORY_QK } from '../../../utils/queryKeys.ts';
-import { CrudDataGrid, CrudHeader } from '../../ui/CrudGridSection';
+} from "./trainingCategoryApi";
+import { useTrainingCategoryColumns } from "./useTrainingCategoryColumns";
+import { TrainingCategoryForm } from "./TrainingCategoryForm";
+import { useCrudGrid } from "../../../hooks/useCrudGrid";
+import { CrudDialogs } from "../../ui/CrudDialogs";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
+import cfl from "../../../utils/helpers.ts";
+import { TRAINING_CATEGORY_QK } from "../../../utils/queryKeys.ts";
+import { CrudDataGrid, CrudHeader } from "../../ui/CrudGridSection";
 
-const FIELD_LABELS = { name: 'name', key: 'key', description: 'description' };
+const FIELD_LABELS = { name: "name", key: "key", description: "description" };
 
 export function TrainingCategoryCrud() {
     const getString = useString({ str });
@@ -47,8 +44,8 @@ export function TrainingCategoryCrud() {
     return (
         <Box>
             <CrudHeader
-                title={getString('trainingCategories') || 'Training Categories'}
-                addLabel={cfl(getString('addTrainingCategory')) || 'Add'}
+                title={getString("trainingCategories") || "Training Categories"}
+                addLabel={cfl(getString("addTrainingCategory")) || "Add"}
                 onAdd={() => crud.setFormOpen(true)}
             />
 
@@ -62,8 +59,11 @@ export function TrainingCategoryCrud() {
 
             <CrudDialogs
                 crud={crud}
-                deleteTitle={getString('deleteTrainingCategory') || 'Delete Training Category'}
-                deleteMessage={getString('areYouSureDeleteTrainingCategory') || `Are you sure you want to delete "${crud.rowToDelete?.name}"? This action cannot be undone.`}
+                deleteTitle={getString("deleteTrainingCategory") || "Delete Training Category"}
+                deleteMessage={
+                    getString("areYouSureDeleteTrainingCategory") ||
+                    `Are you sure you want to delete "${crud.rowToDelete?.name}"? This action cannot be undone.`
+                }
             />
         </Box>
     );

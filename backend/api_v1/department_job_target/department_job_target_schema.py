@@ -24,27 +24,18 @@ class DepartmentJobTarget(DepartmentJobTargetBase):
     id: int
     created_at: datetime
     created_by: int | None = None
-    # Resolved from the author relationship in the service.
     created_by_name: str | None = None
 
 
 class FactEmployee(BaseModel):
-    """One employee counted in a fact qty (as-of state matched the row)."""
-
     id: int
     code: str
     name: str
-    # True when this placement depends on a ready (not-yet-applied) event.
     is_pending: bool = False
-    # True when the employee has ANY open (draft/ready) event — regardless of
-    # its effective date. A new event cannot be created until it is applied,
-    # so the organigram disables dragging such employees.
     has_open_event: bool = False
 
 
 class HeadcountCalcRow(BaseModel):
-    """One grid row of the plan-vs-fact calculation for a department + date."""
-
     link_id: int
     job_id: int
     job_name: str
@@ -52,38 +43,26 @@ class HeadcountCalcRow(BaseModel):
     plan_qty: int
     has_plan: bool
     fact_qty: int
-    # Of fact_qty, how many rest on a not-yet-applied (ready) event.
     fact_pending_qty: int = 0
 
 
 class TargetCountByLink(BaseModel):
-    """How many target rows reference a department-type job link (delete warning)."""
-
     count: int
 
 
 class OrganigramJob(BaseModel):
-    """One job inside an organigram department card — occupied or vacant
-    (vacant jobs still render as drop targets and carry the plan qty)."""
-
     job_id: int
     job_name: str
-    # As-of the view date: planned qty (effective-dated targets) and fact qty
-    # (provisional placements — matches the calc grid).
     plan_qty: int = 0
     fact_qty: int = 0
     employees: list[FactEmployee]
 
 
 class OrganigramNode(BaseModel):
-    """One department box of the top-down organigram (recursive)."""
-
     department_id: int
     department_name: str
     department_type_id: int | None = None
     department_type_name: str | None = None
-    # Category `key` (e.g. 'store_departments') — drives the FE layout
-    # (store departments stack vertically instead of fanning out).
     department_category_key: str | None = None
     jobs: list[OrganigramJob]
     children: list["OrganigramNode"]

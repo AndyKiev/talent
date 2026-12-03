@@ -5,6 +5,4 @@ from backend.api_v1.review_session_employee_dimension_type.review_session_employ
 
 
 class ReviewSessionEmployeeDimensionTypeRepository(BaseRepository):
-    """CRUD only — everything is inherited from BaseRepository."""
-
     model = ReviewSessionEmployeeDimensionType

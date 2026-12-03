@@ -1,13 +1,5 @@
-// src/components/employees/employee_events/useEventJobOptions.ts
-// JOB_CHANGE options, shared by the create dialog and the drawer: any job of
-// any department INSIDE the target main department (the department itself +
-// its whole subtree), via each department's TYPE -> department_type_job_links.
-//   - event type changes the main dept (ACTIVATION, TRANSFER) -> the NEW main
-//     department (no options until it is chosen);
-//   - otherwise (PROMOTION) -> the CURRENT main department.
-// The employee's current job is always excluded (we are changing it).
-import { useQueries } from '@tanstack/react-query';
-import { fetchJobsByDepartmentType, type DepartmentOption, type JobOption } from './employeeEventApi';
+import { useQueries } from "@tanstack/react-query";
+import { fetchJobsByDepartmentType, type DepartmentOption, type JobOption } from "./employeeEventApi";
 
 interface Args {
     enabled: boolean;
@@ -18,7 +10,6 @@ interface Args {
     departments: DepartmentOption[];
 }
 
-/** Department TYPE ids of `rootId` and all its descendants. */
 const subtreeTypeIds = (rootId: number, departments: DepartmentOption[]): number[] => {
     const childrenOf = new Map<number, DepartmentOption[]>();
     departments.forEach((d) => {
@@ -47,7 +38,7 @@ export function useEventJobOptions({
 
     const results = useQueries({
         queries: typeIds.map((typeId) => ({
-            queryKey: ['jobs-by-dept-type', typeId],
+            queryKey: ["jobs-by-dept-type", typeId],
             queryFn: () => fetchJobsByDepartmentType(typeId),
             staleTime: 5 * 60 * 1000,
         })),

@@ -37,12 +37,7 @@ router = APIRouter(
 @router.get(
     "/employee/{employee_id}",
     response_model=list[EmployeeTrainingSchema],
-    # Admin VIEW grant OR the employee is within the caller's people-review
-    # scope (self / supervised) — so a self-reviewer sees their own trainings
-    # on the evaluation page without a blanket "view all trainings" grant.
-    dependencies=[
-        PeopleReviewScopedGuard(OperationVerb.VIEW, EssenceName.EMPLOYEE_TRAINING)
-    ],
+    dependencies=[PeopleReviewScopedGuard(OperationVerb.VIEW, EssenceName.EMPLOYEE_TRAINING)],
 )
 async def get_employee_trainings(
     employee_id: int,

@@ -36,8 +36,6 @@ class ReviewSessionDetail(ReviewSession):
 
 
 class FrozenParamsSection(BaseModel):
-    """One frozen table's rows, dumped generically (column name -> value)."""
-
     table: str
     rows: list[dict[str, Any]] = []
 

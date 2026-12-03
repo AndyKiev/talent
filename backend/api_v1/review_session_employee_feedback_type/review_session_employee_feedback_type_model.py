@@ -11,33 +11,17 @@ if TYPE_CHECKING:
         ReviewSessionEmployeeFeedback,
     )
 
-# WHOSE feedback it is. Seeded; resolved BY KEY, never by id. The keys are a code
-# contract because each side has its own editability rule (the employee writes
-# their own, the manager writes theirs).
 EMPLOYEE = "employee"
 MANAGER = "manager"
 
 
 class ReviewSessionEmployeeFeedbackType(IntIdPkMixin, TimestampMixin, Base):
-    """
-    Whose voice a piece of review feedback is: the employee's or the manager's.
-
-    Replaces the two parallel nullable columns `employee_feedback` and
-    `manager_feedback`. They were the same concept twice, so adding a third voice
-    meant another column, another schema field and another autosave branch —
-    whereas a row costs nothing.
-    """
-
     __tablename__ = "review_session_employee_feedback_types"
 
     key: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(64), nullable=False)
-    description: Mapped[str] = mapped_column(
-        String(256), nullable=False, server_default="", default=""
-    )
-    sort_order: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default="0", default=0
-    )
+    description: Mapped[str] = mapped_column(String(256), nullable=False, server_default="", default="")
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0", default=0)
 
     feedbacks: Mapped[list["ReviewSessionEmployeeFeedback"]] = relationship(
         back_populates="feedback_type",

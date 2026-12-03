@@ -141,12 +141,10 @@ async def set_job_groups(
     summary="Sync groups for all users of a job",
     description=(
         "Full two-way sync: loops through every employee assigned to this job and "
-        "makes their group memberships exactly match the job's groups — "
+        "makes their group memberships exactly match the job's groups - "
         "adding missing table_relationship_links and removing stale ones."
     ),
-    dependencies=[
-        Guard(OperationVerb.SYNC, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.SYNC, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
 async def sync_job_users_groups(
     job: JobSchema = Depends(job_by_id),
@@ -170,8 +168,6 @@ async def sync_job_users_groups(
 )
 async def bulk_upload_jobs(
     service: Annotated[JobService, Depends(get_job_service)],
-    file: UploadFile = File(
-        ..., description="Excel (.xlsx) file with columns: name, description"
-    ),
+    file: UploadFile = File(..., description="Excel (.xlsx) file with columns: name, description"),
 ) -> JobBulkUploadResult:
     return await service.bulk_upload_jobs(file)

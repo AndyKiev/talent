@@ -11,11 +11,9 @@ from backend.api_v1.person_events.person_event_status.person_event_status_model 
 
 
 class PersonEventRepository(BaseRepository):
-
     model = PersonEvent
 
     async def get_for_person(self, person_id: int) -> list[PersonEvent]:
-        """A person's history, newest effective date first."""
         stmt = (
             select(self.model)
             .where(self.model.person_id == person_id)
@@ -23,11 +21,7 @@ class PersonEventRepository(BaseRepository):
         )
         return list((await self.session.scalars(stmt)).all())
 
-    async def get_due_ready_events(
-        self, on_or_before: date | None = None
-    ) -> list[PersonEvent]:
-        """Ready events whose effective date has arrived — the scheduler's input.
-        Oldest first, so two changes to the same field land in the right order."""
+    async def get_due_ready_events(self, on_or_before: date | None = None) -> list[PersonEvent]:
         cutoff = on_or_before or date.today()
         stmt = (
             select(self.model)

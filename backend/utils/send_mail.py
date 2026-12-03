@@ -44,7 +44,7 @@ async def send_email(
             data = path.read_bytes()
             filename = filename or path.name
             mime_type = mime_type or mimetypes.guess_type(path)[0]
-        elif hasattr(attachment, "read"):  # file-like
+        elif hasattr(attachment, "read"):
             data = attachment.read()
             filename = filename or getattr(attachment, "name", "attachment.bin")
             mime_type = mime_type or mimetypes.guess_type(filename)[0]
@@ -55,9 +55,7 @@ async def send_email(
         else:
             raise TypeError("Unsupported attachment type")
 
-        maintype, subtype = (
-            mime_type.split("/") if mime_type else ("application", "octet-stream")
-        )
+        maintype, subtype = mime_type.split("/") if mime_type else ("application", "octet-stream")
 
         message.add_attachment(
             data,

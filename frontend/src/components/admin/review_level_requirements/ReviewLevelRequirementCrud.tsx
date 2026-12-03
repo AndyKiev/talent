@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
     Alert,
     Box,
@@ -12,42 +12,36 @@ import {
     Switch,
     TextField,
     Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import useString from '../../../hooks/useString';
-import { fetchReviewLevels } from '../review_levels/reviewLevelApi';
-import { REVIEW_LEVEL_QK } from '../review_levels/useReviewLevelMutations';
+} from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
+import { DataGrid, type GridColDef } from "@mui/x-data-grid";
+import useString from "../../../hooks/useString";
+import { fetchReviewLevels } from "../review_levels/reviewLevelApi";
+import { REVIEW_LEVEL_QK } from "../review_levels/useReviewLevelMutations";
 import {
     fetchReviewLevelRequirements,
     updateReviewLevelRequirement,
     type ReviewLevelRequirement,
-} from './reviewLevelRequirementApi';
-import {
-    REVIEW_LEVEL_REQUIREMENT_QK,
-    useReviewLevelRequirementMutations,
-} from './useReviewLevelRequirementMutations';
-import { useArrowReorder } from '../../../hooks/useArrowReorder';
-import { ReviewLevelRequirementForm } from './ReviewLevelRequirementForm';
-import { useDataGridLocale } from '../../../hooks/useDataGridLocale';
-import ConfirmDialog from '../../ui/ConfirmDialog';
-import ConfirmDeleteDialog from '../../ui/ConfirmDeleteDialog';
-import { AsyncContent } from '../../ui/AsyncContent';
+} from "./reviewLevelRequirementApi";
+import { REVIEW_LEVEL_REQUIREMENT_QK, useReviewLevelRequirementMutations } from "./useReviewLevelRequirementMutations";
+import { useArrowReorder } from "../../../hooks/useArrowReorder";
+import { ReviewLevelRequirementForm } from "./ReviewLevelRequirementForm";
+import { useDataGridLocale } from "../../../hooks/useDataGridLocale";
+import ConfirmDialog from "../../ui/ConfirmDialog";
+import ConfirmDeleteDialog from "../../ui/ConfirmDeleteDialog";
+import { AsyncContent } from "../../ui/AsyncContent";
 
 export function ReviewLevelRequirementCrud() {
     const getString = useString();
     const [snackbar, setSnackbar] = useState({
         open: false,
-        message: '',
-        severity: 'success' as 'success' | 'error',
+        message: "",
+        severity: "success" as "success" | "error",
     });
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<ReviewLevelRequirement | null>(null);
-    // A level is always selected (like the criteria manager's dimension) so the
-    // per-level sort_order arrows reorder a single, fully-visible list. 0 means
-    // "not yet chosen" -> fall back to the first level (derived, see below).
     const [levelId, setLevelId] = useState<number>(0);
     const [pendingToggle, setPendingToggle] = useState<ReviewLevelRequirement | null>(null);
     const [pendingDelete, setPendingDelete] = useState<ReviewLevelRequirement | null>(null);
@@ -58,21 +52,23 @@ export function ReviewLevelRequirementCrud() {
         staleTime: 2 * 60 * 1000,
     });
 
-    // Default to the first level until the user picks one (no setState-in-effect).
     const effectiveLevelId = levelId || levels[0]?.id || 0;
 
-    const { data: allRows = [], isLoading, error } = useQuery({
+    const {
+        data: allRows = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: REVIEW_LEVEL_REQUIREMENT_QK,
         queryFn: () => fetchReviewLevelRequirements(),
         staleTime: 2 * 60 * 1000,
     });
 
-    const { createMutation, updateMutation, deleteMutation } =
-        useReviewLevelRequirementMutations({
-            setSnackbar,
-            onCreateSuccess: () => setFormOpen(false),
-            onUpdateSuccess: () => setFormOpen(false),
-        });
+    const { createMutation, updateMutation, deleteMutation } = useReviewLevelRequirementMutations({
+        setSnackbar,
+        onCreateSuccess: () => setFormOpen(false),
+        onUpdateSuccess: () => setFormOpen(false),
+    });
 
     const openCreate = () => {
         setEditing(null);
@@ -85,38 +81,30 @@ export function ReviewLevelRequirementCrud() {
 
     const localeText = useDataGridLocale();
 
-    // Requirements of the selected level only, active-first then by sort_order so
-    // inactive sink to the bottom (matches the criteria manager).
     const rows = useMemo(
         () =>
             allRows
                 .filter((r) => r.level_id === effectiveLevelId)
                 .sort(
-                    (a, b) =>
-                        Number(b.is_active) - Number(a.is_active) ||
-                        a.sort_order - b.sort_order ||
-                        a.id - b.id,
+                    (a, b) => Number(b.is_active) - Number(a.is_active) || a.sort_order - b.sort_order || a.id - b.id,
                 ),
         [allRows, effectiveLevelId],
     );
 
-    // Shared up/down-arrow reordering. Invalidate the requirement list AND the
-    // levels list (its requirement-count chip).
     const { orderColumn } = useArrowReorder<ReviewLevelRequirement>({
         rows,
-        updateSortOrder: (id, sort_order) =>
-            updateReviewLevelRequirement({ id, data: { sort_order } }),
+        updateSortOrder: (id, sort_order) => updateReviewLevelRequirement({ id, data: { sort_order } }),
         invalidateKeys: [REVIEW_LEVEL_REQUIREMENT_QK, REVIEW_LEVEL_QK],
         getString,
-        onError: (message) => setSnackbar({ open: true, message, severity: 'error' }),
+        onError: (message) => setSnackbar({ open: true, message, severity: "error" }),
     });
 
     const columns: GridColDef<ReviewLevelRequirement>[] = [
         orderColumn,
-        { field: 'id', headerName: getString('idColumn'), width: 60 },
+        { field: "id", headerName: getString("idColumn"), width: 60 },
         {
-            field: 'text_key',
-            headerName: getString('textKeyCol'),
+            field: "text_key",
+            headerName: getString("textKeyCol"),
             flex: 1,
             minWidth: 260,
             renderCell: (params) => (
@@ -129,8 +117,8 @@ export function ReviewLevelRequirementCrud() {
             ),
         },
         {
-            field: 'is_active',
-            headerName: getString('active'),
+            field: "is_active",
+            headerName: getString("active"),
             width: 90,
             sortable: false,
             renderCell: (params) => (
@@ -143,8 +131,8 @@ export function ReviewLevelRequirementCrud() {
             ),
         },
         {
-            field: 'actions',
-            headerName: '',
+            field: "actions",
+            headerName: "",
             width: 90,
             sortable: false,
             renderCell: (params) => (
@@ -167,16 +155,16 @@ export function ReviewLevelRequirementCrud() {
 
     return (
         <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
                 <Typography variant="h6" fontWeight={600}>
-                    {getString('reviewLevelRequirements')}
+                    {getString("reviewLevelRequirements")}
                 </Typography>
                 <TextField
                     select
                     variant="outlined"
                     size="small"
-                    label={getString('levelCol')}
-                    value={effectiveLevelId ? String(effectiveLevelId) : ''}
+                    label={getString("levelCol")}
+                    value={effectiveLevelId ? String(effectiveLevelId) : ""}
                     onChange={(e) => setLevelId(Number(e.target.value))}
                     sx={{ minWidth: 180 }}
                 >
@@ -194,27 +182,25 @@ export function ReviewLevelRequirementCrud() {
                     onClick={openCreate}
                     disabled={!effectiveLevelId}
                 >
-                    {getString('addReviewLevelRequirement')}
+                    {getString("addReviewLevelRequirement")}
                 </Button>
             </Box>
 
             <AsyncContent isLoading={isLoading} error={error}>
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
                         hideFooter
                         disableRowSelectionOnClick
                         getRowId={(row) => row.id}
-                        getRowHeight={() => 'auto'}
-                        getRowClassName={(params) =>
-                            params.row.is_active ? '' : 'review-row-inactive'
-                        }
+                        getRowHeight={() => "auto"}
+                        getRowClassName={(params) => (params.row.is_active ? "" : "review-row-inactive")}
                         localeText={localeText}
                         hideFooterSelectedRowCount
                         sx={{
-                            '& .MuiDataGrid-cell': { alignItems: 'center', py: 1 },
-                            '& .review-row-inactive': { opacity: 0.5 },
+                            "& .MuiDataGrid-cell": { alignItems: "center", py: 1 },
+                            "& .review-row-inactive": { opacity: 0.5 },
                         }}
                     />
                 </Paper>
@@ -232,11 +218,11 @@ export function ReviewLevelRequirementCrud() {
 
             <ConfirmDialog
                 open={pendingToggle !== null}
-                title={getString('confirmToggleActiveTitle')}
+                title={getString("confirmToggleActiveTitle")}
                 message={
                     pendingToggle?.is_active
-                        ? getString('confirmDeactivateMessage')
-                        : getString('confirmActivateMessage')
+                        ? getString("confirmDeactivateMessage")
+                        : getString("confirmActivateMessage")
                 }
                 confirmColor="warning"
                 isPending={updateMutation.isPending}
@@ -254,7 +240,7 @@ export function ReviewLevelRequirementCrud() {
 
             <ConfirmDeleteDialog
                 open={pendingDelete !== null}
-                message={getString('confirmDeleteMessage')}
+                message={getString("confirmDeleteMessage")}
                 itemLabel={pendingDelete ? getString(pendingDelete.text_key) : undefined}
                 isDeleting={deleteMutation.isPending}
                 onConfirm={() => {
@@ -268,12 +254,12 @@ export function ReviewLevelRequirementCrud() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
                 <Alert
                     severity={snackbar.severity}
                     onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                    sx={{ width: '100%' }}
+                    sx={{ width: "100%" }}
                 >
                     {snackbar.message}
                 </Alert>

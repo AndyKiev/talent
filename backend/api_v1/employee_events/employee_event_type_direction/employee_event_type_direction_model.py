@@ -16,16 +16,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeEventTypeDirection(IntIdPkMixin, Base):
-    """
-    Defines which direction types belong to a given event type, and
-    whether each direction is mandatory for that event type.
-
-    `sort_order` controls the display order of direction fields in the
-    HRM form when creating a new event of this type.
-
-    Uniqueness: one event type cannot reference the same direction type twice.
-    """
-
     __tablename__ = "employee_event_type_directions"
     __table_args__ = (
         UniqueConstraint(

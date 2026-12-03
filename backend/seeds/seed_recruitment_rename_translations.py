@@ -1,22 +1,3 @@
-"""
-Insert the essence-label translations the recruitment rename needs (msg_key + msg
-tables, direct DB — no HTTP, no permissions).
-
-    python backend/seeds/seed_recruitment_rename_translations.py
-
-Why this is needed: an essence's LABEL key is the camelCase of `essences.name` (see
-scripts/find_missing_essence_translations.py, which is how the app resolves them). The
-rename migration c7e1a94f5b30 changed six essence names, so six labels need new keys.
-The old keys (`candidate`, `pipelineStatus`, …) go dead — they are left in place rather
-than deleted, so nothing that still resolves them breaks mid-deploy.
-
-Table-description keys (`dbTableDesc<PascalTableName>`) are NOT here: those come from
-TABLE_DESCRIPTIONS_EN and are seeded by seed_db_table_desc_translations.py, which is
-insert-only and idempotent. Run that one too, after the migration.
-
-Insert-only — never overwrites existing keys. lang_id 2 = English, 3 = Ukrainian.
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -31,8 +12,6 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# (msg_key, English, Ukrainian) — one per renamed essence, keyed by the camelCase of the
-# new essences.name value.
 TRANSLATIONS: list[tuple[str, str, str]] = [
     ("recruitmentCandidate", "Candidate", "Кандидат"),
     ("recruitmentCandidateSource", "Candidate source", "Джерело кандидата"),
@@ -61,9 +40,7 @@ async def seed_translations() -> None:
             existing_keys = {row[0]: row[1] for row in result.all()}
 
         result = await session.execute(select(Msg.msg_key_id, Msg.lang_id))
-        existing_pairs: set[tuple[int, int]] = {
-            (row[0], row[1]) for row in result.all()
-        }
+        existing_pairs: set[tuple[int, int]] = {(row[0], row[1]) for row in result.all()}
 
         new_msgs = 0
         for name, eng_val, ukr_val in TRANSLATIONS:
@@ -81,7 +58,7 @@ async def seed_translations() -> None:
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted")
         if new_keys == 0 and new_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

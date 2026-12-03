@@ -1,6 +1,3 @@
-# from backend.api_v1.base.base_service import BaseService
-# from typing import List, Optional
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService

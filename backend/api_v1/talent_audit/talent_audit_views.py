@@ -43,7 +43,6 @@ async def get_talent_audits(
     return await service.get_talent_audits(sort=sort)
 
 
-# Static paths before /{talent_audit_id}.
 @router.get(
     "/roster",
     response_model=TalentRosterPage,
@@ -59,15 +58,12 @@ async def get_talent_roster(
     status_id: int | None = None,
     employee_id: int | None = None,
     q: str | None = None,
-    has_talent: bool | None = Query(
-        None, description="true = with talents, false = without, omit = all"
-    ),
+    has_talent: bool | None = Query(None, description="true = with talents, false = without, omit = all"),
     talent_status_id: int | None = None,
     talent_period_id: int | None = None,
     sort_field: str = "name",
     sort_desc: bool = False,
 ):
-    """Talent employees list: one row per visible employee with all talents."""
     return await service.get_roster(
         page=page,
         page_size=page_size,
@@ -94,7 +90,6 @@ async def get_talent_roster_options(
     service: Annotated[TalentAuditService, Depends(get_talent_audit_service)],
     department_id: int | None = None,
 ):
-    """Filter options (employees / departments / jobs / statuses) in scope."""
     return await service.get_roster_options(department_id)
 
 

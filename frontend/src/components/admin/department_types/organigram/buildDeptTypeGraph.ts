@@ -1,38 +1,23 @@
-// src/components/admin/department_types/organigram/buildDeptTypeGraph.ts
-//
-// Pure helpers turning the flat department types + parental links into the
-// organigram's tree. The type graph is MANY-TO-MANY (one type may have several
-// parents), so a type can appear several times — every node is identified by
-// its PATH key (`/rootId/…/typeId`), never by the type id alone.
-import type { DepartmentType } from '../departmentTypeApi';
-import type { ParentalLink } from '../departmentTypeParentalLinkApi';
+import type { DepartmentType } from "../departmentTypeApi";
+import type { ParentalLink } from "../departmentTypeParentalLinkApi";
 
 export interface DeptTypeGraph {
     typeById: Map<number, DepartmentType>;
-    /** parent id -> links to its children (visible ones, see hideInactive). */
     childLinks: Map<number, ParentalLink[]>;
-    /** child id -> links to its parents (visible ones). */
     parentLinks: Map<number, ParentalLink[]>;
-    /** Visible types with children but no visible parent (tree tops), by name. */
     roots: DepartmentType[];
-    /** Visible types with neither parent nor children (not in any tree). */
     orphans: DepartmentType[];
-    /** parent id -> child ids over ALL links (cycle / duplicate checks). */
     allChildIds: Map<number, number[]>;
-    /** `${child}:${parent}` for ALL links (the DB unique pair). */
     allPairs: Set<string>;
 }
 
 export interface TypeTreeNode {
     key: string;
     type: DepartmentType;
-    /** The link from the parent shown above; null for a top card. */
     link: ParentalLink | null;
     parentId: number | null;
     children: TypeTreeNode[];
-    /** Total visible children (drawn or cut by depth). */
     childCount: number;
-    /** Children not drawn because the depth limit was reached. */
     hiddenChildCount: number;
 }
 
@@ -50,8 +35,7 @@ export function buildDeptTypeGraph(
     hideInactive: boolean,
 ): DeptTypeGraph {
     const typeById = new Map(types.map((t) => [t.id, t]));
-    const visible = (t: DepartmentType | undefined): t is DepartmentType =>
-        t != null && (!hideInactive || t.is_active);
+    const visible = (t: DepartmentType | undefined): t is DepartmentType => t != null && (!hideInactive || t.is_active);
 
     const childLinks = new Map<number, ParentalLink[]>();
     const parentLinks = new Map<number, ParentalLink[]>();
@@ -62,15 +46,13 @@ export function buildDeptTypeGraph(
         push(allChildIds, link.parent_id, link.child_id);
         allPairs.add(`${link.child_id}:${link.parent_id}`);
         if (hideInactive && !link.is_active) continue;
-        if (!visible(typeById.get(link.child_id)) || !visible(typeById.get(link.parent_id)))
-            continue;
+        if (!visible(typeById.get(link.child_id)) || !visible(typeById.get(link.parent_id))) continue;
         push(childLinks, link.parent_id, link);
         push(parentLinks, link.child_id, link);
     }
 
-    const nameOf = (id: number) => typeById.get(id)?.name ?? '';
-    for (const list of childLinks.values())
-        list.sort((a, b) => nameOf(a.child_id).localeCompare(nameOf(b.child_id)));
+    const nameOf = (id: number) => typeById.get(id)?.name ?? "";
+    for (const list of childLinks.values()) list.sort((a, b) => nameOf(a.child_id).localeCompare(nameOf(b.child_id)));
     for (const list of parentLinks.values())
         list.sort((a, b) => nameOf(a.parent_id).localeCompare(nameOf(b.parent_id)));
 
@@ -81,14 +63,12 @@ export function buildDeptTypeGraph(
     return { typeById, childLinks, parentLinks, roots, orphans, allChildIds, allPairs };
 }
 
-/** The subtree under `typeId`, `depth` levels deep. A type already on the
- *  current path is skipped (defensive: the backend rejects cycles). */
 export function buildSubtree(
     graph: DeptTypeGraph,
     typeId: number,
     link: ParentalLink | null,
     depth: number,
-    parentKey = '',
+    parentKey = "",
     onPath: ReadonlySet<number> = new Set(),
 ): TypeTreeNode | null {
     const type = graph.typeById.get(typeId);
@@ -113,7 +93,6 @@ export function buildSubtree(
     };
 }
 
-/** True when `to` is reachable downward from `from` over ALL links. */
 export function reaches(graph: DeptTypeGraph, from: number, to: number): boolean {
     const seen = new Set<number>();
     const stack = [from];
@@ -127,17 +106,10 @@ export function reaches(graph: DeptTypeGraph, from: number, to: number): boolean
     return false;
 }
 
-/** Whether `childId` may get `parentId` as a (new) parent: not itself, no
- *  existing link for the pair, and no cycle. Mirrors the backend guard. */
 export function canLink(graph: DeptTypeGraph, childId: number, parentId: number): boolean {
-    return (
-        childId !== parentId &&
-        !graph.allPairs.has(`${childId}:${parentId}`) &&
-        !reaches(graph, childId, parentId)
-    );
+    return childId !== parentId && !graph.allPairs.has(`${childId}:${parentId}`) && !reaches(graph, childId, parentId);
 }
 
-/** Root → … → typeId following the first (by name) visible parent upward. */
 export function chainTo(graph: DeptTypeGraph, typeId: number): number[] {
     const chain: number[] = [];
     const seen = new Set<number>();

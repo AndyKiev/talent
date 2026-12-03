@@ -12,10 +12,6 @@ class EmployeeMissionKpiNotFound(NotFoundError):
 
 
 class MissionLastKpiRequired(DomainError):
-    """The DB cannot express "a parent must keep at least one child", so this is
-    the delete half of the mandatory-KPI rule (the create half is Pydantic's
-    min_length=1 on EmployeeMissionCreate.kpis)."""
-
     message_key = "missionLastKpiRequired"
 
     def __init__(self) -> None:

@@ -30,7 +30,7 @@ class BaseDatabaseOracleConfig(BaseDatabaseConfig):
 
 
 class BaseDatabasePostgres(BaseDatabaseConfig):
-    name: str  # was: sid
+    name: str
 
     @property
     def url(self) -> str:

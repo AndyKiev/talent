@@ -1,5 +1,3 @@
-# backend/api_v1/msg_bulk/msg_bulk_schema.py
-
 from pydantic import BaseModel
 
 

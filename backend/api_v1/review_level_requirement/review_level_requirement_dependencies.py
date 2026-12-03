@@ -28,9 +28,7 @@ async def get_review_level_requirement_service(
 
 async def review_level_requirement_by_id(
     requirement_id: int,
-    service: ReviewLevelRequirementService = Depends(
-        get_review_level_requirement_service
-    ),
+    service: ReviewLevelRequirementService = Depends(get_review_level_requirement_service),
 ) -> ReviewLevelRequirementSchema:
     record = await service.get_by_id(requirement_id)
     return ReviewLevelRequirementSchema.model_validate(record)

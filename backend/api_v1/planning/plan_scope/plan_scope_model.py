@@ -14,20 +14,6 @@ if TYPE_CHECKING:
 
 
 class PlanScope(IntIdPkMixin, TimestampMixin, Base):
-    """One editable plan row for a session.
-
-    Generated at session creation as the cross product of
-    (departments resolved from the session's categories) x (scope profiles
-    copied from plan_scope_defaults).
-
-    Scope profile shape:
-      - talent_status_id IS NULL -> Option 2 (combined, all active statuses)
-      - talent_status_id set     -> Option 1 (per-status)
-
-    `value` is the plan target: integer 0..100, NULL until the user sets it.
-    Editable only while the parent session status key == 'open'.
-    """
-
     __tablename__ = "plan_scopes"
     __table_args__ = (
         UniqueConstraint(

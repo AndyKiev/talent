@@ -11,7 +11,6 @@ from sqlalchemy import select
 from backend.api_v1.language_level.language_level_model import LanguageLevel
 from backend.database.db_helper import db_helper
 
-# CEFR A1..C2 with Ukrainian labels and "can-do" hints.
 LEVELS = [
     {
         "code": "A1",
@@ -85,9 +84,7 @@ LEVELS = [
 async def seed_language_levels():
     async with db_helper.session_factory() as session:
         for data in LEVELS:
-            result = await session.execute(
-                select(LanguageLevel).where(LanguageLevel.code == data["code"])
-            )
+            result = await session.execute(select(LanguageLevel).where(LanguageLevel.code == data["code"]))
             existing = result.scalar_one_or_none()
             if not existing:
                 session.add(LanguageLevel(**data))

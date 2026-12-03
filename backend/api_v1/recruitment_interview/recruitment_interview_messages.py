@@ -21,9 +21,7 @@ class RecruitmentInterviewInterviewerNotManager(DomainError):
 
     def __init__(self, names: str) -> None:
         self.template_vars = {"names": names}
-        self.fallback = (
-            f"Only employees holding a manager-category job can interview: {names}"
-        )
+        self.fallback = f"Only employees holding a manager-category job can interview: {names}"
         super().__init__(self.fallback)
 
 
@@ -41,9 +39,7 @@ class InterviewerGroupMissing(DomainError):
 
     def __init__(self) -> None:
         self.template_vars = {}
-        self.fallback = (
-            "The 'Interviewer' access group is missing — run the Phase B migration/seed"
-        )
+        self.fallback = "The 'Interviewer' access group is missing - run the Phase B migration/seed"
         super().__init__(self.fallback)
 
 

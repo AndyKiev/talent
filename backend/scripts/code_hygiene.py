@@ -43,7 +43,7 @@ TYPOGRAPHY = {
 }
 TYPOGRAPHY_TABLE = str.maketrans({chr(k): v for k, v in TYPOGRAPHY.items()})
 TYPOGRAPHY_RE = re.compile("[" + "".join(chr(k) for k in TYPOGRAPHY) + "]")
-EMOJI_RE = re.compile("[\U0001f300-\U0001faff☀-➿]")
+EMOJI_RE = re.compile("[" + chr(0x1F300) + "-" + chr(0x1FAFF) + chr(0x2600) + "-" + chr(0x27BF) + "]")
 
 
 def git(*args: str) -> str:

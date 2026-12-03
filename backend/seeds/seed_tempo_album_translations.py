@@ -1,16 +1,3 @@
-"""
-Insert TEMPO album server-side render translations directly into the DB
-(msg_key + msg tables). No HTTP, no permissions needed.
-
-    python backend/seeds/seed_tempo_album_translations.py
-
-Covers the strings the TEMPO PDF/PNG album resolves server-side
-(review_session_employee_service._tempo_data): the empty-photo placeholder
-and the compact age suffix for children ages.
-
-Insert-only — never overwrites existing keys. lang_id 2 = English, 3 = Ukrainian.
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -25,11 +12,8 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# (name, eng_value, ukr_value)
 TRANSLATIONS: list[tuple[str, str, str]] = [
     ("tempoPhotoPlaceholder", "PHOTO", "ФОТО"),
-    # Shown when the HTML album finished building but the popup blocker refused
-    # the automatic tab — the snackbar offers one more click to open it.
     ("tempoAlbumReady", "The album is ready.", "Альбом готовий."),
     ("yearsShort", "y.", "р."),
 ]
@@ -69,7 +53,7 @@ async def seed_translations():
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted")
         if new_keys == 0 and new_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

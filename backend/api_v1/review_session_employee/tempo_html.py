@@ -1,41 +1,21 @@
-"""TEMPO evaluation album as HTML — an interactive single-page view of the same
-data the matplotlib PDF renders (shared `_tempo_data` dict, no logic drift).
-
-Two entry points, both returning a self-contained HTML string (inline CSS+JS, no
-external assets) so the frontend can fetch it with the JWT and open it as a blob:
-
-* ``render_tempo_html(data)`` — one employee's sheet, with an in-page link from
-  the top to the level-requirements section and back.
-* ``render_tempo_presentation(sheets)`` — every employee assigned to the
-  oversighter (in his order) as slides, with ◀ ▶ (and arrow-key) navigation. All
-  navigation is client-side within the one fetched document, so no per-slide
-  request (and thus no auth-on-navigation) is needed.
-
-Text reflows naturally (CSS), so long fields are shown in full — the autofit the
-matplotlib sheet can't do.
-"""
-
 from __future__ import annotations
 
 import base64
 
 import jinja2
 
-_ENV = jinja2.Environment(autoescape=True)  # escape all user-provided text
+_ENV = jinja2.Environment(autoescape=True)
 
 
 def _fmt_value(v) -> str:
-    """Competence level is a MEAN of behaviours — always 2 decimals so it never
-    reads as a rounded whole grade (3.00, not 3)."""
     try:
         f = float(v)
     except (TypeError, ValueError):
-        return "—"
+        return "-"
     return f"{f:.2f}"
 
 
 def _prep(data: dict) -> dict:
-    """Shape one `_tempo_data` dict into the flat structure the template wants."""
     g = data.get
     L = data.get("labels", {})
 
@@ -62,9 +42,8 @@ def _prep(data: dict) -> dict:
     if proposed and g("proposed_level_status"):
         proposed = f"{proposed} ({g('proposed_level_status')})"
 
-    # Two-column identity grid (label, value) pairs.
     fields = [
-        (L.get("birth_age"), _join(g("birth_date"), g("age"), " · ")),
+        (L.get("birth_age"), _join(g("birth_date"), g("age"), " - ")),
         (L.get("marital_children"), g("marital_status")),
         (L.get("children"), g("children")),
         (L.get("position"), g("position")),
@@ -76,14 +55,8 @@ def _prep(data: dict) -> dict:
         (L.get("talent_status_period"), g("talent_levels")),
     ]
 
-    # IDP missions: each is {text, dimension_key, name, color}; the template shows
-    # the text plus the linked competence name in its own color (same as the page).
     idp = g("idp_missions") or []
 
-    # Lower-grid sections. Most are {title, accent, body}; the strong /
-    # to-develop competences carry {items} instead — each a named, DB-colored
-    # competence with its comments, rendered specially by the template. The IDP
-    # carries {missions} — colored per-mission competence labels.
     sections = [
         {"title": L.get("results"), "accent": False, "body": g("results_achievements")},
         {"title": L.get("not_achieved"), "accent": False, "body": g("not_achieved")},
@@ -109,22 +82,20 @@ def _prep(data: dict) -> dict:
 
     reqs = []
     for i, r in enumerate(g("level_requirements") or [], start=1):
-        reqs.append({"n": i, "text": r.get("text") or "—", "facts": r.get("facts")})
+        reqs.append({"n": i, "text": r.get("text") or "-", "facts": r.get("facts")})
 
     req_title = L.get("level_requirements", "Level requirements")
     if g("proposed_level"):
         req_title = f"{req_title}: {g('proposed_level')}"
 
     return {
-        "name": g("full_name") or "—",
+        "name": g("full_name") or "-",
         "photo_uri": photo_uri,
         "kpi_label": L.get("kpi") or "KPI",
-        "competence_title": L.get("competence_level", "—"),
+        "competence_title": L.get("competence_level", "-"),
         "competences": competences,
         "fields": [(lbl, val) for lbl, val in fields if lbl],
         "sections": [s for s in sections if s["title"]],
-        # Resolved titles so the column split can address sections by role
-        # (not by list position, which empty sections would shift).
         "section_titles": {
             "results": L.get("results"),
             "not_achieved": L.get("not_achieved"),
@@ -223,11 +194,11 @@ _SHEET = """
   <div class="top">
     <div class="idwrap">
       {% if s.photo_uri %}<img class="photo" src="{{ s.photo_uri }}" alt="">
-      {% else %}<div class="photo empty">—</div>{% endif %}
+      {% else %}<div class="photo empty">-</div>{% endif %}
       <div class="grid2">
         {% for lbl, val in s.fields %}
         <div class="field"><div class="lbl">{{ lbl }}</div>
-          <div class="val">{{ val if val else "—" }}</div></div>
+          <div class="val">{{ val if val else "-" }}</div></div>
         {% endfor %}
       </div>
     </div>
@@ -240,7 +211,7 @@ _SHEET = """
              style="width:{{ c.pct }}%;background:{{ c.color }}"></div></div>
         <div class="sc" style="color:{{ c.color }}">{{ c.value }}</div>
       </div>
-      {% else %}<div class="sec body empty">—</div>{% endfor %}
+      {% else %}<div class="sec body empty">-</div>{% endfor %}
     </div>
   </div>
 
@@ -255,10 +226,10 @@ _SHEET = """
             {% for it in sec.comps %}
             <div class="cmp">
               <div class="cmp-name" style="color:{{ it.color }}">{{ it.name }}</div>
-              {% if it.comments %}<div class="body">{% for c in it.comments %}• {{ c }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+              {% if it.comments %}<div class="body">{% for c in it.comments %}- {{ c }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
             </div>
             {% endfor %}
-          {% else %}<div class="body empty">—</div>{% endif %}
+          {% else %}<div class="body empty">-</div>{% endif %}
         {% elif sec.missions is defined %}
           {% if sec.missions %}
             {% for m in sec.missions %}
@@ -268,9 +239,9 @@ _SHEET = """
               {% if m.name %}<span class="mtag" style="color:{{ m.color }};border-color:{{ m.color }}">{{ m.name }}</span>{% endif %}
             </div>
             {% endfor %}
-          {% else %}<div class="body empty">—</div>{% endif %}
+          {% else %}<div class="body empty">-</div>{% endif %}
         {% else %}
-          <div class="body {% if not sec.body %}empty{% endif %}">{{ sec.body if sec.body else "—" }}</div>
+          <div class="body {% if not sec.body %}empty{% endif %}">{{ sec.body if sec.body else "-" }}</div>
         {% endif %}
       </div>
       {% endfor %}
@@ -285,8 +256,8 @@ _SHEET = """
   <div class="req" id="req-{{ idx }}">
     {% for r in s.requirements %}
     <div class="item"><div class="t">{{ r.n }}. {{ r.text }}</div>
-      <div class="f {% if not r.facts %}empty{% endif %}">{{ r.facts if r.facts else "—" }}</div></div>
-    {% else %}<div class="sec body empty">—</div>{% endfor %}
+      <div class="f {% if not r.facts %}empty{% endif %}">{{ r.facts if r.facts else "-" }}</div></div>
+    {% else %}<div class="sec body empty">-</div>{% endfor %}
     <a class="jump" href="#top-{{ idx }}">▲</a>
   </div>
   {% endif %}
@@ -318,7 +289,7 @@ _DOC = """<!DOCTYPE html>
   function show(n){
     i=Math.max(0,Math.min(slides.length-1,n));
     slides.forEach(function(s,k){s.classList.toggle('active',k===i);});
-    who.textContent=(i+1)+' / '+slides.length+' — '+
+    who.textContent=(i+1)+' / '+slides.length+' - '+
       slides[i].querySelector('.head h1').textContent;
     prev.disabled=(i===0);next.disabled=(i===slides.length-1);
     window.scrollTo(0,0);
@@ -338,10 +309,6 @@ _DOC = """<!DOCTYPE html>
 
 
 def _render_sheet(s: dict, idx: int) -> str:
-    # Split the 8 sections into 3 columns. The Development PLAN (IDP missions)
-    # sits in column 1 under "not achieved"; column 1 = results / not achieved /
-    # IDP, column 2 = strengths / to-develop competences, col 3 = training /
-    # feedbacks. Keyed by title so hidden (empty-title) sections can't shift it.
     secs = s["sections"]
     titles = s["section_titles"]
     col1_keys = {titles["results"], titles["not_achieved"], titles["idp"]}
@@ -354,16 +321,12 @@ def _render_sheet(s: dict, idx: int) -> str:
 
 
 def render_tempo_html(data: dict) -> str:
-    """Standalone HTML for a single employee's TEMPO sheet."""
     sheet = _prep(data)
     tmpl = _ENV.from_string(_DOC)
-    return tmpl.render(
-        title=sheet["name"], css=_CSS, sheets=[sheet], render_sheet=_render_sheet
-    )
+    return tmpl.render(title=sheet["name"], css=_CSS, sheets=[sheet], render_sheet=_render_sheet)
 
 
 def render_tempo_presentation(sheets_data: list[dict], title: str = "TEMPO") -> str:
-    """One document with every employee as a slide + ◀ ▶ navigation."""
     sheets = [_prep(d) for d in sheets_data]
     if not sheets:
         sheets = []

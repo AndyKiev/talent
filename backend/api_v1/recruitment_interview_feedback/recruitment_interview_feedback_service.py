@@ -39,16 +39,12 @@ class RecruitmentInterviewFeedbackService(BaseService):
         session: AsyncSession | None = None,
     ):
         super().__init__(repository, user=user, session=session)
-        self.recruitment_interview_repository = RecruitmentInterviewRepository(
-            session=session
-        )
+        self.recruitment_interview_repository = RecruitmentInterviewRepository(session=session)
 
     async def _enrich_many(
         self, schemas: list[RecruitmentInterviewFeedbackSchema]
     ) -> list[RecruitmentInterviewFeedbackSchema]:
-        emp_minis = await fetch_employee_minis(
-            self.repository.session, (s.created_by for s in schemas)
-        )
+        emp_minis = await fetch_employee_minis(self.repository.session, (s.created_by for s in schemas))
         for s in schemas:
             mini = emp_minis.get(s.created_by)
             if mini:
@@ -61,17 +57,14 @@ class RecruitmentInterviewFeedbackService(BaseService):
         candidate_id: int | None = None,
     ) -> list[RecruitmentInterviewFeedbackSchema]:
         session = self.repository.session
-        stmt = select(RecruitmentInterviewFeedback).order_by(
-            RecruitmentInterviewFeedback.created_at.desc()
-        )
+        stmt = select(RecruitmentInterviewFeedback).order_by(RecruitmentInterviewFeedback.created_at.desc())
         if interview_id is not None:
             stmt = stmt.where(RecruitmentInterviewFeedback.interview_id == interview_id)
         if candidate_id is not None:
             stmt = (
                 stmt.join(
                     RecruitmentInterview,
-                    RecruitmentInterview.id
-                    == RecruitmentInterviewFeedback.interview_id,
+                    RecruitmentInterview.id == RecruitmentInterviewFeedback.interview_id,
                 )
                 .join(
                     RecruitmentApplication,
@@ -80,20 +73,14 @@ class RecruitmentInterviewFeedbackService(BaseService):
                 .where(RecruitmentApplication.candidate_id == candidate_id)
             )
         records = (await session.scalars(stmt)).all()
-        return await self._enrich_many(
-            [RecruitmentInterviewFeedbackSchema.model_validate(r) for r in records]
-        )
+        return await self._enrich_many([RecruitmentInterviewFeedbackSchema.model_validate(r) for r in records])
 
     async def create_feedback(
         self, feedback_in: RecruitmentInterviewFeedbackCreate
     ) -> MutationResponse[RecruitmentInterviewFeedbackSchema]:
-        interview = await self.recruitment_interview_repository.get_by_id(
-            feedback_in.interview_id
-        )
+        interview = await self.recruitment_interview_repository.get_by_id(feedback_in.interview_id)
         if not interview:
-            raise await self._resolve_domain_error(
-                RecruitmentInterviewNotFound(feedback_in.interview_id)
-            )
+            raise await self._resolve_domain_error(RecruitmentInterviewNotFound(feedback_in.interview_id))
         record = RecruitmentInterviewFeedback(
             interview_id=feedback_in.interview_id,
             body=feedback_in.body,
@@ -101,10 +88,6 @@ class RecruitmentInterviewFeedbackService(BaseService):
             created_by=self.user.id,
         )
         record = await self.repository.create(instance=record)
-        schemas = await self._enrich_many(
-            [RecruitmentInterviewFeedbackSchema.model_validate(record)]
-        )
-        detail = await self._resolve_domain_success(
-            RecruitmentInterviewFeedbackCreateSuccess()
-        )
+        schemas = await self._enrich_many([RecruitmentInterviewFeedbackSchema.model_validate(record)])
+        detail = await self._resolve_domain_success(RecruitmentInterviewFeedbackCreateSuccess())
         return MutationResponse(detail=detail, data=schemas[0])

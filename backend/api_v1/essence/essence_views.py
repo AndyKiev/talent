@@ -1,4 +1,3 @@
-# backend/api_v1/essence/essence_views.py
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -33,10 +32,6 @@ router = APIRouter(
 async def get_essences(
     service: Annotated[EssenceService, Depends(get_essence_service)],
     name: str | None = None,
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.VIEW, EssenceName.ESSENCE)),
-    # ] = None,
 ):
     return await service.get_all(name=name)
 
@@ -48,10 +43,6 @@ async def get_essences(
 )
 async def get_essence(
     essence: Annotated[EssenceSchema, Depends(essence_by_id)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.VIEW, EssenceName.ESSENCE)),
-    # ] = None,
 ):
     return essence
 
@@ -65,10 +56,6 @@ async def get_essence(
 async def create_essence(
     essence_in: EssenceCreate,
     service: Annotated[EssenceService, Depends(get_essence_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.CREATE, EssenceName.ESSENCE)),
-    # ] = None,
 ):
     return await service.create(essence_in)
 
@@ -82,10 +69,6 @@ async def update_essence(
     essence_update: EssenceUpdate,
     essence: Annotated[EssenceSchema, Depends(essence_by_id)],
     service: Annotated[EssenceService, Depends(get_essence_service)] = None,
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.MODIFY, EssenceName.ESSENCE)),
-    # ] = None,
 ):
     return await service.update(essence.id, essence_update)
 
@@ -98,9 +81,5 @@ async def update_essence(
 async def delete_essence(
     essence_id: int,
     service: Annotated[EssenceService, Depends(get_essence_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.DELETE, EssenceName.ESSENCE)),
-    # ] = None,
 ):
     await service.delete(essence_id)

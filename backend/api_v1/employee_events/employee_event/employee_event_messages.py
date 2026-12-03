@@ -25,10 +25,7 @@ class EmployeeEventDeleteError(DeleteError):
 
     def __init__(self, event_id: int) -> None:
         self.template_vars = {"eventId": event_id}
-        self.fallback = (
-            f"Employee event with ID {event_id} cannot be deleted "
-            f"because it is referenced by other records"
-        )
+        self.fallback = f"Employee event with ID {event_id} cannot be deleted because it is referenced by other records"
         DomainError.__init__(self, self.fallback)
 
 
@@ -46,10 +43,7 @@ class EmployeeEventNotDraft(DomainError):
 
     def __init__(self, event_id: int) -> None:
         self.template_vars = {"eventId": event_id}
-        self.fallback = (
-            f"Employee event with ID {event_id} cannot be modified "
-            f"because it is not in draft status"
-        )
+        self.fallback = f"Employee event with ID {event_id} cannot be modified because it is not in draft status"
         super().__init__(self.fallback)
 
 
@@ -62,10 +56,7 @@ class EmployeeEventInvalidStatusTransition(DomainError):
             "target": target,
             "eventId": event_id,
         }
-        self.fallback = (
-            f"Cannot apply event {event_id}: illegal status transition "
-            f"from '{current}' to '{target}'"
-        )
+        self.fallback = f"Cannot apply event {event_id}: illegal status transition from '{current}' to '{target}'"
         super().__init__(self.fallback)
 
 
@@ -74,10 +65,7 @@ class EmployeeEventOpenEventExists(DomainError):
 
     def __init__(self, employee_id: int) -> None:
         self.template_vars = {"employeeId": employee_id}
-        self.fallback = (
-            "This employee already has an open (draft or ready) event. "
-            "Apply it before creating a new one."
-        )
+        self.fallback = "This employee already has an open (draft or ready) event. Apply it before creating a new one."
         super().__init__(self.fallback)
 
 
@@ -127,11 +115,6 @@ class EmployeeEventNotLatest(DomainError):
 
 
 class EmployeeEventJobNotAlignedWithTalent(DomainError):
-    """Raised when a job-changing event (any event carrying a JOB_CHANGE) targets
-    a job that is not one of the employee's OPEN talent target jobs, while the
-    `allow_unaligned_events` app setting is OFF (False). The message names the
-    setting so an admin knows the toggle that controls this rule."""
-
     message_key = "employeeEventJobNotAlignedWithTalent"
 
     def __init__(self, employee_id: int, job_id: int, setting_key: str) -> None:
@@ -144,7 +127,7 @@ class EmployeeEventJobNotAlignedWithTalent(DomainError):
             f"This event changes the employee to a job (#{job_id}) that is not in "
             f"their talent plan. Creating job-change events that are not aligned "
             f"with the employee's talent status is currently disabled by the "
-            f"'{setting_key}' setting — an admin can enable that setting to allow it."
+            f"'{setting_key}' setting - an admin can enable that setting to allow it."
         )
         super().__init__(self.fallback)
 

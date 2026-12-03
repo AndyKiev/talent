@@ -19,8 +19,6 @@ from backend.api_v1.employee_events.employee_event.employee_event_service import
 from backend.auth.guards import Guard
 from backend.utils.enums import EssenceName, OperationVerb
 
-# -- Router nested under /employees/{employee_id}/events -----------------------
-# Mount this router on the employee router with prefix="/employees".
 router = APIRouter(
     tags=["Employee Events"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
@@ -34,12 +32,6 @@ router = APIRouter(
 async def apply_due_employee_events(
     service: Annotated[EmployeeEventService, Depends(get_employee_event_service)],
 ):
-    """
-    Manually trigger the same sweep the scheduler runs: apply every `ready`
-    event whose effective_date is on or before today. Returns the run stats
-    (checked / applied / failed + per-event failures). Per-event errors do not
-    abort the sweep.
-    """
     return await service.apply_due_events()
 
 
@@ -82,9 +74,7 @@ async def create_employee_event(
     event_in: EmployeeEventCreate,
     service: Annotated[EmployeeEventService, Depends(get_employee_event_service)],
 ):
-    return await service.create_employee_event(
-        employee_id=employee_id, event_in=event_in
-    )
+    return await service.create_employee_event(employee_id=employee_id, event_in=event_in)
 
 
 @router.patch(
@@ -96,9 +86,7 @@ async def update_employee_event(
     employee_id: int,
     event_update: EmployeeEventUpdate,
     record: EmployeeEventSchema = Depends(employee_event_by_id),
-    service: Annotated[
-        EmployeeEventService, Depends(get_employee_event_service)
-    ] = None,
+    service: Annotated[EmployeeEventService, Depends(get_employee_event_service)] = None,
 ):
     return await service.update_employee_event(record.id, event_update)
 
@@ -112,15 +100,8 @@ async def apply_employee_event(
     employee_id: int,
     applied_status_id: int,
     record: EmployeeEventSchema = Depends(employee_event_by_id),
-    service: Annotated[
-        EmployeeEventService, Depends(get_employee_event_service)
-    ] = None,
+    service: Annotated[EmployeeEventService, Depends(get_employee_event_service)] = None,
 ):
-    """
-    Transition a draft event to `applied`.
-    `applied_status_id` must be the ID of the 'applied' row
-    in `employee_event_statuses`.
-    """
     return await service.apply_employee_event(record.id, applied_status_id)
 
 
@@ -145,16 +126,8 @@ async def delete_employee_event(
 async def revert_employee_event(
     employee_id: int,
     record: EmployeeEventSchema = Depends(employee_event_by_id),
-    service: Annotated[
-        EmployeeEventService, Depends(get_employee_event_service)
-    ] = None,
+    service: Annotated[EmployeeEventService, Depends(get_employee_event_service)] = None,
 ):
-    """
-    Step the event's status one stage backward: applied -> ready -> draft.
-    Only the latest event may be reverted. Un-applying (applied -> ready)
-    unwinds the same job / main-department / talent side effects as delete,
-    but keeps the event row.
-    """
     return await service.revert_employee_event(record.id)
 
 
@@ -166,8 +139,4 @@ async def get_responsibility_history(
     employee_id: int,
     service: Annotated[EmployeeEventService, Depends(get_employee_event_service)],
 ):
-    """
-    Flat history of responsibility-department assignments for an employee,
-    derived from applied RESPONSIBILITY_DEPTS_CHANGE events. Latest first.
-    """
     return await service.get_responsibility_history(employee_id)

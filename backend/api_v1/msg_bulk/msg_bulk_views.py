@@ -1,4 +1,3 @@
-# backend/api_v1/msg_bulk/msg_bulk_views.py
 import io
 from typing import Annotated
 
@@ -14,9 +13,6 @@ from backend.utils.enums import EssenceName, OperationVerb
 router = APIRouter(prefix="/msg_bulk", tags=["Message Bulk"])
 
 ServiceDep = Annotated[MsgBulkService, Depends(get_msg_bulk_service)]
-
-
-# ── JSON ───────────────────────────────────────────────────────────────────────
 
 
 @router.get(
@@ -65,14 +61,7 @@ async def import_json_text(
     service: ServiceDep,
     text: str = Body(..., media_type="text/plain"),
 ):
-    """
-    Accepts raw JSON as a plain-text request body.
-    Useful for a frontend 'paste JSON' dialog without needing a file.
-    """
     return await service.import_json(text.encode("utf-8"))
-
-
-# ── Excel ──────────────────────────────────────────────────────────────────────
 
 
 @router.get(

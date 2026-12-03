@@ -1,4 +1,3 @@
-# backend/api_v1/essence/essence_dependencies.py
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -16,10 +15,6 @@ async def get_essence_service(
     session: AsyncSession = Depends(db_helper.session_getter),
     user: UserSchema = Depends(get_current_active_auth_user),
 ) -> EssenceService:
-    """
-    Build EssenceService with session + employee so that _translate() can resolve
-    messages in the employee's preferred language.
-    """
     return EssenceService(
         repository=EssenceRepository(session=session),
         user=user,

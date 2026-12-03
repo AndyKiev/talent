@@ -16,17 +16,8 @@ if TYPE_CHECKING:
 
 
 class ProcessRoleHolderDepartmentLink(IntIdPkMixin, TimestampMixin, Base):
-    """A supervision-style holder's department list. Links a process_role_holder to
-    a department instance (the holder then covers that department's subtree).
-
-    Unlike the employee leaf there is NO unique(process_role_id, department_id):
-    a department may have multiple supervisors. Removing a row is the way to unassign.
-    """
-
     __tablename__ = "process_role_holder_department_links"
     __table_args__ = (
-        # composite FK -> keeps the denormalized process_role_id provably equal to the
-        # holder's role; RESTRICT means a holder can't be deleted while links exist.
         ForeignKeyConstraint(
             ["process_role_holder_id", "process_role_id"],
             ["process_role_holders.id", "process_role_holders.process_role_id"],
@@ -36,7 +27,6 @@ class ProcessRoleHolderDepartmentLink(IntIdPkMixin, TimestampMixin, Base):
     )
 
     process_role_holder_id: Mapped[int] = mapped_column(nullable=False, index=True)
-    # denormalized copy of the holder's role (set server-side from the holder)
     process_role_id: Mapped[int] = mapped_column(nullable=False)
     department_id: Mapped[int] = mapped_column(
         ForeignKey("departments.id", ondelete="RESTRICT"),
@@ -46,10 +36,7 @@ class ProcessRoleHolderDepartmentLink(IntIdPkMixin, TimestampMixin, Base):
 
     holder: Mapped[ProcessRoleHolder] = relationship(
         "ProcessRoleHolder",
-        primaryjoin=(
-            "ProcessRoleHolderDepartmentLink.process_role_holder_id "
-            "== ProcessRoleHolder.id"
-        ),
+        primaryjoin=("ProcessRoleHolderDepartmentLink.process_role_holder_id == ProcessRoleHolder.id"),
         foreign_keys="[ProcessRoleHolderDepartmentLink.process_role_holder_id]",
         back_populates="department_links",
         lazy="selectin",

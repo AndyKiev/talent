@@ -1,22 +1,14 @@
-import {
-    Box,
-    Paper,
-} from '@mui/material';
-import {
-    createOperation,
-    deleteOperation,
-    fetchOperations,
-    updateOperation,
-} from './operationApi.ts';
-import { useOperationColumns } from './useOperationColumns.tsx';
-import { OperationForm } from './OperationForm.tsx';
-import { useCrudGrid } from '../../../../hooks/useCrudGrid';
-import { CrudDialogs } from '../../../ui/CrudDialogs';
-import useString from '../../../../hooks/useString.ts';
-import str from '../../../../strings/str.ts';
-import cfl from '../../../../utils/helpers.ts';
-import { OPERATION_QK } from '../../../../utils/queryKeys.ts';
-import { CrudDataGrid, CrudHeader } from '../../../ui/CrudGridSection';
+import { Box, Paper } from "@mui/material";
+import { createOperation, deleteOperation, fetchOperations, updateOperation } from "./operationApi.ts";
+import { useOperationColumns } from "./useOperationColumns.tsx";
+import { OperationForm } from "./OperationForm.tsx";
+import { useCrudGrid } from "../../../../hooks/useCrudGrid";
+import { CrudDialogs } from "../../../ui/CrudDialogs";
+import useString from "../../../../hooks/useString.ts";
+import str from "../../../../strings/str.ts";
+import cfl from "../../../../utils/helpers.ts";
+import { OPERATION_QK } from "../../../../utils/queryKeys.ts";
+import { CrudDataGrid, CrudHeader } from "../../../ui/CrudGridSection";
 
 export function OperationCrud() {
     const getString = useString({ str });
@@ -51,13 +43,12 @@ export function OperationCrud() {
     return (
         <Box>
             <CrudHeader
-                title={cfl(getString('operations')) || 'Operations'}
-                addLabel={cfl(getString('add')) || 'Add'}
+                title={cfl(getString("operations")) || "Operations"}
+                addLabel={cfl(getString("add")) || "Add"}
                 onAdd={() => crud.setFormOpen(true)}
             />
 
-            <CrudDataGrid crud={crud} columns={columns}
-                pageSizeOptions={[10, 25, 50]} />
+            <CrudDataGrid crud={crud} columns={columns} pageSizeOptions={[10, 25, 50]} />
 
             {crud.formOpen && (
                 <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
@@ -71,9 +62,9 @@ export function OperationCrud() {
 
             <CrudDialogs
                 crud={crud}
-                deleteTitle={getString('deleteOperation') || 'Delete Operation'}
+                deleteTitle={getString("deleteOperation") || "Delete Operation"}
                 deleteMessage={
-                    getString('areYouSureDeleteOperation') ||
+                    getString("areYouSureDeleteOperation") ||
                     `Are you sure you want to delete "${crud.rowToDelete?.name}"? This action cannot be undone.`
                 }
                 withFieldEdit={false}

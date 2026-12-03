@@ -1,22 +1,9 @@
-// src/components/employees/headcount_plan/DateWheelDialog.tsx
-//
-// Generic single-date pick dialog on the iOS-style wheel picker — a decoupled
-// sibling of EmployeeDateDialog (which is hardwired to personal-data PATCH).
-// The caller receives the chosen ISO date via onSave and persists it itself.
-import { useEffect } from 'react';
-import { useForm, useWatch, Controller } from 'react-hook-form';
-import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Typography,
-} from '@mui/material';
-import DateWheelPicker from '../../people-review/personal-data/DateWheelPicker';
-import type { GetStringFn } from '../../../types/getStringFn';
-import { formatDate } from '../../../utils/date';
+import { useEffect } from "react";
+import { useForm, useWatch, Controller } from "react-hook-form";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
+import DateWheelPicker from "../../people-review/personal-data/DateWheelPicker";
+import type { GetStringFn } from "../../../types/getStringFn";
+import { formatDate } from "../../../utils/date";
 
 interface FormValues {
     date: string | null; // ISO 'YYYY-MM-DD'
@@ -45,13 +32,11 @@ export default function DateWheelDialog({
         defaultValues: { date: value },
     });
 
-    // Re-seed the form whenever the dialog (re)opens.
     useEffect(() => {
         if (open) reset({ date: value });
     }, [open, value, reset]);
 
-    // useWatch (not watch()) so React Compiler can memoize this component.
-    const previewIso = useWatch({ control, name: 'date' });
+    const previewIso = useWatch({ control, name: "date" });
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
@@ -66,17 +51,12 @@ export default function DateWheelDialog({
                     name="date"
                     control={control}
                     render={({ field: f }) => (
-                        <DateWheelPicker
-                            value={f.value}
-                            onChange={f.onChange}
-                            minYear={minYear}
-                            maxYear={maxYear}
-                        />
+                        <DateWheelPicker value={f.value} onChange={f.onChange} minYear={minYear} maxYear={maxYear} />
                     )}
                 />
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>{getString('cancel')}</Button>
+                <Button onClick={onClose}>{getString("cancel")}</Button>
                 <Button
                     variant="contained"
                     onClick={handleSubmit((values) => {
@@ -84,7 +64,7 @@ export default function DateWheelDialog({
                         onClose();
                     })}
                 >
-                    {getString('save')}
+                    {getString("save")}
                 </Button>
             </DialogActions>
         </Dialog>

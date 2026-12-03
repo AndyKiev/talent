@@ -1,6 +1,3 @@
-// src/components/layout/UserMenu.tsx
-// Username chip in the AppBar → dropdown with: theme switch, app-language
-// switch (chip + edit → select, persisted to employees.lang_id), sign out.
 import { type FC, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -22,7 +19,7 @@ import {
 } from "@mui/material";
 import EditRounded from "@mui/icons-material/EditRounded";
 import { LogoutRounded } from "@mui/icons-material";
-import { useTheme } from '../theme/useTheme';
+import { useTheme } from "../theme/useTheme";
 import ThemeSwitch from "../theme/ThemeSwitch";
 import { useAuthStore } from "../../store/authStore";
 import { authApi, type MyLangUpdateResponse } from "../../api/authApi";
@@ -47,7 +44,6 @@ const UserMenu: FC = () => {
     const showNotification = (message: string, severity: "success" | "error" = "success") =>
         setSnackbar({ open: true, message, severity });
 
-    // Languages are only needed once the user opens the menu.
     const { data: langs = [] } = useQuery({
         queryKey: LANGS_QK,
         queryFn: authApi.langs,
@@ -58,8 +54,6 @@ const UserMenu: FC = () => {
     const langMutation = useMutation({
         mutationFn: authApi.updateMyLang,
         onSuccess: (res: MyLangUpdateResponse) => {
-            // New lang lands in the auth store → every getString consumer
-            // re-renders in the new language (all langs are already in memory).
             setUser(res.user);
             setEditingLang(false);
             showNotification(res.detail);
@@ -105,8 +99,6 @@ const UserMenu: FC = () => {
                     sx={{
                         fontSize: 12,
                         fontWeight: 600,
-                        // Full name must ALWAYS be visible: never shrink or
-                        // ellipsize — wrap onto extra lines when space is tight.
                         flexShrink: 0,
                         height: "auto",
                         minHeight: 28,
@@ -138,7 +130,6 @@ const UserMenu: FC = () => {
                 anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                 transformOrigin={{ vertical: "top", horizontal: "right" }}
             >
-                {/* Row 1 — theme */}
                 <Box sx={rowSx}>
                     <Typography fontSize={13} fontWeight={600} color={t.textMuted}>
                         {cfl(getString("theme"))}
@@ -147,7 +138,6 @@ const UserMenu: FC = () => {
                 </Box>
                 <Divider />
 
-                {/* Row 2 — app language */}
                 <Box sx={rowSx}>
                     <Typography fontSize={13} fontWeight={600} color={t.textMuted}>
                         {cfl(getString("language"))}
@@ -178,7 +168,7 @@ const UserMenu: FC = () => {
                     ) : (
                         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                             <Chip
-                                label={user.lang ? cfl(getString(user.lang.name)) : "—"}
+                                label={user.lang ? cfl(getString(user.lang.name)) : "-"}
                                 size="small"
                                 sx={{
                                     fontSize: 12,
@@ -197,14 +187,11 @@ const UserMenu: FC = () => {
                 </Box>
                 <Divider />
 
-                {/* Row 3 — sign out */}
                 <MenuItem onClick={handleLogout} sx={{ minWidth: 260 }}>
                     <ListItemIcon>
                         <LogoutRounded fontSize="small" sx={{ color: t.textMuted }} />
                     </ListItemIcon>
-                    <ListItemText
-                        primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}
-                    >
+                    <ListItemText primaryTypographyProps={{ fontSize: 13, fontWeight: 600 }}>
                         {cfl(getString("signOut"))}
                     </ListItemText>
                 </MenuItem>

@@ -1,11 +1,9 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-# from datetime import datetime
-
 
 class LangBase(BaseModel):
     name: str = Field(..., max_length=100)
-    short_name: str = Field(..., max_length=16)  # Validation pattern
+    short_name: str = Field(..., max_length=16)
 
 
 class LangCreate(LangBase):

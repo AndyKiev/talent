@@ -10,8 +10,6 @@ class TalentAuditInterviewJobBase(BaseModel):
 
 
 class TalentAuditInterviewJobCreate(BaseModel):
-    """Used inside the interview creation payload — interview_id not yet known."""
-
     talent_audit_job_id: int
     talent_status_period_link_id: int
 
@@ -23,7 +21,6 @@ class TalentAuditInterviewJob(TalentAuditInterviewJobBase):
     created_by: int
     created_at: datetime.datetime
 
-    # Enriched fields resolved from ORM relationships
     job_name: str | None = None
     hrm_status_period_label: str | None = None
     hrs_status_period_label: str | None = None
@@ -31,28 +28,18 @@ class TalentAuditInterviewJob(TalentAuditInterviewJobBase):
     @model_validator(mode="before")
     @classmethod
     def _resolve_labels(cls, data):
-        """
-        When constructed via from_attributes (ORM object), resolve nested
-        relationship data into flat label strings.
-        """
-        # If data is a dict (already serialized), skip
         if isinstance(data, dict):
             return data
 
-        obj = data  # ORM instance
+        obj = data
 
-        # HRS label — from this record's talent_status_period_link
         link = getattr(obj, "talent_status_period_link", None)
         if link:
             status = getattr(link, "talent_status", None)
             period = getattr(link, "talent_period", None)
             if status and period:
-                # Set on the ORM object so from_attributes picks it up
-                object.__setattr__(
-                    obj, "hrs_status_period_label", f"{status.key} - {period.name}"
-                )
+                object.__setattr__(obj, "hrs_status_period_label", f"{status.key} - {period.name}")
 
-        # Job name + HRM label — from talent_audit_job relationship
         audit_job = getattr(obj, "talent_audit_job", None)
         if audit_job:
             target_job = getattr(audit_job, "target_job", None)

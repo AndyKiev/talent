@@ -36,29 +36,20 @@ class RecruitmentCandidateNoteService(BaseService):
             raise await self._resolve_domain_error(RecruitmentCandidateNoteNotFound(id))
         return result
 
-    async def _enrich_many(
-        self, schemas: list[RecruitmentCandidateNoteSchema]
-    ) -> list[RecruitmentCandidateNoteSchema]:
-        """Fill the creator minis via a column query (creator is lazy="noload")."""
-        emp_minis = await fetch_employee_minis(
-            self.repository.session, (s.created_by for s in schemas)
-        )
+    async def _enrich_many(self, schemas: list[RecruitmentCandidateNoteSchema]) -> list[RecruitmentCandidateNoteSchema]:
+        emp_minis = await fetch_employee_minis(self.repository.session, (s.created_by for s in schemas))
         for s in schemas:
             mini = emp_minis.get(s.created_by)
             if mini:
                 s.creator = RecruitmentCandidateNoteAuthorMini(**mini)
         return schemas
 
-    async def get_candidate_notes(
-        self, candidate_id: int | None = None
-    ) -> list[RecruitmentCandidateNoteSchema]:
+    async def get_candidate_notes(self, candidate_id: int | None = None) -> list[RecruitmentCandidateNoteSchema]:
         filters = {}
         if candidate_id is not None:
             filters["candidate_id"] = candidate_id
         records = await self.get_all(params=filters or None, sort=["created_at", "id"])
-        return await self._enrich_many(
-            [RecruitmentCandidateNoteSchema.model_validate(r) for r in records]
-        )
+        return await self._enrich_many([RecruitmentCandidateNoteSchema.model_validate(r) for r in records])
 
     async def create_candidate_note(
         self, note_in: RecruitmentCandidateNoteCreate
@@ -70,10 +61,6 @@ class RecruitmentCandidateNoteService(BaseService):
         )
         record = await self.repository.create(instance=record)
         record = await self.get_by_id(record.id)
-        schemas = await self._enrich_many(
-            [RecruitmentCandidateNoteSchema.model_validate(record)]
-        )
-        detail = await self._resolve_domain_success(
-            RecruitmentCandidateNoteCreateSuccess()
-        )
+        schemas = await self._enrich_many([RecruitmentCandidateNoteSchema.model_validate(record)])
+        detail = await self._resolve_domain_success(RecruitmentCandidateNoteCreateSuccess())
         return MutationResponse(detail=detail, data=schemas[0])

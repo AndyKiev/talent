@@ -1,4 +1,3 @@
-# backend/api_v1/msg_bulk/msg_bulk_dependencies.py
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 

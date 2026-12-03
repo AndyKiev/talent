@@ -38,9 +38,7 @@ async def get_recruitment_tasks(
     job_id: int | None = None,
     sort: str | None = Query(None),
 ):
-    return await service.get_recruitment_tasks(
-        status_id=status_id, job_id=job_id, sort=sort
-    )
+    return await service.get_recruitment_tasks(status_id=status_id, job_id=job_id, sort=sort)
 
 
 @router.get(
@@ -76,9 +74,7 @@ async def create_recruitment_task(
 async def update_recruitment_task(
     task_update: RecruitmentTaskUpdate,
     record: RecruitmentTaskSchema = Depends(recruitment_task_by_id),
-    service: Annotated[
-        RecruitmentTaskService, Depends(get_recruitment_task_service)
-    ] = None,
+    service: Annotated[RecruitmentTaskService, Depends(get_recruitment_task_service)] = None,
 ):
     return await service.update_recruitment_task(record.id, task_update)
 
@@ -91,9 +87,7 @@ async def update_recruitment_task(
 async def change_recruitment_task_status(
     status_change: RecruitmentTaskStatusChange,
     record: RecruitmentTaskSchema = Depends(recruitment_task_by_id),
-    service: Annotated[
-        RecruitmentTaskService, Depends(get_recruitment_task_service)
-    ] = None,
+    service: Annotated[RecruitmentTaskService, Depends(get_recruitment_task_service)] = None,
 ):
     return await service.change_status(record.id, status_change.status_key)
 

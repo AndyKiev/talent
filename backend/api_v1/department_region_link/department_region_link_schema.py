@@ -16,7 +16,6 @@ class DepartmentRegionLinkCreate(DepartmentRegionLinkBase):
 
 
 class DepartmentRegionLinkUpdate(BaseModel):
-    # Allow re-pointing a department to a different region, or toggling active.
     region_id: int | None = None
     is_active: bool | None = None
 

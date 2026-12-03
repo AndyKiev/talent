@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Alert,
     Box,
@@ -16,16 +16,16 @@ import {
     Stack,
     TextField,
     Tooltip,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import { useArrowReorder } from '../../../hooks/useArrowReorder';
-import { useDataGridLocale } from '../../../hooks/useDataGridLocale';
-import { centeredGridCellsSx } from '../../../utils/dataGridSx';
-import { JOB_REQUIREMENT_ITEMS_QK, JOB_REQUIREMENT_GROUPS_QK } from '../../../utils/queryKeys';
-import type { GetStringFn } from '../../../types/getStringFn';
+} from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
+import { DataGrid, type GridColDef } from "@mui/x-data-grid";
+import { useArrowReorder } from "../../../hooks/useArrowReorder";
+import { useDataGridLocale } from "../../../hooks/useDataGridLocale";
+import { centeredGridCellsSx } from "../../../utils/dataGridSx";
+import { JOB_REQUIREMENT_ITEMS_QK, JOB_REQUIREMENT_GROUPS_QK } from "../../../utils/queryKeys";
+import type { GetStringFn } from "../../../types/getStringFn";
 import {
     fetchJobRequirementItems,
     createJobRequirementItem,
@@ -33,7 +33,7 @@ import {
     deleteJobRequirementItem,
     type JobRequirementItem,
     type RecruitmentDimension,
-} from './jobRequirementApi';
+} from "./jobRequirementApi";
 
 interface Props {
     groupId: number;
@@ -47,24 +47,20 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
     const qc = useQueryClient();
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<JobRequirementItem | null>(null);
-    const [dimensionId, setDimensionId] = useState<number | ''>('');
-    const [text, setText] = useState('');
+    const [dimensionId, setDimensionId] = useState<number | "">("");
+    const [text, setText] = useState("");
 
     const { data: items = [], isLoading } = useQuery({
         queryKey: JOB_REQUIREMENT_ITEMS_QK(groupId),
         queryFn: () => fetchJobRequirementItems(groupId),
     });
 
-    const sortedItems = useMemo(
-        () => [...items].sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id)),
-        [items],
-    );
+    const sortedItems = useMemo(() => [...items].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id), [items]);
 
     const localeText = useDataGridLocale();
 
     const invalidate = async () => {
         await qc.invalidateQueries({ queryKey: JOB_REQUIREMENT_ITEMS_QK(groupId) });
-        // Refresh the parent group list so its point-count chip stays accurate.
         await qc.invalidateQueries({ queryKey: JOB_REQUIREMENT_GROUPS_QK(jobId) });
     };
 
@@ -102,8 +98,8 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
 
     const openCreate = () => {
         setEditing(null);
-        setDimensionId(dimensions[0]?.id ?? '');
-        setText('');
+        setDimensionId(dimensions[0]?.id ?? "");
+        setText("");
         setFormOpen(true);
     };
     const openEdit = (row: JobRequirementItem) => {
@@ -114,7 +110,7 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
     };
 
     const handleSubmit = () => {
-        if (dimensionId === '' || !text.trim()) return;
+        if (dimensionId === "" || !text.trim()) return;
         if (editing) {
             updateMutation.mutate({ id: editing.id, data: { dimension_id: dimensionId, text: text.trim() } });
         } else {
@@ -130,8 +126,8 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
     const columns: GridColDef<JobRequirementItem>[] = [
         orderColumn,
         {
-            field: 'dimension_id',
-            headerName: getString('dimension') || 'Dimension',
+            field: "dimension_id",
+            headerName: getString("dimension") || "Dimension",
             width: 180,
             sortable: false,
             renderCell: (params) => {
@@ -142,22 +138,22 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
                         size="small"
                         sx={{
                             bgcolor: dim?.color ?? undefined,
-                            color: dim?.color ? '#fff' : undefined,
+                            color: dim?.color ? "#fff" : undefined,
                         }}
                     />
                 );
             },
         },
         {
-            field: 'text',
-            headerName: getString('requirementItemText') || 'Text',
+            field: "text",
+            headerName: getString("requirementItemText") || "Text",
             flex: 1,
             minWidth: 240,
             sortable: false,
         },
         {
-            field: 'actions',
-            headerName: '',
+            field: "actions",
+            headerName: "",
             width: 90,
             sortable: false,
             renderCell: (params) => (
@@ -186,17 +182,17 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
         <Box>
             {noDimensions && (
                 <Alert severity="info" sx={{ mb: 1 }}>
-                    {getString('recruitmentNoDimensionsHint') ||
-                        'Create a recruitment dimension first (Admin → Recruitment → Dimensions) — every requirement point belongs to a dimension.'}
+                    {getString("recruitmentNoDimensionsHint") ||
+                        "Create a recruitment dimension first (Admin -> Recruitment -> Dimensions) - every requirement point belongs to a dimension."}
                 </Alert>
             )}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
                 <Tooltip
                     title={
                         noDimensions
-                            ? getString('recruitmentNoDimensionsHint') ||
-                              'Create a recruitment dimension first (Admin → Recruitment → Dimensions)'
-                            : ''
+                            ? getString("recruitmentNoDimensionsHint") ||
+                              "Create a recruitment dimension first (Admin -> Recruitment -> Dimensions)"
+                            : ""
                     }
                 >
                     <span>
@@ -207,43 +203,43 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
                             onClick={openCreate}
                             disabled={noDimensions}
                         >
-                            {getString('addRequirementItem') || 'Add point'}
+                            {getString("addRequirementItem") || "Add point"}
                         </Button>
                     </span>
                 </Tooltip>
             </Box>
 
             {isLoading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
                     <CircularProgress size={22} />
                 </Box>
             ) : (
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                     <DataGrid
                         rows={sortedItems}
                         columns={columns}
                         getRowId={(row) => row.id}
-                        getRowHeight={() => 'auto'}
+                        getRowHeight={() => "auto"}
                         hideFooter
                         disableRowSelectionOnClick
                         localeText={localeText}
                         autoHeight
-                        sx={{ ...centeredGridCellsSx, '& .MuiDataGrid-cell': { py: 1 } }}
+                        sx={{ ...centeredGridCellsSx, "& .MuiDataGrid-cell": { py: 1 } }}
                     />
                 </Paper>
             )}
 
             <Dialog open={formOpen} onClose={() => setFormOpen(false)} maxWidth="sm" fullWidth>
                 <DialogTitle>
-                    {getString(editing ? 'editRequirementItem' : 'addRequirementItem') ||
-                        (editing ? 'Edit point' : 'Add point')}
+                    {getString(editing ? "editRequirementItem" : "addRequirementItem") ||
+                        (editing ? "Edit point" : "Add point")}
                 </DialogTitle>
                 <DialogContent>
                     <Stack spacing={2} sx={{ mt: 1 }}>
                         <TextField
                             select
                             variant="outlined"
-                            label={getString('dimension') || 'Dimension'}
+                            label={getString("dimension") || "Dimension"}
                             value={dimensionId}
                             onChange={(e) => setDimensionId(Number(e.target.value))}
                             fullWidth
@@ -255,7 +251,7 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
                             ))}
                         </TextField>
                         <TextField
-                            label={getString('requirementItemText') || 'Text'}
+                            label={getString("requirementItemText") || "Text"}
                             value={text}
                             onChange={(e) => setText(e.target.value)}
                             fullWidth
@@ -265,13 +261,15 @@ export function JobRequirementItemsGrid({ groupId, jobId, dimensions, getString,
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setFormOpen(false)}>{getString('cancel') || 'Cancel'}</Button>
+                    <Button onClick={() => setFormOpen(false)}>{getString("cancel") || "Cancel"}</Button>
                     <Button
                         variant="contained"
                         onClick={handleSubmit}
-                        disabled={dimensionId === '' || !text.trim() || pending}
+                        disabled={dimensionId === "" || !text.trim() || pending}
                     >
-                        {pending ? getString('saving') || 'Saving…' : getString(editing ? 'save' : 'create') || 'Save'}
+                        {pending
+                            ? getString("saving") || "Saving..."
+                            : getString(editing ? "save" : "create") || "Save"}
                     </Button>
                 </DialogActions>
             </Dialog>

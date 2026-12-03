@@ -1,28 +1,18 @@
-import { useEffect } from 'react';
-import { useForm, useWatch, Controller } from 'react-hook-form';
-import { useMutation } from '@tanstack/react-query';
-import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Typography,
-} from '@mui/material';
-import DateWheelPicker from './DateWheelPicker';
-import { patchEmployeePersonalData } from '../peopleReviewApi';
-import type { GetStringFn } from '../../../types/getStringFn';
-import { formatDate } from '../../../utils/date';
+import { useEffect } from "react";
+import { useForm, useWatch, Controller } from "react-hook-form";
+import { useMutation } from "@tanstack/react-query";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
+import DateWheelPicker from "./DateWheelPicker";
+import { patchEmployeePersonalData } from "../peopleReviewApi";
+import type { GetStringFn } from "../../../types/getStringFn";
+import { formatDate } from "../../../utils/date";
 
-type DateField = 'birth_date' | 'hire_date' | 'job_assigned_date';
+type DateField = "birth_date" | "hire_date" | "job_assigned_date";
 
 interface FormValues {
     date: string | null; // ISO 'YYYY-MM-DD'
 }
 
-// Generic edit dialog for a single personal-data date field (birth / hire),
-// using the 3-wheel date picker. Patches only that field.
 export default function EmployeeDateDialog({
     open,
     onClose,
@@ -46,9 +36,6 @@ export default function EmployeeDateDialog({
     labelKey: string;
     getString: GetStringFn;
     onError?: (message: string) => void;
-    // Called after a successful save so the parent can refresh its source (the
-    // personal-data facts live on the people-review RSE detail, not a dedicated
-    // query here).
     onSaved?: () => Promise<void> | void;
     minYear?: number;
     maxYear?: number;
@@ -57,14 +44,12 @@ export default function EmployeeDateDialog({
         defaultValues: { date: value },
     });
 
-    // Re-seed the form whenever the dialog (re)opens.
     useEffect(() => {
         if (open) reset({ date: value });
     }, [open, value, reset]);
 
     const mut = useMutation({
-        mutationFn: (iso: string | null) =>
-            patchEmployeePersonalData(employeeId, { [field]: iso }),
+        mutationFn: (iso: string | null) => patchEmployeePersonalData(employeeId, { [field]: iso }),
         onSuccess: async () => {
             await onSaved?.();
             onClose();
@@ -72,8 +57,7 @@ export default function EmployeeDateDialog({
         onError: (err: Error) => onError?.(err.message),
     });
 
-    // useWatch (not watch()) so React Compiler can memoize this component.
-    const previewIso = useWatch({ control, name: 'date' });
+    const previewIso = useWatch({ control, name: "date" });
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
@@ -91,25 +75,20 @@ export default function EmployeeDateDialog({
                     name="date"
                     control={control}
                     render={({ field: f }) => (
-                        <DateWheelPicker
-                            value={f.value}
-                            onChange={f.onChange}
-                            minYear={minYear}
-                            maxYear={maxYear}
-                        />
+                        <DateWheelPicker value={f.value} onChange={f.onChange} minYear={minYear} maxYear={maxYear} />
                     )}
                 />
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose} disabled={mut.isPending}>
-                    {getString('cancel')}
+                    {getString("cancel")}
                 </Button>
                 <Button
                     variant="contained"
                     onClick={handleSubmit((values) => mut.mutate(values.date))}
                     disabled={mut.isPending}
                 >
-                    {getString('save')}
+                    {getString("save")}
                 </Button>
             </DialogActions>
         </Dialog>

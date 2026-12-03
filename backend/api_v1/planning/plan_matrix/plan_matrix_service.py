@@ -1,4 +1,3 @@
-# backend/api_v1/planning/plan_matrix/plan_matrix_service.py
 from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,8 +28,6 @@ from backend.api_v1.planning.plan_report.plan_report_repository import (
 from backend.api_v1.planning.plan_report.plan_report_service import PlanReportService
 
 
-# Talent status keys we split columns by. Anything else still works (keyed by
-# its own id) but the two canonical store statuses are Pa / Po.
 def _pct(fact: int, target: int) -> float | None:
     if target <= 0:
         return None
@@ -52,41 +49,29 @@ class PlanMatrixService(BaseService):
         scopes = await self.repository.get_store_valued_scopes(plan_session_id)
         meta = MatrixMeta(
             plan_session_id=plan_session_id,
-            description="Plan vs fact — store departments",
+            description="Plan vs fact - store departments",
         )
         if not scopes:
             return PlanMatrix(
                 matrix_meta=meta,
                 essences=MatrixEssences(),
-                # Label is a translation KEY — the frontend resolves it via getString.
                 grand_totals=MatrixRow(label="matrixTotal", summary=MatrixSummary()),
                 data=[],
             )
 
-        # Fact counts keyed (plan_dept, job_group, talent_status_id), reusing
-        # the exact report logic (single source of truth).
         fact_rows = await self.report_repo.get_fact_rows()
         org_index = await self.department_repo.get_org_unit_index()
         plan_dept_ids: set[int] = {s.department_id for s in scopes}
-        fact_counts = PlanReportService.compute_fact_counts(
-            fact_rows, plan_dept_ids, org_index
-        )
+        fact_counts = PlanReportService.compute_fact_counts(fact_rows, plan_dept_ids, org_index)
 
-        # ── Discover essences from the scope set ──────────────────────────
-        # Job group → mode: by_status if any per-status (non-NULL) plan row
-        # exists for it; otherwise total (only the combined row).
         jg_order: list[int] = []
-        jg_meta: dict[int, tuple[str, str]] = {}  # id -> (key, name)
+        jg_meta: dict[int, tuple[str, str]] = {}
         jg_by_status: dict[int, bool] = {}
-        ts_meta: dict[int, tuple[str, str]] = {}  # id -> (key, name)
+        ts_meta: dict[int, tuple[str, str]] = {}
         dept_order: list[int] = []
         dept_name: dict[int, str] = {}
-        dept_region: dict[int, tuple[str, str, str, int] | None] = (
-            {}
-        )  # did -> (id,key,name,sort)
-        region_seen: dict[int, tuple[str, str, int]] = (
-            {}
-        )  # region_id -> (key,name,sort)
+        dept_region: dict[int, tuple[str, str, str, int] | None] = {}
+        region_seen: dict[int, tuple[str, str, int]] = {}
 
         for s in scopes:
             if s.job_group_id not in jg_meta:
@@ -120,10 +105,7 @@ class PlanMatrixService(BaseService):
                     dept_region[s.department_id] = None
 
         essences = MatrixEssences(
-            talent_statuses=[
-                MatrixTalentStatus(id=str(tid), key=k, name=n)
-                for tid, (k, n) in ts_meta.items()
-            ],
+            talent_statuses=[MatrixTalentStatus(id=str(tid), key=k, name=n) for tid, (k, n) in ts_meta.items()],
             job_groups=[
                 MatrixJobGroupDef(
                     id=str(jid),
@@ -150,23 +132,17 @@ class PlanMatrixService(BaseService):
             ],
             regions=[
                 MatrixRegion(id=str(rid), key=k, name=n, sort_order=so)
-                for rid, (k, n, so) in sorted(
-                    region_seen.items(), key=lambda kv: kv[1][2]
-                )
+                for rid, (k, n, so) in sorted(region_seen.items(), key=lambda kv: kv[1][2])
             ],
         )
 
-        # ── Index plan values: (dept, jg, ts_id|None) -> value ─────────────
         plan_value: dict[tuple[int, int, int | None], int] = {}
         for s in scopes:
             plan_value[(s.department_id, s.job_group_id, s.talent_status_id)] = s.value
 
-        # ── Build per-store rows ──────────────────────────────────────────
-        # Running grand totals per job group, accumulated in the same shape.
         data_rows: list[MatrixRow] = []
         gt_cells: dict[int, dict[str, int]] = {
-            jid: {"t_pa": 0, "t_po": 0, "t_tot": 0, "f_pa": 0, "f_po": 0, "f_tot": 0}
-            for jid in jg_order
+            jid: {"t_pa": 0, "t_po": 0, "t_tot": 0, "f_pa": 0, "f_po": 0, "f_tot": 0} for jid in jg_order
         }
         gt_base = gt_obj = gt_fact = 0
 
@@ -189,7 +165,6 @@ class PlanMatrixService(BaseService):
                             t_po += tv or 0
                             f_po += fv
                         else:
-                            # Unknown status → fold into Pa column.
                             t_pa += tv or 0
                             f_pa += fv
                     tgt_sum = t_pa + t_po
@@ -243,7 +218,6 @@ class PlanMatrixService(BaseService):
             gt_obj += row_target
             gt_fact += row_fact
 
-        # ── Grand totals row ──────────────────────────────────────────────
         gt_jg: dict[str, MatrixJobGroupCell] = {}
         for jid in jg_order:
             g = gt_cells[jid]
@@ -262,7 +236,6 @@ class PlanMatrixService(BaseService):
                     pct=_pct(g["f_tot"], g["t_tot"]),
                 )
 
-        # Label is a translation KEY — the frontend resolves it via getString.
         grand_totals = MatrixRow(
             label="matrixTotalByObjects",
             job_groups=gt_jg,

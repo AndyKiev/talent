@@ -12,8 +12,6 @@ class EmployeeMissionNotFound(NotFoundError):
 
 
 class MissionDurationOutOfRange(DomainError):
-    """Duration outside 1..mission_max_duration_months (the app setting)."""
-
     message_key = "missionDurationOutOfRange"
 
     def __init__(self, max_months: int) -> None:
@@ -23,9 +21,6 @@ class MissionDurationOutOfRange(DomainError):
 
 
 class MissionEmployeeNotFound(NotFoundError):
-    """The mission's would-be owner does not exist. Caught before the insert so
-    a bad id is a 404 rather than an FK-violation 500."""
-
     message_key = "missionEmployeeNotFound"
 
     def __init__(self, employee_id: int) -> None:
@@ -35,10 +30,6 @@ class MissionEmployeeNotFound(NotFoundError):
 
 
 class MissionStatusNotSeeded(DomainError):
-    """A required status row is missing. Statuses are resolved BY KEY, so this
-    means the seed never ran (or a key was renamed) — fail loudly rather than
-    write a mission with a wrong status."""
-
     message_key = "missionStatusNotSeeded"
 
     def __init__(self, key: str) -> None:
@@ -48,8 +39,6 @@ class MissionStatusNotSeeded(DomainError):
 
 
 class MissionRevertDenied(DomainError):
-    """Only admin/dev may roll a mission's progress back."""
-
     message_key = "missionRevertDenied"
 
     def __init__(self) -> None:
@@ -77,8 +66,6 @@ class MissionRevertSuccess(DomainSuccess):
 
 
 class MissionMaxKpisReached(DomainError):
-    """More KPIs than `mission_max_kpis` allows."""
-
     message_key = "missionMaxKpisReached"
 
     def __init__(self, max_kpis: int) -> None:
@@ -88,12 +75,6 @@ class MissionMaxKpisReached(DomainError):
 
 
 class MissionMaxActiveReached(DomainError):
-    """The employee already has `mission_max_active` ACTIVE missions.
-
-    Active excludes expired and accomplished ones, so the fix is to finish or
-    outlive a mission — not to delete one.
-    """
-
     message_key = "missionMaxActiveReached"
 
     def __init__(self, max_active: int) -> None:

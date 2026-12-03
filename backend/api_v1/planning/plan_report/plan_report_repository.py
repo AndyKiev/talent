@@ -1,4 +1,3 @@
-# backend/api_v1/planning/plan_report/plan_report_repository.py
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -28,19 +27,11 @@ from backend.api_v1.talent_status_period_link.talent_status_period_link_model im
     TalentStatusPeriodLink,
 )
 
-# Employee status NAME that marks an employee as currently working.
 WORKING_EMPLOYEE_STATUS_NAME = "working"
 
 
 @dataclass(frozen=True)
 class FactRow:
-    """One audit target-job candidate, flattened for in-memory bucketing.
-
-    `qty_months` is used to pick the SINGLE target job per employee (lowest
-    qty_months wins). `main_department_id` is the employee's main department,
-    from which we walk up the tree to match a plan-row department.
-    """
-
     employee_id: int
     main_department_id: int
     job_group_id: int | None
@@ -49,16 +40,9 @@ class FactRow:
 
 
 class PlanReportRepository(BaseRepository):
-    # No own table; reuses PlanScope for the model attribute so BaseRepository
-    # generic helpers stay valid. Report is read-only.
     model = PlanScope
 
     async def get_active_valued_scopes(self, plan_session_id: int) -> list[PlanScope]:
-        """Active scopes of a session that already carry a plan value (NOT NULL).
-
-        Rows with value IS NULL are intentionally excluded — the report never
-        shows a line without a plan number.
-        """
         stmt = (
             select(self.model)
             .join(Department, Department.id == self.model.department_id)
@@ -84,11 +68,6 @@ class PlanReportRepository(BaseRepository):
         return list(result.all())
 
     async def get_region_map(self, department_ids: set[int]) -> dict[int, Region]:
-        """department_id -> Region (only for departments that have a link).
-
-        Region↔department is one-to-one, so each department maps to at most
-        one region.
-        """
         if not department_ids:
             return {}
         stmt = (
@@ -100,13 +79,6 @@ class PlanReportRepository(BaseRepository):
         return {dep_id: region for dep_id, region in result.all()}
 
     async def get_fact_rows(self) -> list[FactRow]:
-        """Flat dataset of every audit target-job for WORKING employees.
-
-        One row per TalentAuditJob, carrying the employee's main department,
-        the target job's job_group, the talent status (resolved via TSPL) and
-        the period's qty_months. Bucketing / single-job selection happens in
-        the service (pure Python, no extra round-trips).
-        """
         stmt = (
             select(
                 TalentAudit.employee_id.label("employee_id"),
@@ -126,8 +98,7 @@ class PlanReportRepository(BaseRepository):
             .join(JobJobGroupLink, JobJobGroupLink.job_id == Job.id)
             .join(
                 TalentStatusPeriodLink,
-                TalentStatusPeriodLink.id
-                == TalentAuditJob.talent_status_period_link_id,
+                TalentStatusPeriodLink.id == TalentAuditJob.talent_status_period_link_id,
             )
             .join(
                 TalentPeriod,

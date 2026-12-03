@@ -32,9 +32,7 @@ class RecruitmentTaskStatusService(BaseService):
     async def get_by_status_name(self, name: str):
         result = await self.repository.get_by_field("name", name)
         if not result:
-            raise await self._resolve_domain_error(
-                RecruitmentTaskStatusNotFoundByName(name)
-            )
+            raise await self._resolve_domain_error(RecruitmentTaskStatusNotFoundByName(name))
         return result
 
     async def get_recruitment_task_statuses(self) -> list[RecruitmentTaskStatusSchema]:

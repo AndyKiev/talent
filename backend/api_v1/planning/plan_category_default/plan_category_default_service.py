@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,29 +44,19 @@ class PlanCategoryDefaultService(BaseService):
     async def create_plan_category_default(
         self, data: PlanCategoryDefaultCreate
     ) -> MutationResponse[PlanCategoryDefaultSchema]:
-        existing = await self.repository.get_by_field(
-            "department_category_id", data.department_category_id
-        )
+        existing = await self.repository.get_by_field("department_category_id", data.department_category_id)
         if existing:
-            raise await self._resolve_domain_error(
-                PlanCategoryDefaultExists(data.department_category_id)
-            )
+            raise await self._resolve_domain_error(PlanCategoryDefaultExists(data.department_category_id))
         try:
             record = await self.create(data)
             schema = PlanCategoryDefaultSchema.model_validate(record)
             label = (
-                schema.department_category.name
-                if schema.department_category
-                else str(schema.department_category_id)
+                schema.department_category.name if schema.department_category else str(schema.department_category_id)
             )
-            detail = await self._resolve_domain_success(
-                PlanCategoryDefaultCreateSuccess(label)
-            )
+            detail = await self._resolve_domain_success(PlanCategoryDefaultCreateSuccess(label))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                PlanCategoryDefaultExists(data.department_category_id)
-            )
+            raise await self._resolve_domain_error(PlanCategoryDefaultExists(data.department_category_id))
 
     async def delete_plan_category_default(self, default_id: int) -> None:
         record = await self.get_by_id(default_id)

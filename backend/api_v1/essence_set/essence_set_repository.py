@@ -1,5 +1,3 @@
-# backend/api_v1/essence_set/essence_set_repository.py
-
 from sqlalchemy import select
 from sqlalchemy.engine import Result
 
@@ -11,7 +9,6 @@ class EssenceSetRepository(BaseRepository):
     model = EssenceSet
 
     async def get_by_fingerprint(self, fingerprint: str) -> EssenceSet | None:
-        """Look a set up by its canonical fingerprint (the identity column)."""
         stmt = select(EssenceSet).where(EssenceSet.fingerprint == fingerprint)
         result: Result = await self.session.execute(stmt)
         return result.scalar_one_or_none()

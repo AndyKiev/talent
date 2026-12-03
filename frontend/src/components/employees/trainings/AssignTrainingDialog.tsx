@@ -1,5 +1,4 @@
-// src/components/employees/trainings/AssignTrainingDialog.tsx
-import { useState } from 'react';
+import { useState } from "react";
 import {
     Dialog,
     DialogTitle,
@@ -14,14 +13,14 @@ import {
     Select,
     MenuItem,
     FormHelperText,
-} from '@mui/material';
-import type { UseMutationResult } from '@tanstack/react-query';
-import type { TrainingType } from '../../training/training_types/trainingTypeApi';
-import type { EmployeeTrainingStatus } from '../../training/employee_training_statuses/employeeTrainingStatusApi';
-import type { EmployeeTrainingCreate, MutationResponse, EmployeeTraining } from './employeeTrainingApi';
-import useString from '../../../hooks/useString';
-import cfl, { snakeToCamel } from '../../../utils/helpers.ts';
-import str from '../../../strings/str';
+} from "@mui/material";
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { TrainingType } from "../../training/training_types/trainingTypeApi";
+import type { EmployeeTrainingStatus } from "../../training/employee_training_statuses/employeeTrainingStatusApi";
+import type { EmployeeTrainingCreate, MutationResponse, EmployeeTraining } from "./employeeTrainingApi";
+import useString from "../../../hooks/useString";
+import cfl, { snakeToCamel } from "../../../utils/helpers.ts";
+import str from "../../../strings/str";
 
 interface Props {
     open: boolean;
@@ -63,36 +62,36 @@ export function AssignTrainingDialog({
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-            <DialogTitle>{cfl(getString('assignTraining')) || 'Assign Training'}</DialogTitle>
+            <DialogTitle>{cfl(getString("assignTraining")) || "Assign Training"}</DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {createMutation.isError && (
-                        <Alert severity="error">{createMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+                    {createMutation.isError && <Alert severity="error">{createMutation.error?.message}</Alert>}
                     <FormControl fullWidth>
-                        <InputLabel>{cfl(getString('trainingType')) || 'Training'}</InputLabel>
+                        <InputLabel>{cfl(getString("trainingType")) || "Training"}</InputLabel>
                         <Select
                             variant="outlined"
-                            label={cfl(getString('trainingType')) || 'Training'}
-                            value={trainingTypeId || ''}
+                            label={cfl(getString("trainingType")) || "Training"}
+                            value={trainingTypeId || ""}
                             onChange={(e) => setTrainingTypeId(Number(e.target.value))}
                         >
                             {availableTrainingTypes.map((t) => (
-                                <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>
+                                <MenuItem key={t.id} value={t.id}>
+                                    {t.name}
+                                </MenuItem>
                             ))}
                         </Select>
                         {availableTrainingTypes.length === 0 && (
                             <FormHelperText>
-                                {getString('noAvailableTrainingTypes') || 'No training types available'}
+                                {getString("noAvailableTrainingTypes") || "No training types available"}
                             </FormHelperText>
                         )}
                     </FormControl>
                     <FormControl fullWidth>
-                        <InputLabel>{cfl(getString('status')) || 'Status'}</InputLabel>
+                        <InputLabel>{cfl(getString("status")) || "Status"}</InputLabel>
                         <Select
                             variant="outlined"
-                            label={cfl(getString('status')) || 'Status'}
-                            value={trainingStatusId || ''}
+                            label={cfl(getString("status")) || "Status"}
+                            value={trainingStatusId || ""}
                             onChange={(e) => setTrainingStatusId(Number(e.target.value))}
                         >
                             {trainingStatuses.map((s) => {
@@ -110,7 +109,7 @@ export function AssignTrainingDialog({
             </DialogContent>
             <DialogActions>
                 <Button variant="outlined" onClick={handleClose} disabled={createMutation.isPending}>
-                    {getString('cancel') || 'Cancel'}
+                    {getString("cancel") || "Cancel"}
                 </Button>
                 <Button
                     variant="contained"
@@ -118,7 +117,7 @@ export function AssignTrainingDialog({
                     disabled={!canSubmit || createMutation.isPending}
                     startIcon={createMutation.isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
                 >
-                    {getString('assign') || 'Assign'}
+                    {getString("assign") || "Assign"}
                 </Button>
             </DialogActions>
         </Dialog>

@@ -1,42 +1,39 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-    Alert,
-    Box,
-    Button,
-    Paper,
-    Snackbar,
-    Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import { DataGrid } from '@mui/x-data-grid';
+import { useCallback, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Box, Button, Paper, Snackbar, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { DataGrid } from "@mui/x-data-grid";
 
-import { fetchMenusManage, type MenuAdmin } from './menuAdminApi';
-import { useMenuMutations } from './useMenuMutations';
-import { useMenuColumns } from './useMenuColumns';
-import { MenuForm } from './MenuForm';
-import { MenuDeleteDialog } from './MenuDeleteDialog';
-import { fetchUserGroups } from '../../../admin/user_groups/userGroupApi';
-import { useDataGridLocale } from '../../../../hooks/useDataGridLocale';
-import useString from '../../../../hooks/useString';
-import cfl from '../../../../utils/helpers';
-import { MENUS_MANAGE_QK, USER_GROUP_QK } from '../../../../utils/queryKeys';
-import { AsyncContent } from '../../../ui/AsyncContent';
+import { fetchMenusManage, type MenuAdmin } from "./menuAdminApi";
+import { useMenuMutations } from "./useMenuMutations";
+import { useMenuColumns } from "./useMenuColumns";
+import { MenuForm } from "./MenuForm";
+import { MenuDeleteDialog } from "./MenuDeleteDialog";
+import { fetchUserGroups } from "../../../admin/user_groups/userGroupApi";
+import { useDataGridLocale } from "../../../../hooks/useDataGridLocale";
+import useString from "../../../../hooks/useString";
+import cfl from "../../../../utils/helpers";
+import { MENUS_MANAGE_QK, USER_GROUP_QK } from "../../../../utils/queryKeys";
+import { AsyncContent } from "../../../ui/AsyncContent";
 
 export function MenuCrud() {
     const getString = useString();
 
     const [snackbar, setSnackbar] = useState({
         open: false,
-        message: '',
-        severity: 'success' as 'success' | 'error',
+        message: "",
+        severity: "success" as "success" | "error",
     });
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<MenuAdmin | null>(null);
     const [rowToDelete, setRowToDelete] = useState<MenuAdmin | null>(null);
     const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 });
 
-    const { data: rows = [], isLoading, error } = useQuery({
+    const {
+        data: rows = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: MENUS_MANAGE_QK,
         queryFn: fetchMenusManage,
         staleTime: 2 * 60 * 1000,
@@ -48,10 +45,7 @@ export function MenuCrud() {
         staleTime: 5 * 60 * 1000,
     });
 
-    const groupNamesById = useMemo(
-        () => new Map(groups.map((g) => [g.id, g.name])),
-        [groups],
-    );
+    const groupNamesById = useMemo(() => new Map(groups.map((g) => [g.id, g.name])), [groups]);
     const menuKeysById = useMemo(
         () => new Map(rows.map((m) => [m.id, getString(m.label_key) || m.key])),
         [rows, getString],
@@ -59,7 +53,7 @@ export function MenuCrud() {
 
     const { createMutation, updateMutation, deleteMutation } = useMenuMutations({
         setSnackbar,
-        deleteSuccessMessage: getString('menuDeleteSuccessShort') || 'Menu deleted',
+        deleteSuccessMessage: getString("menuDeleteSuccessShort") || "Menu deleted",
         onCreateSuccess: () => setFormOpen(false),
         onUpdateSuccess: () => {
             setFormOpen(false);
@@ -96,17 +90,17 @@ export function MenuCrud() {
 
     return (
         <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
                 <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>
-                    {getString('menus') || 'Menus'}
+                    {getString("menus") || "Menus"}
                 </Typography>
                 <Button variant="contained" startIcon={<AddIcon />} onClick={handleAdd}>
-                    {cfl(getString('addMenu')) || 'Add Menu'}
+                    {cfl(getString("addMenu")) || "Add Menu"}
                 </Button>
             </Box>
 
             <AsyncContent isLoading={isLoading} error={error}>
-                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider" }}>
                     <DataGrid
                         rows={rows}
                         columns={columns}
@@ -115,10 +109,10 @@ export function MenuCrud() {
                         pageSizeOptions={[10, 25, 50]}
                         disableRowSelectionOnClick
                         getRowId={(row) => row.id}
-                        getRowHeight={() => 'auto'}
+                        getRowHeight={() => "auto"}
                         localeText={localeText}
                         hideFooterSelectedRowCount
-                        sx={{ '& .MuiDataGrid-cell': { alignItems: 'center', py: 1 } }}
+                        sx={{ "& .MuiDataGrid-cell": { alignItems: "center", py: 1 } }}
                     />
                 </Paper>
             </AsyncContent>
@@ -147,12 +141,12 @@ export function MenuCrud() {
                 open={snackbar.open}
                 autoHideDuration={6000}
                 onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             >
                 <Alert
                     severity={snackbar.severity}
                     onClose={() => setSnackbar((p) => ({ ...p, open: false }))}
-                    sx={{ width: '100%' }}
+                    sx={{ width: "100%" }}
                 >
                     {snackbar.message}
                 </Alert>

@@ -31,4 +31,4 @@ class JobGroupType(JobGroupTypeBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
     created_at: datetime
-    groups: list[str] = []  # Names of JobGroups linked to this type
+    groups: list[str] = []

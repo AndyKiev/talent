@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -28,17 +27,11 @@ class TalentAuditInterviewJobService(BaseService):
     async def get_by_id(self, record_id: int):
         record = await self.repository.get_by_id(record_id)
         if not record:
-            raise await self._resolve_domain_error(
-                TalentAuditInterviewJobNotFound(record_id)
-            )
+            raise await self._resolve_domain_error(TalentAuditInterviewJobNotFound(record_id))
         return record
 
-    async def get_by_interview_id(
-        self, interview_id: int
-    ) -> list[TalentAuditInterviewJobSchema]:
-        records = await self.repository.get_all(
-            filters={"talent_audit_interview_id": interview_id}
-        )
+    async def get_by_interview_id(self, interview_id: int) -> list[TalentAuditInterviewJobSchema]:
+        records = await self.repository.get_all(filters={"talent_audit_interview_id": interview_id})
         return [TalentAuditInterviewJobSchema.model_validate(r) for r in records]
 
     async def delete_interview_job(self, record_id: int) -> None:

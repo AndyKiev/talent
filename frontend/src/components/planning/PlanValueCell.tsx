@@ -1,7 +1,6 @@
-// src/components/planning/PlanValueCell.tsx
-import { useRef, useState } from 'react';
-import { Box, TextField, Typography } from '@mui/material';
-import type { PlanScope } from './planningApi.ts';
+import { useRef, useState } from "react";
+import { Box, TextField, Typography } from "@mui/material";
+import type { PlanScope } from "./planningApi.ts";
 
 interface Props {
     row: PlanScope;
@@ -14,26 +13,8 @@ interface Props {
     hint: string;
 }
 
-/**
- * Inline plan-value editor.
- *
- * Edit affordance: double-click. Saves on blur or Enter; Esc cancels.
- *
- * The editing input is a separate component (`ValueInput`) that the parent
- * remounts via `key` whenever editing starts, so its initial state comes
- * straight from the row value — no setState-in-effect needed.
- */
-export function PlanValueCell({
-    row,
-    editable,
-    isEditing,
-    isPending,
-    onActivate,
-    onCommit,
-    onCancel,
-    hint,
-}: Props) {
-    const display = row.value == null ? '' : String(row.value);
+export function PlanValueCell({ row, editable, isEditing, isPending, onActivate, onCommit, onCancel, hint }: Props) {
+    const display = row.value == null ? "" : String(row.value);
 
     if (isEditing) {
         return (
@@ -56,13 +37,13 @@ export function PlanValueCell({
                 onActivate(row.id);
             }}
             sx={{
-                width: '100%',
-                cursor: editable ? 'pointer' : 'default',
-                userSelect: 'none',
+                width: "100%",
+                cursor: editable ? "pointer" : "default",
+                userSelect: "none",
             }}
             title={editable ? hint : undefined}
         >
-            <Typography variant="body2">{display || '—'}</Typography>
+            <Typography variant="body2">{display || "-"}</Typography>
         </Box>
     );
 }
@@ -77,7 +58,7 @@ interface ValueInputProps {
 
 function isValid(v: string): boolean {
     const t = v.trim();
-    if (t === '') return true; // empty clears the value
+    if (t === "") return true; // empty clears the value
     const n = Number(t);
     return Number.isInteger(n) && n >= 0 && n <= 100;
 }
@@ -109,15 +90,15 @@ function ValueInput({ initial, isPending, onCommit, onCancel, hint }: ValueInput
             onBlur={commit}
             onKeyDown={(e) => {
                 e.stopPropagation();
-                if (e.key === 'Enter') {
+                if (e.key === "Enter") {
                     e.preventDefault();
                     commit();
-                } else if (e.key === 'Escape') {
+                } else if (e.key === "Escape") {
                     committedRef.current = true;
                     onCancel();
                 }
             }}
-            slotProps={{ htmlInput: { min: 0, max: 100, step: 1, 'aria-label': hint } }}
+            slotProps={{ htmlInput: { min: 0, max: 100, step: 1, "aria-label": hint } }}
             sx={{ width: 90 }}
             autoFocus
         />

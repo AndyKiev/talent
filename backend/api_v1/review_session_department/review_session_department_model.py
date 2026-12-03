@@ -12,13 +12,6 @@ if TYPE_CHECKING:
 
 
 class ReviewSessionDepartment(IntIdPkMixin, TimestampMixin, Base):
-    """Links a review session to one or more departments.
-
-    When `review_session_filter_by_department` is enabled, only employees whose
-    main department (EmployeeDepartment row) matches one of the
-    linked departments are included when the session is opened.
-    """
-
     __tablename__ = "review_session_departments"
 
     __table_args__ = (
@@ -45,9 +38,5 @@ class ReviewSessionDepartment(IntIdPkMixin, TimestampMixin, Base):
 
     def __repr__(self) -> str:
         return (
-            f"<ReviewSessionDepartment("
-            f"id={self.id}, "
-            f"session_id={self.session_id}, "
-            f"department_id={self.department_id}"
-            f")>"
+            f"<ReviewSessionDepartment(id={self.id}, session_id={self.session_id}, department_id={self.department_id})>"
         )

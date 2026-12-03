@@ -8,9 +8,7 @@ from backend.database.db_helper import db_helper
 
 async def seed_employee_statuses():
     async with db_helper.session_factory() as session:
-        result = await session.execute(
-            select(EmployeeStatus).where(EmployeeStatus.id == 1)
-        )
+        result = await session.execute(select(EmployeeStatus).where(EmployeeStatus.id == 1))
         existing = result.scalar_one_or_none()
         if not existing:
             session.add(EmployeeStatus(name="Working"))

@@ -1,6 +1,6 @@
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const DIMENSION_BASE = `${BASE_URL}/recruitment_dimensions`;
@@ -50,7 +50,6 @@ export interface JobRequirementItem {
     dimension: RecruitmentDimensionMini | null;
 }
 
-// ── Dimensions (read for the manager; full CRUD lives in the admin slice) ──
 export const fetchActiveRecruitmentDimensions = async (): Promise<RecruitmentDimension[]> => {
     const res = await axiosInstance.get<RecruitmentDimension[]>(DIMENSION_BASE, {
         params: { is_active: true },
@@ -58,7 +57,6 @@ export const fetchActiveRecruitmentDimensions = async (): Promise<RecruitmentDim
     return res.data ?? [];
 };
 
-// ── Requirement groups ─────────────────────────────────────────────────────
 export const fetchJobRequirementGroups = async (jobId: number): Promise<JobRequirementGroup[]> => {
     const res = await axiosInstance.get<JobRequirementGroup[]>(GROUP_BASE, {
         params: { job_id: jobId },
@@ -100,7 +98,6 @@ export const deleteJobRequirementGroup = async (id: number): Promise<MutationRes
     return res.data;
 };
 
-// ── Requirement items ──────────────────────────────────────────────────────
 export const fetchJobRequirementItems = async (groupId: number): Promise<JobRequirementItem[]> => {
     const res = await axiosInstance.get<JobRequirementItem[]>(ITEM_BASE, {
         params: { group_id: groupId },

@@ -1,16 +1,3 @@
-"""
-Insert HR staffing-snapshot Excel header translations directly into the DB
-(msg_key + msg tables). No HTTP, no permissions needed.
-
-    python backend/seeds/seed_hr_snapshot_translations.py
-
-English values come straight from the renderer's in-code fallbacks
-(DEFAULT_LABELS in backend/utils/hr_excel_builder/render_snapshot_excel.py) so
-the two never drift; Ukrainian values live here.
-
-Insert-only — never overwrites existing keys. lang_id 2 = English, 3 = Ukrainian.
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -29,7 +16,6 @@ from backend.utils.hr_excel_builder.render_snapshot_excel import (
     LABEL_KEYS,
 )
 
-# slot -> Ukrainian value (the headers the reference workbook uses)
 UKR_LABELS: dict[str, str] = {
     "object": "Об'єкт",
     "total": "Всього",
@@ -42,7 +28,6 @@ UKR_LABELS: dict[str, str] = {
     "status_po": "По",
 }
 
-# (name, eng_value, ukr_value)
 TRANSLATIONS: list[tuple[str, str, str]] = [
     (LABEL_KEYS[slot], DEFAULT_LABELS[slot], UKR_LABELS[slot]) for slot in LABEL_KEYS
 ]
@@ -82,7 +67,7 @@ async def seed_translations():
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted")
         if new_keys == 0 and new_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

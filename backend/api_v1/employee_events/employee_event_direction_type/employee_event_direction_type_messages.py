@@ -35,9 +35,7 @@ class EmployeeEventDirectionTypeCodeTaken(AlreadyExistsError):
 
     def __init__(self, code: str) -> None:
         self.template_vars = {"code": code}
-        self.fallback = (
-            f"Employee event direction type with code '{code}' already exists"
-        )
+        self.fallback = f"Employee event direction type with code '{code}' already exists"
         super().__init__("EmployeeEventDirectionType", "code", code)
 
 
@@ -47,8 +45,7 @@ class EmployeeEventDirectionTypeDeleteError(DeleteError):
     def __init__(self, code: str) -> None:
         self.template_vars = {"code": code}
         self.fallback = (
-            f"Employee event direction type '{code}' cannot be deleted "
-            f"because it is referenced by other records"
+            f"Employee event direction type '{code}' cannot be deleted because it is referenced by other records"
         )
         DomainError.__init__(self, self.fallback)
 

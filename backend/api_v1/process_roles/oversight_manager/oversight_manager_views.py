@@ -16,8 +16,6 @@ from backend.api_v1.process_roles.oversight_manager.oversight_manager_service im
 )
 from backend.auth.jwt_auth import get_current_active_auth_user
 
-# Self-service, mounted under the people_review namespace (alongside /my_scopes):
-# a user picks their own oversight reviewer from the existing oversight holders.
 router = APIRouter(
     prefix="/people_review",
     tags=["People Review Oversight Manager"],

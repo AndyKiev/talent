@@ -11,14 +11,6 @@ if TYPE_CHECKING:
 
 
 class UserSetting(IntIdPkMixin, TimestampMixin, Base):
-    """
-    A single employee's override of an app setting. Exists only when the user has
-    chosen a personal value for a setting the developer marked `user_overridable`.
-    Absence of a row means "use the global default". The value is stored as JSON
-    (same shape as the parent AppSetting). For integers the value is kept within
-    [1, global cap] — clamped down automatically when the admin lowers the cap.
-    """
-
     __tablename__ = "user_settings"
 
     __table_args__ = (
@@ -44,7 +36,4 @@ class UserSetting(IntIdPkMixin, TimestampMixin, Base):
     app_setting: Mapped["AppSetting"] = relationship(lazy="selectin")
 
     def __repr__(self) -> str:
-        return (
-            f"<UserSetting(id={self.id}, employee_id={self.employee_id}, "
-            f"app_setting_id={self.app_setting_id})>"
-        )
+        return f"<UserSetting(id={self.id}, employee_id={self.employee_id}, app_setting_id={self.app_setting_id})>"

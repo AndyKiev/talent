@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, Query, status
 
 from backend.api_v1.base.mutation_response import MutationResponse
@@ -46,9 +45,7 @@ async def user_group_by_name(
 )
 async def get_user_groups(
     service: UserGroupService = Depends(get_user_group_service),
-    user_group_type_id: int | None = Query(
-        None, description="Filter groups by employee group type ID"
-    ),
+    user_group_type_id: int | None = Query(None, description="Filter groups by employee group type ID"),
 ):
     return await service.get_user_groups(user_group_type_id=user_group_type_id)
 
@@ -98,9 +95,7 @@ async def update_user_group_partial(
     user_group: UserGroupSchema = Depends(user_group_by_id),
     service: UserGroupService = Depends(get_user_group_service),
 ):
-    return await service.update_user_group(
-        user_group.id, user_group_update, partial=True
-    )
+    return await service.update_user_group(user_group.id, user_group_update, partial=True)
 
 
 @router.delete(

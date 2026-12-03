@@ -37,16 +37,9 @@ class TalentAuditRepository(BaseRepository):
     model = TalentAudit
 
     async def get_by_employee_id(self, employee_id: int) -> TalentAudit | None:
-        """Return the single audit record for a given employee."""
         stmt = select(TalentAudit).where(TalentAudit.employee_id == employee_id)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
-
-    # ------------------------------------------------------------------
-    # Talent employees roster — COLUMN selects only. Entity-selecting
-    # TalentAudit / Employee would fire their selectin chains (Job, events,
-    # departments, …) for every row.
-    # ------------------------------------------------------------------
 
     async def get_roster_employees(
         self,
@@ -56,9 +49,6 @@ class TalentAuditRepository(BaseRepository):
         status_id: int | None = None,
         employee_id: int | None = None,
     ):
-        """Employees visible in the scope with their display columns. Name parts
-        come back decrypted; composing / searching / sorting them is Python's
-        job (they are ciphertext to SQL)."""
         if main_department_ids is not None and not main_department_ids:
             return []
         stmt = (
@@ -78,9 +68,7 @@ class TalentAuditRepository(BaseRepository):
             .join(Person, Person.id == Employee.person_id)
             .outerjoin(EmployeeStatus, EmployeeStatus.id == Employee.status_id)
             .outerjoin(Job, Job.id == Employee.job_id)
-            .outerjoin(
-                EmployeeDepartment, EmployeeDepartment.employee_id == Employee.id
-            )
+            .outerjoin(EmployeeDepartment, EmployeeDepartment.employee_id == Employee.id)
             .outerjoin(Department, Department.id == EmployeeDepartment.department_id)
             .outerjoin(
                 DepartmentCategory,
@@ -100,16 +88,14 @@ class TalentAuditRepository(BaseRepository):
         return (await self.session.execute(stmt)).all()
 
     async def get_roster_audits(self, employee_ids: Collection[int]):
-        """(audit id, employee id, talent_plus) for the given employees."""
         if not employee_ids:
             return []
-        stmt = select(
-            TalentAudit.id, TalentAudit.employee_id, TalentAudit.talent_plus
-        ).where(TalentAudit.employee_id.in_(employee_ids))
+        stmt = select(TalentAudit.id, TalentAudit.employee_id, TalentAudit.talent_plus).where(
+            TalentAudit.employee_id.in_(employee_ids)
+        )
         return (await self.session.execute(stmt)).all()
 
     async def get_roster_audit_jobs(self, audit_ids: Collection[int]):
-        """Every audit job of the given audits with its HRM status / period."""
         if not audit_ids:
             return []
         stmt = (
@@ -134,22 +120,15 @@ class TalentAuditRepository(BaseRepository):
             )
             .join(
                 TalentStatusPeriodLink,
-                TalentStatusPeriodLink.id
-                == TalentAuditJob.talent_status_period_link_id,
+                TalentStatusPeriodLink.id == TalentAuditJob.talent_status_period_link_id,
             )
-            .join(
-                TalentStatus, TalentStatus.id == TalentStatusPeriodLink.talent_status_id
-            )
-            .join(
-                TalentPeriod, TalentPeriod.id == TalentStatusPeriodLink.talent_period_id
-            )
+            .join(TalentStatus, TalentStatus.id == TalentStatusPeriodLink.talent_status_id)
+            .join(TalentPeriod, TalentPeriod.id == TalentStatusPeriodLink.talent_period_id)
             .where(TalentAuditJob.talent_audit_id.in_(audit_ids))
         )
         return (await self.session.execute(stmt)).all()
 
     async def get_roster_interview_results(self, audit_job_ids: Collection[int]):
-        """HRS results (interview job rows) for the given audit jobs, newest
-        interview first — the first row per audit job is its latest result."""
         if not audit_job_ids:
             return []
         link = aliased(TalentStatusPeriodLink)
@@ -166,8 +145,7 @@ class TalentAuditRepository(BaseRepository):
             )
             .join(
                 TalentAuditInterview,
-                TalentAuditInterview.id
-                == TalentAuditInterviewJob.talent_audit_interview_id,
+                TalentAuditInterview.id == TalentAuditInterviewJob.talent_audit_interview_id,
             )
             .join(link, link.id == TalentAuditInterviewJob.talent_status_period_link_id)
             .join(TalentStatus, TalentStatus.id == link.talent_status_id)
@@ -181,16 +159,12 @@ class TalentAuditRepository(BaseRepository):
         return (await self.session.execute(stmt)).all()
 
     async def get_active_talent_statuses(self):
-        """(id, key) of active talent statuses, by key."""
         stmt = (
-            select(TalentStatus.id, TalentStatus.key)
-            .where(TalentStatus.is_active.is_(True))
-            .order_by(TalentStatus.key)
+            select(TalentStatus.id, TalentStatus.key).where(TalentStatus.is_active.is_(True)).order_by(TalentStatus.key)
         )
         return (await self.session.execute(stmt)).all()
 
     async def get_active_talent_periods(self):
-        """(id, name) of active talent periods, shortest first."""
         stmt = (
             select(TalentPeriod.id, TalentPeriod.name)
             .where(TalentPeriod.is_active.is_(True))

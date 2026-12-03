@@ -1,21 +1,3 @@
-"""
-Translations for the recommended-trainings essence + the review results move.
-
-Run from anywhere:
-
-    python backend/seeds/seed_recommended_training_translations.py
-
-UPSERT, so re-running corrects wording this change owns. Safe to run repeatedly.
-lang_id 2 = English, lang_id 3 = Ukrainian.
-
-Deliberately NOT re-keyed here:
-  * `recommendedTrainings` already exists ("Recommended Trainings" /
-    "Рекомендовані тренінги") and reads correctly as this panel's heading, so a
-    second key for identical visible text would only invite drift.
-  * `add` / `edit` / `delete` / `doneEditing` are shared UI verbs that already
-    exist.
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -30,10 +12,7 @@ from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.database.db_helper import db_helper
 
-# (name, eng_value, ukr_value)
 TRANSLATIONS: list[tuple[str, str, str]] = [
-    # ── Status labels — key convention is the prefix + PascalCase row key, so a
-    #    new seeded status only needs a translation, not a code change.
     (
         "recommendedTrainingStatusRecommended",
         "Recommended",
@@ -54,7 +33,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "Passed",
         "Пройдено",
     ),
-    # ── Backend — errors ──
     (
         "recommendedTrainingNotFound",
         "Recommended training with ID ${trainingId} not found",
@@ -67,9 +45,8 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "recommendedTrainingStatusKeyNotFound",
-        "Recommended training status '${key}' is missing — run the seed that "
-        "creates the recommended-training statuses",
-        "Статус рекомендованого тренінгу '${key}' відсутній — виконайте сід, "
+        "Recommended training status '${key}' is missing - run the seed that creates the recommended-training statuses",
+        "Статус рекомендованого тренінгу '${key}' відсутній - виконайте сід, "
         "який створює статуси рекомендованих тренінгів",
     ),
     (
@@ -77,7 +54,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "A recommended training needs a description",
         "Рекомендований тренінг потребує опису",
     ),
-    # ── Backend — permission denials ──
     (
         "recommendedTrainingReadDenied",
         "You may not view these recommended trainings",
@@ -85,17 +61,14 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "recommendedTrainingWriteDenied",
-        "Only the employee or their oversight manager may change these "
-        "recommended trainings",
-        "Змінювати ці рекомендовані тренінги може лише працівник або його "
-        "керівник-оглядач",
+        "Only the employee or their oversight manager may change these recommended trainings",
+        "Змінювати ці рекомендовані тренінги може лише працівник або його керівник-оглядач",
     ),
     (
         "recommendedTrainingDeleteDenied",
         "Only the oversight manager may delete a recommended training",
         "Видалити рекомендований тренінг може лише керівник-оглядач",
     ),
-    # ── Backend — success ──
     (
         "recommendedTrainingCreateSuccess",
         "Recommended training added",
@@ -111,7 +84,6 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
         "Recommended training deleted",
         "Рекомендований тренінг видалено",
     ),
-    # ── Frontend — the shared panel ──
     (
         "noRecommendedTrainingsYet",
         "No recommended trainings yet.",
@@ -119,8 +91,8 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "recommendedTrainingPlaceholder",
-        "Describe a training, course or internship…",
-        "Опишіть тренінг, курс або стажування…",
+        "Describe a training, course or internship...",
+        "Опишіть тренінг, курс або стажування...",
     ),
     (
         "markTrainingInactive",
@@ -144,9 +116,9 @@ TRANSLATIONS: list[tuple[str, str, str]] = [
     ),
     (
         "areYouSureDeleteRecommendedTraining",
-        "Delete this recommended training? This cannot be undone — to retire it "
+        "Delete this recommended training? This cannot be undone - to retire it "
         "while keeping the record, mark it as no longer relevant instead.",
-        "Видалити цей рекомендований тренінг? Цю дію не можна скасувати — щоб "
+        "Видалити цей рекомендований тренінг? Цю дію не можна скасувати - щоб "
         "прибрати його зі списку, але зберегти запис, позначте його як "
         "неактуальний.",
     ),
@@ -171,9 +143,7 @@ async def seed_translations():
             existing_keys = {row[0]: row[1] for row in result.all()}
 
         result = await session.execute(select(Msg))
-        by_pair: dict[tuple[int, int], Msg] = {
-            (m.msg_key_id, m.lang_id): m for m in result.scalars().all()
-        }
+        by_pair: dict[tuple[int, int], Msg] = {(m.msg_key_id, m.lang_id): m for m in result.scalars().all()}
 
         new_msgs = 0
         updated_msgs = 0
@@ -195,7 +165,7 @@ async def seed_translations():
         print(f"msg_keys: {new_keys} inserted")
         print(f"msgs:     {new_msgs} inserted, {updated_msgs} updated")
         if new_keys == 0 and new_msgs == 0 and updated_msgs == 0:
-            print("All translations already present — nothing to do.")
+            print("All translations already present - nothing to do.")
 
 
 if __name__ == "__main__":

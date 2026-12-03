@@ -1,6 +1,3 @@
-// Root landing: forward the user to their default menu (user override >
-// app-level `default_menu` setting > first visible menu > /settings), so a
-// user without access to /employees never hits a permission error on login.
 import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Box, CircularProgress } from "@mui/material";

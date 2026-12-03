@@ -1,9 +1,8 @@
-// src/components/admin/regions/regionApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums.ts';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums.ts";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
-import { createCrudApi } from '../../../api/createCrudApi';
+import { createCrudApi } from "../../../api/createCrudApi";
 
 const BASE = `${BASE_URL}/regions`;
 
@@ -38,7 +37,7 @@ export const updateRegion = crud.update;
 
 export const deleteRegion = crud.remove;
 
-export type MoveDirection = 'up' | 'down' | 'top' | 'bottom';
+export type MoveDirection = "up" | "down" | "top" | "bottom";
 
 export const moveRegion = async ({
     id,
@@ -47,9 +46,6 @@ export const moveRegion = async ({
     id: number;
     direction: MoveDirection;
 }): Promise<MutationResponse<Region>> => {
-    const res = await axiosInstance.post<MutationResponse<Region>>(
-        `${BASE}/${id}/move`,
-        { direction },
-    );
+    const res = await axiosInstance.post<MutationResponse<Region>>(`${BASE}/${id}/move`, { direction });
     return res.data;
 };

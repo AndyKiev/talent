@@ -13,22 +13,8 @@ if TYPE_CHECKING:
 
 
 class ReviewSessionLevel(IntIdPkMixin, TimestampMixin, Base):
-    """A competency level frozen into a session at open time.
-
-    One row per (session, active level). The translation keys + sort_order are
-    COPIED so the level set/order a review uses stays fixed even if the live
-    levels are later edited, reordered or deactivated. Mirrors
-    ReviewSessionCriterion. NOT per employee — session scoped.
-    """
-
     __tablename__ = "review_session_levels"
-    session_id: Mapped[int] = mapped_column(
-        ForeignKey("review_sessions.id"), nullable=False
-    )
-    # Live level this was copied from; NULL when the source level was later
-    # deleted. ON DELETE SET NULL so an admin can still delete a live level
-    # that's already frozen into a session — the key copy survives, only the
-    # back-link (used to map the employee's live current_level_id) is cleared.
+    session_id: Mapped[int] = mapped_column(ForeignKey("review_sessions.id"), nullable=False)
     source_level_id: Mapped[int | None] = mapped_column(
         ForeignKey("review_levels.id", ondelete="SET NULL"), nullable=True
     )

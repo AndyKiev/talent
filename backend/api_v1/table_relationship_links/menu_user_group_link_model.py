@@ -11,15 +11,6 @@ if TYPE_CHECKING:
 
 
 class MenuUserGroupLink(IntIdPkMixin, TimestampMixin, Base):
-    """
-    Which user-groups may see a given menu item — by group **id**, never name.
-
-    Replaces the old ``menus.allowed_groups`` CSV-of-names column so that
-    renaming a group can never silently change menu visibility. See the
-    three-state visibility rules on ``Menu`` (visible_to_regular /
-    visible_to_all_groups / specific link rows).
-    """
-
     __table_args__ = (
         UniqueConstraint(
             "menu_id",
@@ -27,13 +18,7 @@ class MenuUserGroupLink(IntIdPkMixin, TimestampMixin, Base):
             name="idx_uq_menu_user_group",
         ),
     )
-    menu_id: Mapped[int] = mapped_column(
-        ForeignKey("menus.id", ondelete="CASCADE"), nullable=False
-    )
-    user_group_id: Mapped[int] = mapped_column(
-        ForeignKey("user_groups.id", ondelete="CASCADE"), nullable=False
-    )
+    menu_id: Mapped[int] = mapped_column(ForeignKey("menus.id", ondelete="CASCADE"), nullable=False)
+    user_group_id: Mapped[int] = mapped_column(ForeignKey("user_groups.id", ondelete="CASCADE"), nullable=False)
 
-    menu: Mapped["Menu"] = relationship(
-        back_populates="user_group_links", lazy="selectin"
-    )
+    menu: Mapped["Menu"] = relationship(back_populates="user_group_links", lazy="selectin")

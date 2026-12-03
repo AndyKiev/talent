@@ -87,8 +87,6 @@ class JobDeleteError(DeleteError):
 
 
 class JobBulkUploadNothingToInsert(DomainError):
-    """All rows in the uploaded file were duplicates — nothing was inserted."""
-
     message_key = "jobBulkUploadNothingToInsert"
 
     def __init__(self, skipped: int) -> None:
@@ -101,15 +99,11 @@ class JobBulkUploadNothingToInsert(DomainError):
 
 
 class JobBulkUploadInvalidFile(DomainError):
-    """Uploaded file is not a valid Excel workbook or is missing required columns."""
-
     message_key = "jobBulkUploadInvalidFile"
 
     def __init__(self, reason: str = "") -> None:
         self.template_vars = {"reason": reason}
-        self.fallback = (
-            f"Invalid file: {reason}" if reason else "Invalid or unreadable Excel file."
-        )
+        self.fallback = f"Invalid file: {reason}" if reason else "Invalid or unreadable Excel file."
         super().__init__(self.fallback)
 
 
@@ -141,14 +135,11 @@ class JobUpdateSuccess(UpdateSuccess):
 
 
 class JobBulkUploadSuccess(DomainSuccess):
-    """Some or all rows were inserted; zero or more were skipped."""
-
     message_key = "jobBulkUploadSuccess"
 
     def __init__(self, inserted: int, skipped: int) -> None:
         self.template_vars = {"inserted": inserted, "skipped": skipped}
         self.fallback = (
-            f"Bulk upload complete: {inserted} job(s) inserted, "
-            f"{skipped} skipped (duplicates by name or description)."
+            f"Bulk upload complete: {inserted} job(s) inserted, {skipped} skipped (duplicates by name or description)."
         )
         DomainSuccess.__init__(self, self.fallback)

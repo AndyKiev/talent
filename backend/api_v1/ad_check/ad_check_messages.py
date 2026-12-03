@@ -15,9 +15,7 @@ class AdCheckBindRejected(DomainError):
 
     def __init__(self) -> None:
         self.template_vars = {}
-        self.fallback = (
-            "The directory rejected your own login and password - check your password"
-        )
+        self.fallback = "The directory rejected your own login and password - check your password"
         DomainError.__init__(self, self.fallback)
 
 

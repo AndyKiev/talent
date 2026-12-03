@@ -118,9 +118,7 @@ class OperationUserGroupsUpdate(BaseModel):
 @router.post(
     "/{operation_id}/user_groups/{user_group_id}",
     response_model=OperationSchema,
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.OPERATION, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.OPERATION, EssenceName.USER_GROUP)],
 )
 async def add_operation_to_user_group(
     user_group_id: int,
@@ -137,9 +135,7 @@ async def add_operation_to_user_group(
 @router.delete(
     "/{operation_id}/user_groups/{user_group_id}",
     response_model=OperationSchema,
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.OPERATION, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.OPERATION, EssenceName.USER_GROUP)],
 )
 async def remove_operation_from_user_group(
     user_group_id: int,
@@ -156,9 +152,7 @@ async def remove_operation_from_user_group(
 @router.put(
     "/{operation_id}/user_groups",
     response_model=OperationSchema,
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.OPERATION, EssenceName.USER_GROUP)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.OPERATION, EssenceName.USER_GROUP)],
 )
 async def set_operation_user_groups(
     groups_update: OperationUserGroupsUpdate,

@@ -48,9 +48,5 @@ class DepartmentTypeJobLink(IntIdPkMixin, Base):
 
     def __repr__(self) -> str:
         return (
-            f"<DepartmentTypeJobLink("
-            f"id={self.id}, "
-            f"department_type_id={self.department_type_id}, "
-            f"job_id={self.job_id}"
-            f")>"
+            f"<DepartmentTypeJobLink(id={self.id}, department_type_id={self.department_type_id}, job_id={self.job_id})>"
         )

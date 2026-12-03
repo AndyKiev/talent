@@ -26,9 +26,7 @@ class UserGroupsNotFound(NotFoundError):
 
     def __init__(self, missing_group_ids: set[int]) -> None:
         self.template_vars = {"missingGroupIds": list(missing_group_ids)}
-        self.fallback = (
-            f"User Groups with IDs {', '.join(map(str, missing_group_ids))} not found"
-        )
+        self.fallback = f"User Groups with IDs {', '.join(map(str, missing_group_ids))} not found"
         super().__init__("User Groups", "ids", list(missing_group_ids))
 
 
@@ -41,16 +39,13 @@ class UserGroupNameTaken(AlreadyExistsError):
         super().__init__("User Group", "name", name)
 
 
-class UserGroupDeleteError(DeleteError):  # was DomainError
+class UserGroupDeleteError(DeleteError):
     message_key = "userGroupDeleteError"
 
     def __init__(self, name: str) -> None:
         self.template_vars = {"name": name}
-        self.fallback = (
-            f"User group '{name}' cannot be deleted "
-            f"because it is referenced by other records"
-        )
-        DomainError.__init__(self, self.fallback)  # skip DeleteError.__init__
+        self.fallback = f"User group '{name}' cannot be deleted because it is referenced by other records"
+        DomainError.__init__(self, self.fallback)
 
 
 class UserGroupDeleteSuccess(DeleteSuccess):

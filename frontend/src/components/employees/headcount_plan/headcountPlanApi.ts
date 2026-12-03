@@ -1,7 +1,6 @@
-// src/components/employees/headcount_plan/headcountPlanApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
-import type { MutationResponse } from '../../../types/mutationResponse';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
+import type { MutationResponse } from "../../../types/mutationResponse";
 export type { MutationResponse };
 
 const BASE = `${BASE_URL}/department_job_targets`;
@@ -26,7 +25,6 @@ export interface FactEmployee {
     id: number;
     code: string;
     name: string;
-    // True when this placement depends on a ready (not-yet-applied) event.
     is_pending: boolean;
 }
 
@@ -45,7 +43,6 @@ export interface HeadcountCalcRow {
     plan_qty: number;
     has_plan: boolean;
     fact_qty: number;
-    // Of fact_qty, how many rest on a not-yet-applied (ready) event.
     fact_pending_qty: number;
 }
 
@@ -53,20 +50,14 @@ export interface TargetCountByLink {
     count: number;
 }
 
-export const fetchHeadcountCalc = async (
-    departmentId: number,
-    isoDate: string,
-): Promise<HeadcountCalcRow[]> => {
+export const fetchHeadcountCalc = async (departmentId: number, isoDate: string): Promise<HeadcountCalcRow[]> => {
     const res = await axiosInstance.get<HeadcountCalcRow[]>(`${BASE}/calculate`, {
         params: { department_id: departmentId, on_date: isoDate },
     });
     return res.data ?? [];
 };
 
-export const fetchHeadcountTargets = async (
-    departmentId: number,
-    linkId: number,
-): Promise<DepartmentJobTarget[]> => {
+export const fetchHeadcountTargets = async (departmentId: number, linkId: number): Promise<DepartmentJobTarget[]> => {
     const res = await axiosInstance.get<DepartmentJobTarget[]>(BASE, {
         params: { department_id: departmentId, department_type_job_link_id: linkId },
     });
@@ -87,10 +78,7 @@ export const updateHeadcountTarget = async ({
     targetId: number;
     data: DepartmentJobTargetUpdate;
 }): Promise<MutationResponse<DepartmentJobTarget>> => {
-    const res = await axiosInstance.patch<MutationResponse<DepartmentJobTarget>>(
-        `${BASE}/${targetId}`,
-        data,
-    );
+    const res = await axiosInstance.patch<MutationResponse<DepartmentJobTarget>>(`${BASE}/${targetId}`, data);
     return res.data;
 };
 
@@ -106,16 +94,11 @@ export const fetchFactEmployees = async (
 };
 
 export const deleteHeadcountTarget = async (targetId: number): Promise<string> => {
-    // Backend answers 200 with a translated success detail.
     const res = await axiosInstance.delete<{ detail: string }>(`${BASE}/${targetId}`);
-    return res.data?.detail ?? '';
+    return res.data?.detail ?? "";
 };
 
-export const fetchTargetCountByLink = async (
-    linkId: number,
-): Promise<TargetCountByLink> => {
-    const res = await axiosInstance.get<TargetCountByLink>(
-        `${BASE}/count_by_link/${linkId}`,
-    );
+export const fetchTargetCountByLink = async (linkId: number): Promise<TargetCountByLink> => {
+    const res = await axiosInstance.get<TargetCountByLink>(`${BASE}/count_by_link/${linkId}`);
     return res.data ?? { count: 0 };
 };

@@ -1,18 +1,9 @@
-// src/components/developer/audit_log/auditApi.ts
-import { axiosInstance } from '../../../api/axiosInstance';
-import { BASE_URL } from '../../../utils/eNums';
+import { axiosInstance } from "../../../api/axiosInstance";
+import { BASE_URL } from "../../../utils/eNums";
 
-// ── Types (mirror backend ChangeSessionSchema / ChangeLogSchema) ──────────────
-
-export type ChangeSource = 'manual' | 'system';
-export type ChangeRunStatus = 'running' | 'success' | 'failed';
-export type ChangeAction =
-    | 'create'
-    | 'update'
-    | 'delete'
-    | 'apply'
-    | 'status_change'
-    | 'revert';
+export type ChangeSource = "manual" | "system";
+export type ChangeRunStatus = "running" | "success" | "failed";
+export type ChangeAction = "create" | "update" | "delete" | "apply" | "status_change" | "revert";
 
 export interface ChangeSessionUser {
     id: number;
@@ -34,7 +25,6 @@ export interface ChangeSession {
     employee: ChangeSessionUser | null;
 }
 
-// Field-level before/after: { field: { old, new } }
 export type ChangeDiff = Record<string, { old: unknown; new: unknown }>;
 
 export interface ChangeLog {
@@ -50,21 +40,15 @@ export interface ChangeLog {
     employee: ChangeSessionUser | null;
 }
 
-// ── Filters ───────────────────────────────────────────────────────────────────
-
 export interface ChangeSessionFilters {
     source?: ChangeSource | null;
     status?: ChangeRunStatus | null;
     limit?: number | null;
 }
 
-// ── API calls ─────────────────────────────────────────────────────────────────
-
 const SESSIONS = `${BASE_URL}/audit/change_sessions`;
 
-export const fetchChangeSessions = async (
-    filters: ChangeSessionFilters = {},
-): Promise<ChangeSession[]> => {
+export const fetchChangeSessions = async (filters: ChangeSessionFilters = {}): Promise<ChangeSession[]> => {
     const params: Record<string, string | number> = {};
     if (filters.source) params.source = filters.source;
     if (filters.status) params.status = filters.status;
@@ -73,12 +57,7 @@ export const fetchChangeSessions = async (
     return res.data ?? [];
 };
 
-// All change_log rows for one run (chronological). The page nests children
-// under their parent via parent_id.
-export const fetchChangeSessionLogs = async (
-    id: number,
-): Promise<ChangeLog[]> => {
+export const fetchChangeSessionLogs = async (id: number): Promise<ChangeLog[]> => {
     const res = await axiosInstance.get<ChangeLog[]>(`${SESSIONS}/${id}/logs`);
     return res.data ?? [];
 };
-

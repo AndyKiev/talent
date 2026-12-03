@@ -36,14 +36,10 @@ class RecruitmentCandidateSourceService(BaseService):
     async def get_by_id(self, id: int) -> RecruitmentCandidateSourceSchema:
         result = await self.repository.get_by_id(id)
         if not result:
-            raise await self._resolve_domain_error(
-                RecruitmentCandidateSourceNotFound(id)
-            )
+            raise await self._resolve_domain_error(RecruitmentCandidateSourceNotFound(id))
         return result
 
-    async def get_candidate_sources(
-        self, sort: str | None = None
-    ) -> list[RecruitmentCandidateSourceSchema]:
+    async def get_candidate_sources(self, sort: str | None = None) -> list[RecruitmentCandidateSourceSchema]:
         if sort:
             records = await self.get_all(sort_json=sort)
         else:
@@ -55,20 +51,14 @@ class RecruitmentCandidateSourceService(BaseService):
     ) -> MutationResponse[RecruitmentCandidateSourceSchema]:
         existing = await self.repository.get_by_field("key", source_in.key)
         if existing:
-            raise await self._resolve_domain_error(
-                RecruitmentCandidateSourceKeyTaken(source_in.key)
-            )
+            raise await self._resolve_domain_error(RecruitmentCandidateSourceKeyTaken(source_in.key))
         try:
             record = await self.create(source_in)
             schema = RecruitmentCandidateSourceSchema.model_validate(record)
-            detail = await self._resolve_domain_success(
-                RecruitmentCandidateSourceCreateSuccess(schema.key)
-            )
+            detail = await self._resolve_domain_success(RecruitmentCandidateSourceCreateSuccess(schema.key))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                RecruitmentCandidateSourceKeyTaken(source_in.key)
-            )
+            raise await self._resolve_domain_error(RecruitmentCandidateSourceKeyTaken(source_in.key))
 
     async def update_candidate_source(
         self, candidate_source_id: int, source_update: RecruitmentCandidateSourceUpdate
@@ -76,21 +66,15 @@ class RecruitmentCandidateSourceService(BaseService):
         if source_update.key:
             existing = await self.repository.get_by_field("key", source_update.key)
             if existing and existing.id != candidate_source_id:
-                raise await self._resolve_domain_error(
-                    RecruitmentCandidateSourceKeyTaken(source_update.key)
-                )
+                raise await self._resolve_domain_error(RecruitmentCandidateSourceKeyTaken(source_update.key))
         try:
             orm_record = await self.get_by_id(candidate_source_id)
             updated = await self.update(orm_record, source_update, partial=True)
             schema = RecruitmentCandidateSourceSchema.model_validate(updated)
-            detail = await self._resolve_domain_success(
-                RecruitmentCandidateSourceUpdateSuccess(schema.key)
-            )
+            detail = await self._resolve_domain_success(RecruitmentCandidateSourceUpdateSuccess(schema.key))
             return MutationResponse(detail=detail, data=schema)
         except IntegrityError:
-            raise await self._resolve_domain_error(
-                RecruitmentCandidateSourceKeyTaken(source_update.key)
-            )
+            raise await self._resolve_domain_error(RecruitmentCandidateSourceKeyTaken(source_update.key))
 
     async def delete_candidate_source(self, candidate_source_id: int) -> None:
         record = await self.get_by_id(candidate_source_id)

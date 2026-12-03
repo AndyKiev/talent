@@ -35,7 +35,6 @@ class Job(IntIdPkMixin, TimestampMixin, Base):
     description: Mapped[str] = mapped_column(String(256), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    # Relationships
     employees: Mapped[list["Employee"]] = relationship(back_populates="job")
 
     user_groups: Mapped[list["JobUserGroupLink"]] = relationship(
@@ -53,21 +52,17 @@ class Job(IntIdPkMixin, TimestampMixin, Base):
         lazy="selectin",
     )
 
-    # 1:1 optional category, stored as a link row (never a column on jobs).
-    # ondelete=CASCADE on the link's job_id FK cleans this up when the job goes.
     category_link: Mapped[Optional["JobJobCategoryLink"]] = relationship(
         back_populates="job",
         lazy="selectin",
         uselist=False,
     )
 
-    # Many-to-many with DepartmentType via DepartmentTypeJobLink
     _department_types: Mapped[list["DepartmentTypeJobLink"]] = relationship(
         back_populates="job",
         lazy="noload",
     )
 
-    # Training types that recommend this job (many-to-many, "by_job" link type)
     training_type_links: Mapped[list["TrainingTypeJobLink"]] = relationship(
         back_populates="job",
         lazy="selectin",
@@ -75,20 +70,10 @@ class Job(IntIdPkMixin, TimestampMixin, Base):
 
     @property
     def department_types(self) -> list:
-        return [
-            link.department_type
-            for link in self._department_types
-            if link.department_type
-        ]
+        return [link.department_type for link in self._department_types if link.department_type]
 
     @property
     def department_type_links(self) -> list[dict]:
-        """
-        Department types linked to this job, each carrying the link's own
-        is_active flag (from department_type_job_links). Requires the
-        _department_types relationship (and its department_type) to be
-        eager-loaded — see JobRepository.get_all_with_dept_type_links.
-        """
         return [
             {"name": link.department_type.name, "is_active": link.is_active}
             for link in self._department_types
@@ -97,19 +82,11 @@ class Job(IntIdPkMixin, TimestampMixin, Base):
 
     @property
     def groups(self) -> list[str]:
-        return [
-            link.user_group.name
-            for link in self.user_groups
-            if link.user_group and link.user_group.name
-        ]
+        return [link.user_group.name for link in self.user_groups if link.user_group and link.user_group.name]
 
     @property
     def job_group_names(self) -> list[str]:
-        return [
-            link.job_group.name
-            for link in self.job_groups
-            if link.job_group and link.job_group.name
-        ]
+        return [link.job_group.name for link in self.job_groups if link.job_group and link.job_group.name]
 
     @property
     def job_category_id(self) -> int | None:
@@ -131,10 +108,6 @@ class Job(IntIdPkMixin, TimestampMixin, Base):
 
     @property
     def process_role_links_info(self) -> list[dict]:
-        """Process-role links as {short, full, department_types}: short prefers
-        the role's short_name (compact grid chips), full = 'process / role'
-        (tooltip), department_types = the OVERSIGHT-TARGET types whose
-        employees this job+role oversees (not the staffing types)."""
         out: list[dict] = []
         for link in self.process_role_links:
             role = link.process_role

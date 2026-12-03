@@ -4,12 +4,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class EmployeeDevelopmentVisionSet(BaseModel):
-    """Body for PUT /employee_development_visions/employee/{employee_id}.
-
-    There is only ever a PUT — the row is unique per employee and the repository
-    upserts, so the client never has to know whether one exists yet.
-    """
-
     text: str = Field(..., min_length=1)
 
 

@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -20,13 +19,9 @@ class EducationDegreeService(BaseService):
     ):
         super().__init__(repository, user=user, session=session)
 
-    async def get_degrees(
-        self, is_active: bool | None = None
-    ) -> list[EducationDegreeSchema]:
+    async def get_degrees(self, is_active: bool | None = None) -> list[EducationDegreeSchema]:
         filters = {}
         if is_active is not None:
             filters["is_active"] = is_active
-        records = await self.get_all(
-            params=filters or None, sort_json='{"sort_order": "asc"}'
-        )
+        records = await self.get_all(params=filters or None, sort_json='{"sort_order": "asc"}')
         return [EducationDegreeSchema.model_validate(r) for r in records]

@@ -1,7 +1,6 @@
-// src/components/admin/user_groups/UserGroupForm.tsx
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod/v4';
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod/v4";
 import {
     Dialog,
     DialogTitle,
@@ -13,24 +12,24 @@ import {
     InputLabel,
     Select,
     FormHelperText,
-} from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import type { UseMutationResult } from '@tanstack/react-query';
-import { fetchUserGroupTypes } from '../user_group_types/userGroupTypeApi';
-import type { UserGroupCreate, MutationResponse, UserGroup } from './userGroupApi';
-import useString from '../../../hooks/useString';
-import str from '../../../strings/str';
-import cfl from '../../../utils/helpers.ts';
-import {USER_GROUP_TYPE_QK} from "../../../utils/queryKeys.ts";
-import { FormSwitch } from '../../ui/FormSwitch';
-import { CrudFormActions } from '../../ui/CrudFormActions';
-import { FormTextField } from '../../ui/FormTextField';
+} from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
+import type { UseMutationResult } from "@tanstack/react-query";
+import { fetchUserGroupTypes } from "../user_group_types/userGroupTypeApi";
+import type { UserGroupCreate, MutationResponse, UserGroup } from "./userGroupApi";
+import useString from "../../../hooks/useString";
+import str from "../../../strings/str";
+import cfl from "../../../utils/helpers.ts";
+import { USER_GROUP_TYPE_QK } from "../../../utils/queryKeys.ts";
+import { FormSwitch } from "../../ui/FormSwitch";
+import { CrudFormActions } from "../../ui/CrudFormActions";
+import { FormTextField } from "../../ui/FormTextField";
 
 const schema = z.object({
-    name: z.string().min(3, 'nameTooShort').max(128, 'nameTooLong'),
-    description: z.string().max(256, 'descriptionTooLong').optional().or(z.literal('')),
+    name: z.string().min(3, "nameTooShort").max(128, "nameTooLong"),
+    description: z.string().max(256, "descriptionTooLong").optional().or(z.literal("")),
     is_protected: z.boolean(),
-    user_group_type_id: z.number({ error: 'groupTypeRequired' }).min(1, 'groupTypeRequired'),
+    user_group_type_id: z.number({ error: "groupTypeRequired" }).min(1, "groupTypeRequired"),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -59,7 +58,7 @@ export function UserGroupForm({ open, onClose, createMutation }: Props) {
         reset,
     } = useForm<FormData>({
         resolver: zodResolver(schema),
-        defaultValues: { name: '', description: '', is_protected: false, user_group_type_id: 0 },
+        defaultValues: { name: "", description: "", is_protected: false, user_group_type_id: 0 },
     });
 
     const handleClose = () => {
@@ -78,29 +77,27 @@ export function UserGroupForm({ open, onClose, createMutation }: Props) {
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-            <DialogTitle>{cfl(getString('createUserGroup')) || 'Create Group'}</DialogTitle>
+            <DialogTitle>{cfl(getString("createUserGroup")) || "Create Group"}</DialogTitle>
             <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                    {createMutation.isError && (
-                        <Alert severity="error">{createMutation.error?.message}</Alert>
-                    )}
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
+                    {createMutation.isError && <Alert severity="error">{createMutation.error?.message}</Alert>}
 
                     <FormTextField
-                        label={cfl(getString('name')) || 'Name'}
+                        label={cfl(getString("name")) || "Name"}
                         getString={getString}
                         maxLength={128}
                         fieldError={errors.name}
-                        {...register('name')}
+                        {...register("name")}
                     />
 
                     <FormTextField
-                        label={cfl(getString('description')) || 'Description'}
+                        label={cfl(getString("description")) || "Description"}
                         getString={getString}
                         multiline
                         minRows={2}
                         maxLength={256}
                         fieldError={errors.description}
-                        {...register('description')}
+                        {...register("description")}
                     />
 
                     <Controller
@@ -108,11 +105,11 @@ export function UserGroupForm({ open, onClose, createMutation }: Props) {
                         control={control}
                         render={({ field }) => (
                             <FormControl fullWidth error={!!errors.user_group_type_id}>
-                                <InputLabel>{cfl(getString('groupType')) || 'Group Type'}</InputLabel>
+                                <InputLabel>{cfl(getString("groupType")) || "Group Type"}</InputLabel>
                                 <Select
                                     {...field}
-                                    label={cfl(getString('groupType')) || 'Group Type'}
-                                    value={field.value || ''}
+                                    label={cfl(getString("groupType")) || "Group Type"}
+                                    value={field.value || ""}
                                     onChange={(e) => field.onChange(Number(e.target.value))}
                                 >
                                     {groupTypes.map((t) => (
@@ -123,7 +120,7 @@ export function UserGroupForm({ open, onClose, createMutation }: Props) {
                                 </Select>
                                 {errors.user_group_type_id && (
                                     <FormHelperText>
-                                        {getString(errors.user_group_type_id.message ?? '') ||
+                                        {getString(errors.user_group_type_id.message ?? "") ||
                                             errors.user_group_type_id.message}
                                     </FormHelperText>
                                 )}
@@ -134,7 +131,7 @@ export function UserGroupForm({ open, onClose, createMutation }: Props) {
                     <FormSwitch
                         name="is_protected"
                         control={control}
-                        label={cfl(getString('isProtected')) || 'Protected'}
+                        label={cfl(getString("isProtected")) || "Protected"}
                     />
                 </Box>
             </DialogContent>

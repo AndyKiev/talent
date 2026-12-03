@@ -19,7 +19,6 @@ from backend.api_v1.employee_department.employee_department_service import (
 from backend.auth.guards import Guard
 from backend.utils.enums import EssenceName, OperationVerb
 
-# All routes are nested under /employees/{employee_id}/departments
 router = APIRouter(
     prefix="/employees/{employee_id}/departments",
     tags=["Employee Org Unit Departments"],
@@ -27,16 +26,11 @@ router = APIRouter(
 )
 
 
-# ── Read ───────────────────────────────────────────────────────────────────────
-
-
 @router.get(
     "",
     response_model=list[EmployeeDepartmentSchema],
     summary="List all assignments for an employee",
-    dependencies=[
-        Guard(OperationVerb.VIEW, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)
-    ],
+    dependencies=[Guard(OperationVerb.VIEW, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)],
 )
 async def get_employee_links(
     employee_id: int,
@@ -52,17 +46,12 @@ async def get_employee_links(
     "/{link_id}",
     response_model=EmployeeDepartmentSchema,
     summary="Get a single assignment by ID",
-    dependencies=[
-        Guard(OperationVerb.VIEW, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)
-    ],
+    dependencies=[Guard(OperationVerb.VIEW, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)],
 )
 async def get_employee_link(
     record: EmployeeDepartmentSchema = Depends(link_by_id),
 ):
     return record
-
-
-# ── Write ──────────────────────────────────────────────────────────────────────
 
 
 @router.post(
@@ -71,12 +60,9 @@ async def get_employee_link(
     status_code=status.HTTP_201_CREATED,
     summary="Create the employee's main-department assignment",
     description=(
-        "Links the employee to their MAIN department. "
-        "Returns 400 if the employee already has a main department."
+        "Links the employee to their MAIN department. Returns 400 if the employee already has a main department."
     ),
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)],
 )
 async def create_employee_link(
     employee_id: int,
@@ -94,9 +80,7 @@ async def create_employee_link(
     response_model=MutationResponse[EmployeeDepartmentSchema],
     summary="Partially update an assignment",
     description="Change the department of the existing main link.",
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)],
 )
 async def update_employee_link(
     link_id: int,
@@ -114,9 +98,7 @@ async def update_employee_link(
     "/{link_id}",
     status_code=status.HTTP_200_OK,
     summary="Delete an assignment",
-    dependencies=[
-        Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)
-    ],
+    dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.DEPARTMENT)],
 )
 async def delete_employee_link(
     link_id: int,

@@ -1,11 +1,3 @@
-# backend/api_v1/operation_essence_link/operation_essence_link_views.py
-#
-# Admin API for:
-#   - Listing all (verb, essence) permission pairs
-#   - Creating / deleting permission pairs
-#   - Granting / revoking pairs to/from user groups
-#   - Setting a user group's full permission set (bulk replace)
-#
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -22,7 +14,7 @@ from backend.database.db_helper import db_helper
 
 router = APIRouter(
     prefix="/admin/permissions",
-    tags=["Permissions (OP × Essence)"],
+    tags=["Permissions (OP x Essence)"],
     dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
@@ -33,23 +25,13 @@ async def get_oel_service(
     return OperationEssenceLinkService(session)
 
 
-# ── Permission pair CRUD ──────────────────────────────────────────────────────
-
-
 @router.get("", response_model=list[PermissionPairSchema])
 async def list_permission_pairs(
     service: Annotated[OperationEssenceLinkService, Depends(get_oel_service)],
     operation_name: str | None = None,
     essence_name: str | None = None,
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.VIEW, EssenceName.OPERATION)),
-    # ] = None,
 ):
-    """List all (verb, essence) permission pairs defined in the system."""
-    links = await service.get_all(
-        operation_name=operation_name, essence_name=essence_name
-    )
+    links = await service.get_all(operation_name=operation_name, essence_name=essence_name)
     return [
         PermissionPairSchema(
             id=l.id,
@@ -57,11 +39,7 @@ async def list_permission_pairs(
             operation_name=l.operation_name,
             essence_id=l.essence_id,
             essence_name=l.essence_name,
-            user_group_names=[
-                ugoel.user_group.name
-                for ugoel in l.user_group_links
-                if ugoel.user_group
-            ],
+            user_group_names=[ugoel.user_group.name for ugoel in l.user_group_links if ugoel.user_group],
         )
         for l in links
     ]
@@ -75,12 +53,7 @@ async def list_permission_pairs(
 async def create_permission_pair(
     body: GrantPermissionRequest,
     service: Annotated[OperationEssenceLinkService, Depends(get_oel_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.CREATE, EssenceName.OPERATION)),
-    # ] = None,
 ):
-    """Create a (verb, essence) permission pair. Idempotent — returns existing if already present."""
     link = await service.get_or_create_pair(body.operation_id, body.essence_id)
     await service.commit()
     return PermissionPairSchema(
@@ -96,32 +69,16 @@ async def create_permission_pair(
 async def delete_permission_pair(
     oel_id: int,
     service: Annotated[OperationEssenceLinkService, Depends(get_oel_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.DELETE, EssenceName.OPERATION)),
-    # ] = None,
 ):
-    """
-    Delete a permission pair. CASCADE removes all group grants for this pair,
-    immediately revoking it from every group that held it.
-    """
     await service.delete_pair(oel_id)
     await service.commit()
-
-
-# ── Group grant endpoints ─────────────────────────────────────────────────────
 
 
 @router.get("/user_groups/{user_group_id}", response_model=list[PermissionPairSchema])
 async def get_group_permissions(
     user_group_id: int,
     service: Annotated[OperationEssenceLinkService, Depends(get_oel_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.VIEW, EssenceName.USER_GROUP)),
-    # ] = None,
 ):
-    """List all (verb, essence) permissions currently granted to a user group."""
     links = await service.get_for_user_group(user_group_id)
     return [
         PermissionPairSchema(
@@ -143,12 +100,7 @@ async def grant_permission_to_group(
     user_group_id: int,
     oel_id: int,
     service: Annotated[OperationEssenceLinkService, Depends(get_oel_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.ASSIGN, EssenceName.USER_GROUP)),
-    # ] = None,
 ):
-    """Grant a single permission pair to a user group (idempotent)."""
     await service.grant_to_group(user_group_id, oel_id)
     await service.commit()
 
@@ -158,12 +110,7 @@ async def revoke_permission_from_group(
     user_group_id: int,
     oel_id: int,
     service: Annotated[OperationEssenceLinkService, Depends(get_oel_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.ASSIGN, EssenceName.USER_GROUP)),
-    # ] = None,
 ):
-    """Revoke a single permission pair from a user group."""
     await service.revoke_from_group(user_group_id, oel_id)
     await service.commit()
 
@@ -173,14 +120,6 @@ async def set_group_permissions(
     user_group_id: int,
     body: SetGroupPermissionsRequest,
     service: Annotated[OperationEssenceLinkService, Depends(get_oel_service)],
-    # _auth_user: Annotated[
-    #     UserSchema,
-    #     Depends(has_access(OperationVerb.ASSIGN, EssenceName.USER_GROUP)),
-    # ] = None,
 ):
-    """
-    Full replace — set exactly this list of OEL ids as the group's permissions.
-    Adds new grants, removes revoked ones. Safe to call repeatedly.
-    """
     await service.set_group_permissions(user_group_id, body.operation_essence_link_ids)
     await service.commit()

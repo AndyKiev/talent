@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -18,10 +17,6 @@ class ReviewLevelBase(BaseModel):
 
 
 class ReviewLevelCreate(ReviewLevelBase):
-    # Optional inline translation text. When provided, the create endpoint upserts
-    # the {name_key / description_key: {eng, ukr}} translation into the messages DB
-    # server-side BEFORE creating the row, so the admin enters real text (not a bare
-    # key) and needs no separate msg-create permission. Omitted -> behaves as before.
     name_eng: str | None = None
     name_ukr: str | None = None
     description_eng: str | None = None

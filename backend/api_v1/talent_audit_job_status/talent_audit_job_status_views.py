@@ -34,9 +34,7 @@ router = APIRouter(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT_JOB_STATUS)],
 )
 async def get_talent_audit_job_statuses(
-    service: Annotated[
-        TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)
-    ],
+    service: Annotated[TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)],
     name: str | None = None,
     sort: str | None = Query(
         None,
@@ -65,9 +63,7 @@ async def get_talent_audit_job_status(
 )
 async def create_talent_audit_job_status(
     status_in: TalentAuditJobStatusCreate,
-    service: Annotated[
-        TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)
-    ],
+    service: Annotated[TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)],
 ):
     return await service.create_talent_audit_job_status(status_in)
 
@@ -80,9 +76,7 @@ async def create_talent_audit_job_status(
 async def update_talent_audit_job_status(
     status_update: TalentAuditJobStatusUpdate,
     record: TalentAuditJobStatusSchema = Depends(talent_audit_job_status_by_id),
-    service: Annotated[
-        TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)
-    ] = None,
+    service: Annotated[TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)] = None,
 ):
     return await service.update_talent_audit_job_status(record.id, status_update)
 
@@ -94,8 +88,6 @@ async def update_talent_audit_job_status(
 )
 async def delete_talent_audit_job_status(
     talent_audit_job_status_id: int,
-    service: Annotated[
-        TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)
-    ],
+    service: Annotated[TalentAuditJobStatusService, Depends(get_talent_audit_job_status_service)],
 ):
     await service.delete_talent_audit_job_status(talent_audit_job_status_id)

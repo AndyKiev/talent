@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -48,16 +47,10 @@ class ReviewLevelService(BaseService):
         records = await self.get_all(params=filters or None, sort_json=sort)
         return [ReviewLevelSchema.model_validate(r) for r in records]
 
-    async def create_level(
-        self, level_in: ReviewLevelCreate
-    ) -> MutationResponse[ReviewLevelSchema]:
+    async def create_level(self, level_in: ReviewLevelCreate) -> MutationResponse[ReviewLevelSchema]:
         from backend.api_v1.msg_full.msg_full_helper import upsert_translations
 
-        # Persist the inline EN/UK text (if supplied) for the name/description keys
-        # before creating the row, so the keys resolve to real text.
-        entries = {
-            level_in.name_key: {"eng": level_in.name_eng, "ukr": level_in.name_ukr}
-        }
+        entries = {level_in.name_key: {"eng": level_in.name_eng, "ukr": level_in.name_ukr}}
         if level_in.description_key:
             entries[level_in.description_key] = {
                 "eng": level_in.description_eng,
@@ -74,20 +67,14 @@ class ReviewLevelService(BaseService):
             }
         )
         schema = ReviewLevelSchema.model_validate(record)
-        detail = await self._resolve_domain_success(
-            ReviewLevelCreateSuccess(schema.name_key)
-        )
+        detail = await self._resolve_domain_success(ReviewLevelCreateSuccess(schema.name_key))
         return MutationResponse(detail=detail, data=schema)
 
-    async def update_level(
-        self, level_id: int, level_update: ReviewLevelUpdate
-    ) -> MutationResponse[ReviewLevelSchema]:
+    async def update_level(self, level_id: int, level_update: ReviewLevelUpdate) -> MutationResponse[ReviewLevelSchema]:
         orm_record = await self.get_by_id(level_id)
         updated = await self.update(orm_record, level_update, partial=True)
         schema = ReviewLevelSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            ReviewLevelUpdateSuccess(schema.name_key)
-        )
+        detail = await self._resolve_domain_success(ReviewLevelUpdateSuccess(schema.name_key))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_level(self, level_id: int) -> None:

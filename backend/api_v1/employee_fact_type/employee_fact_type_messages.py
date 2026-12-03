@@ -15,8 +15,5 @@ class EmployeeFactTypeKeyNotFound(NotFoundError):
 
     def __init__(self, key: str) -> None:
         self.template_vars = {"key": key}
-        self.fallback = (
-            f"Fact type '{key}' is missing — run the seed that creates the "
-            f"'fact' and 'improvement' rows"
-        )
+        self.fallback = f"Fact type '{key}' is missing - run the seed that creates the 'fact' and 'improvement' rows"
         super().__init__("EmployeeFactType", "key", key)

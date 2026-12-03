@@ -1,17 +1,15 @@
-import { useCallback, useState } from 'react';
-import {
-    Box,
-} from '@mui/material';
-import { fetchPersons, createPerson, updatePerson, deletePerson, type Person } from './personApi';
-import { usePersonColumns } from './usePersonColumns';
-import { PersonForm } from './PersonForm';
-import { PersonEditDialog } from './PersonEditDialog';
-import { useCrudGrid } from '../../../hooks/useCrudGrid';
-import { CrudDialogs } from '../../ui/CrudDialogs';
-import useString from '../../../hooks/useString';
-import cfl from '../../../utils/helpers.ts';
-import { PERSON_QK } from '../../../utils/queryKeys.ts';
-import { CrudDataGrid, CrudHeader } from '../../ui/CrudGridSection';
+import { useCallback, useState } from "react";
+import { Box } from "@mui/material";
+import { fetchPersons, createPerson, updatePerson, deletePerson, type Person } from "./personApi";
+import { usePersonColumns } from "./usePersonColumns";
+import { PersonForm } from "./PersonForm";
+import { PersonEditDialog } from "./PersonEditDialog";
+import { useCrudGrid } from "../../../hooks/useCrudGrid";
+import { CrudDialogs } from "../../ui/CrudDialogs";
+import useString from "../../../hooks/useString";
+import cfl from "../../../utils/helpers.ts";
+import { PERSON_QK } from "../../../utils/queryKeys.ts";
+import { CrudDataGrid, CrudHeader } from "../../ui/CrudGridSection";
 
 export function PersonCrud() {
     const getString = useString();
@@ -38,8 +36,8 @@ export function PersonCrud() {
     return (
         <Box>
             <CrudHeader
-                title={cfl(getString('persons') || 'Persons')}
-                addLabel={cfl(getString('addPerson') || 'Add person')}
+                title={cfl(getString("persons") || "Persons")}
+                addLabel={cfl(getString("addPerson") || "Add person")}
                 onAdd={() => crud.setFormOpen(true)}
             />
 
@@ -59,8 +57,8 @@ export function PersonCrud() {
 
             <CrudDialogs
                 crud={crud}
-                deleteTitle={getString('deletePerson') || 'Delete Person'}
-                deleteMessage={getString('areYouSureDeletePerson') || 'Are you sure you want to delete this person?'}
+                deleteTitle={getString("deletePerson") || "Delete Person"}
+                deleteMessage={getString("areYouSureDeletePerson") || "Are you sure you want to delete this person?"}
             />
         </Box>
     );

@@ -10,7 +10,6 @@ from backend.api_v1.employee_photo.employee_photo_schema import EmployeePhotoMet
 from backend.api_v1.employee_photo.employee_photo_service import EmployeePhotoService
 from backend.auth.jwt_auth import get_current_active_auth_user
 
-# Photo is a 1:1 sub-resource of an employee.
 router = APIRouter(
     prefix="/employees",
     tags=["Employee Photo"],
@@ -25,9 +24,6 @@ async def get_employee_photo(
 ):
     record = await service.get_photo(employee_id)
     if record is None:
-        # 204 (not 404) → the frontend falls back to the initials avatar
-        # without the browser logging a console error for every photo-less
-        # employee on photo-heavy screens (e.g. the organigram).
         return Response(status_code=204)
     return Response(
         content=record.data,

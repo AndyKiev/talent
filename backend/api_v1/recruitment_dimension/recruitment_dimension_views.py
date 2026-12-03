@@ -30,16 +30,12 @@ router = APIRouter(
 
 @router.get("", response_model=list[RecruitmentDimensionSchema])
 async def get_recruitment_dimensions(
-    service: Annotated[
-        RecruitmentDimensionService, Depends(get_recruitment_dimension_service)
-    ],
+    service: Annotated[RecruitmentDimensionService, Depends(get_recruitment_dimension_service)],
     name: str | None = None,
     is_active: bool | None = None,
     sort: str | None = Query(None),
 ):
-    return await service.get_recruitment_dimensions(
-        name=name, is_active=is_active, sort=sort
-    )
+    return await service.get_recruitment_dimensions(name=name, is_active=is_active, sort=sort)
 
 
 @router.get("/{recruitment_dimension_id}", response_model=RecruitmentDimensionSchema)
@@ -57,9 +53,7 @@ async def get_recruitment_dimension(
 )
 async def create_recruitment_dimension(
     dim_in: RecruitmentDimensionCreate,
-    service: Annotated[
-        RecruitmentDimensionService, Depends(get_recruitment_dimension_service)
-    ],
+    service: Annotated[RecruitmentDimensionService, Depends(get_recruitment_dimension_service)],
 ):
     return await service.create_recruitment_dimension(dim_in)
 
@@ -72,9 +66,7 @@ async def create_recruitment_dimension(
 async def update_recruitment_dimension(
     dim_update: RecruitmentDimensionUpdate,
     record: RecruitmentDimensionSchema = Depends(recruitment_dimension_by_id),
-    service: Annotated[
-        RecruitmentDimensionService, Depends(get_recruitment_dimension_service)
-    ] = None,
+    service: Annotated[RecruitmentDimensionService, Depends(get_recruitment_dimension_service)] = None,
 ):
     return await service.update_recruitment_dimension(record.id, dim_update)
 
@@ -86,8 +78,6 @@ async def update_recruitment_dimension(
 )
 async def delete_recruitment_dimension(
     recruitment_dimension_id: int,
-    service: Annotated[
-        RecruitmentDimensionService, Depends(get_recruitment_dimension_service)
-    ],
+    service: Annotated[RecruitmentDimensionService, Depends(get_recruitment_dimension_service)],
 ):
     await service.delete_recruitment_dimension(recruitment_dimension_id)

@@ -1,12 +1,11 @@
-// src/components/admin/talent-status-period-links/useTalentStatusPeriodLinkColumns.tsx
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
-import { Box, Chip, Switch } from '@mui/material';
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
+import { Box, Chip, Switch } from "@mui/material";
 
-import type { TalentStatusPeriodLink } from './talentStatusPeriodLinkApi';
-import type { GetStringFn } from '../../../types/getStringFn';
-import cfl from '../../../utils/helpers.ts';
-import { formatToUkrDate } from '../../../utils/dateFormatter';
-import { deleteActionCol } from '../../../utils/columnBuilders';
+import type { TalentStatusPeriodLink } from "./talentStatusPeriodLinkApi";
+import type { GetStringFn } from "../../../types/getStringFn";
+import cfl from "../../../utils/helpers.ts";
+import { formatToUkrDate } from "../../../utils/dateFormatter";
+import { deleteActionCol } from "../../../utils/columnBuilders";
 
 interface Params {
     getString: GetStringFn;
@@ -17,24 +16,23 @@ interface Params {
 }
 
 export function useTalentStatusPeriodLinkColumns({
-                                                     getString,
-                                                     onToggleActive,
-                                                     toggleIsPending,
-                                                     onDeleteClick,
-                                                     deleteIsPending,
-                                                 }: Params): GridColDef[] {
+    getString,
+    onToggleActive,
+    toggleIsPending,
+    onDeleteClick,
+    deleteIsPending,
+}: Params): GridColDef[] {
     return [
         {
-            field: 'talent_period',
-            headerName: cfl(getString('talentPeriod')) || 'Talent Period',
+            field: "talent_period",
+            headerName: cfl(getString("talentPeriod")) || "Talent Period",
             flex: 1,
             minWidth: 160,
-            valueGetter: (_value: unknown, row: TalentStatusPeriodLink) =>
-                row.talent_period?.name ?? '—',
+            valueGetter: (_value: unknown, row: TalentStatusPeriodLink) => row.talent_period?.name ?? "-",
             renderCell: (params: GridRenderCellParams<TalentStatusPeriodLink>) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+                <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
                     <Chip
-                        label={params.row.talent_period?.name ?? '—'}
+                        label={params.row.talent_period?.name ?? "-"}
                         size="small"
                         variant="outlined"
                         color="primary"
@@ -44,22 +42,17 @@ export function useTalentStatusPeriodLinkColumns({
             ),
         },
         {
-            field: 'talent_status',
-            headerName: cfl(getString('talentStatus')) || 'Talent Status',
+            field: "talent_status",
+            headerName: cfl(getString("talentStatus")) || "Talent Status",
             flex: 1,
             minWidth: 180,
-            valueGetter: (_value: unknown, row: TalentStatusPeriodLink) =>
-                row.talent_status?.name ?? '—',
+            valueGetter: (_value: unknown, row: TalentStatusPeriodLink) => row.talent_status?.name ?? "-",
             renderCell: (params: GridRenderCellParams<TalentStatusPeriodLink>) => {
                 const status = params.row.talent_status;
                 return (
-                    <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+                    <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
                         <Chip
-                            label={
-                                status
-                                    ? `${status.key} — ${status.name}`
-                                    : '—'
-                            }
+                            label={status ? `${status.key} - ${status.name}` : "-"}
                             size="small"
                             variant="outlined"
                             color="secondary"
@@ -70,12 +63,12 @@ export function useTalentStatusPeriodLinkColumns({
             },
         },
         {
-            field: 'is_active',
-            headerName: cfl(getString('isActive')) || 'Active',
+            field: "is_active",
+            headerName: cfl(getString("isActive")) || "Active",
             width: 110,
             sortable: false,
             renderCell: (params: GridRenderCellParams<TalentStatusPeriodLink>) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+                <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
                     <Switch
                         size="small"
                         checked={params.row.is_active}
@@ -87,8 +80,8 @@ export function useTalentStatusPeriodLinkColumns({
             ),
         },
         {
-            field: 'created_at',
-            headerName: cfl(getString('createdAt')) || 'Created At',
+            field: "created_at",
+            headerName: cfl(getString("createdAt")) || "Created At",
             width: 160,
             renderCell: (params: GridRenderCellParams<TalentStatusPeriodLink>) =>
                 formatToUkrDate(params.row.created_at),

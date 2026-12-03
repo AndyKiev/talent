@@ -1,11 +1,3 @@
-"""Shared resolver for a session's FROZEN competency-level set.
-
-Returns levels in the LIVE-id shape (`id` = source live id) so all existing
-save/match/gate logic keeps working in live-id space. Falls back to the live
-active levels when the session has no snapshot (sessions opened before the
-freeze), mirroring how the criteria read path falls back to the live hint.
-"""
-
 from backend.api_v1.review_level.review_level_model import ReviewLevel
 from backend.api_v1.review_session_level.review_session_level_model import (
     ReviewSessionLevel,
@@ -19,15 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import raiseload, selectinload
 
 
-async def frozen_levels_for_session(
-    session: AsyncSession, session_id: int
-) -> list[SessionLevelSchema]:
+async def frozen_levels_for_session(session: AsyncSession, session_id: int) -> list[SessionLevelSchema]:
     frozen = (
         (
             await session.execute(
-                # requirements loaded (used below); everything else raiseloaded —
-                # ReviewSessionLevel.session would re-enter the session's roster ->
-                # employees graph (hundreds of queries) for 4 levels of columns.
                 select(ReviewSessionLevel)
                 .options(
                     selectinload(ReviewSessionLevel.requirements).raiseload("*"),
@@ -43,7 +30,6 @@ async def frozen_levels_for_session(
     if frozen:
         out: list[SessionLevelSchema] = []
         for sl in frozen:
-            # source deleted -> no live id to select/save against; skip it.
             if sl.source_level_id is None:
                 continue
             reqs = sorted(sl.requirements, key=lambda r: (r.sort_order, r.id))
@@ -66,7 +52,6 @@ async def frozen_levels_for_session(
             )
         return out
 
-    # Fallback: live active levels (pre-freeze sessions).
     live = (
         (
             await session.execute(
@@ -89,9 +74,7 @@ async def frozen_levels_for_session(
             description_key=lvl.description_key,
             sort_order=lvl.sort_order,
             requirements=[
-                SessionLevelRequirementSchema(
-                    id=r.id, text_key=r.text_key, sort_order=r.sort_order
-                )
+                SessionLevelRequirementSchema(id=r.id, text_key=r.text_key, sort_order=r.sort_order)
                 for r in sorted(lvl.requirements, key=lambda r: (r.sort_order, r.id))
                 if r.is_active
             ],

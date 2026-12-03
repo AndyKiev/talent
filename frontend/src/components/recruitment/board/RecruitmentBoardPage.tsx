@@ -1,41 +1,30 @@
-// src/components/recruitment/board/RecruitmentBoardPage.tsx
-//
-// Standalone kanban submenu: pick the scope with a cascading filter
-// (top-level department → job → recruitment task), then the per-task board
-// component is REUSED as-is underneath.
-import { useMemo, useState } from 'react';
-import { PageBreadcrumbs } from '../../ui/PageBreadcrumbs';
-import { useQuery } from '@tanstack/react-query';
-import {
-    Alert,
-    Box,
-    CircularProgress,
-    MenuItem,
-    Paper,
-    Stack,
-    TextField,
-    Typography,
-} from '@mui/material';
-import useString from '../../../hooks/useString';
-import cfl from '../../../utils/helpers.ts';
-import { RECRUITMENT_TASKS_QK } from '../../../utils/queryKeys';
-import { fetchRecruitmentTasks } from '../tasks/recruitmentTaskApi';
-import { RecruitmentTaskBoard } from '../tasks/RecruitmentTaskBoard';
-import { statusLabel } from '../tasks/recruitmentStatus';
+import { useMemo, useState } from "react";
+import { PageBreadcrumbs } from "../../ui/PageBreadcrumbs";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Box, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import useString from "../../../hooks/useString";
+import cfl from "../../../utils/helpers.ts";
+import { RECRUITMENT_TASKS_QK } from "../../../utils/queryKeys";
+import { fetchRecruitmentTasks } from "../tasks/recruitmentTaskApi";
+import { RecruitmentTaskBoard } from "../tasks/RecruitmentTaskBoard";
+import { statusLabel } from "../tasks/recruitmentStatus";
 
 export function RecruitmentBoardPage() {
     const getString = useString();
-    const [topUnitId, setTopUnitId] = useState<number | ''>('');
-    const [jobId, setJobId] = useState<number | ''>('');
-    const [taskId, setTaskId] = useState<number | ''>('');
+    const [topUnitId, setTopUnitId] = useState<number | "">("");
+    const [jobId, setJobId] = useState<number | "">("");
+    const [taskId, setTaskId] = useState<number | "">("");
 
-    const { data: tasks = [], isLoading, error } = useQuery({
+    const {
+        data: tasks = [],
+        isLoading,
+        error,
+    } = useQuery({
         queryKey: RECRUITMENT_TASKS_QK,
         queryFn: fetchRecruitmentTasks,
         staleTime: 30 * 1000,
     });
 
-    // Cascade: top unit narrows jobs, job narrows tasks.
     const topUnits = useMemo(() => {
         const map = new Map<number, string>();
         for (const t of tasks) if (t.top_org_unit) map.set(t.top_org_unit.id, t.top_org_unit.name);
@@ -43,7 +32,7 @@ export function RecruitmentBoardPage() {
     }, [tasks]);
 
     const byTopUnit = useMemo(
-        () => (topUnitId === '' ? tasks : tasks.filter((t) => t.top_org_unit?.id === topUnitId)),
+        () => (topUnitId === "" ? tasks : tasks.filter((t) => t.top_org_unit?.id === topUnitId)),
         [tasks, topUnitId],
     );
     const jobs = useMemo(() => {
@@ -53,7 +42,7 @@ export function RecruitmentBoardPage() {
     }, [byTopUnit]);
 
     const filteredTasks = useMemo(
-        () => (jobId === '' ? byTopUnit : byTopUnit.filter((t) => t.job_id === jobId)),
+        () => (jobId === "" ? byTopUnit : byTopUnit.filter((t) => t.job_id === jobId)),
         [byTopUnit, jobId],
     );
     const selectedTask = filteredTasks.find((t) => t.id === taskId) ?? null;
@@ -62,13 +51,13 @@ export function RecruitmentBoardPage() {
         <Box>
             <PageBreadcrumbs
                 items={[
-                    { to: '/', label: cfl(getString('home') || 'Home') },
-                    { label: cfl(getString('board') || 'Board') },
+                    { to: "/", label: cfl(getString("home") || "Home") },
+                    { label: cfl(getString("board") || "Board") },
                 ]}
             />
 
             {isLoading && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
                     <CircularProgress />
                 </Box>
             )}
@@ -81,17 +70,17 @@ export function RecruitmentBoardPage() {
                             select
                             variant="outlined"
                             size="small"
-                            label={getString('department') || 'Department'}
+                            label={getString("department") || "Department"}
                             value={topUnitId}
                             onChange={(e) => {
-                                setTopUnitId(e.target.value === '' ? '' : Number(e.target.value));
-                                setJobId('');
-                                setTaskId('');
+                                setTopUnitId(e.target.value === "" ? "" : Number(e.target.value));
+                                setJobId("");
+                                setTaskId("");
                             }}
                             sx={{ minWidth: 220 }}
                         >
                             <MenuItem value="">
-                                <em>{getString('allDepartments') || 'All departments'}</em>
+                                <em>{getString("allDepartments") || "All departments"}</em>
                             </MenuItem>
                             {topUnits.map(([id, name]) => (
                                 <MenuItem key={id} value={id}>
@@ -103,16 +92,16 @@ export function RecruitmentBoardPage() {
                             select
                             variant="outlined"
                             size="small"
-                            label={getString('job') || 'Job'}
+                            label={getString("job") || "Job"}
                             value={jobId}
                             onChange={(e) => {
-                                setJobId(e.target.value === '' ? '' : Number(e.target.value));
-                                setTaskId('');
+                                setJobId(e.target.value === "" ? "" : Number(e.target.value));
+                                setTaskId("");
                             }}
                             sx={{ minWidth: 220 }}
                         >
                             <MenuItem value="">
-                                <em>{getString('allJobs') || 'All jobs'}</em>
+                                <em>{getString("allJobs") || "All jobs"}</em>
                             </MenuItem>
                             {jobs.map(([id, name]) => (
                                 <MenuItem key={id} value={id}>
@@ -124,18 +113,18 @@ export function RecruitmentBoardPage() {
                             select
                             variant="outlined"
                             size="small"
-                            label={getString('recruitmentTask') || 'Recruitment task'}
+                            label={getString("recruitmentTask") || "Recruitment task"}
                             value={taskId}
-                            onChange={(e) => setTaskId(e.target.value === '' ? '' : Number(e.target.value))}
+                            onChange={(e) => setTaskId(e.target.value === "" ? "" : Number(e.target.value))}
                             sx={{ minWidth: 280 }}
                         >
                             <MenuItem value="">
-                                <em>{getString('selectTask') || 'Select a task'}</em>
+                                <em>{getString("selectTask") || "Select a task"}</em>
                             </MenuItem>
                             {filteredTasks.map((t) => (
                                 <MenuItem key={t.id} value={t.id}>
-                                    {`#${t.id} — ${t.job?.name ?? t.job_id}`}
-                                    {t.status ? ` (${statusLabel(t.status.name, getString)})` : ''}
+                                    {`#${t.id} - ${t.job?.name ?? t.job_id}`}
+                                    {t.status ? ` (${statusLabel(t.status.name, getString)})` : ""}
                                 </MenuItem>
                             ))}
                         </TextField>
@@ -151,11 +140,11 @@ export function RecruitmentBoardPage() {
                     ) : (
                         <Paper
                             elevation={0}
-                            sx={{ border: '1px dashed', borderColor: 'divider', p: 6, textAlign: 'center' }}
+                            sx={{ border: "1px dashed", borderColor: "divider", p: 6, textAlign: "center" }}
                         >
                             <Typography variant="body2" color="text.secondary">
-                                {getString('boardSelectTaskHint') ||
-                                    'Filter by department / job and pick a recruitment task to see its board.'}
+                                {getString("boardSelectTaskHint") ||
+                                    "Filter by department / job and pick a recruitment task to see its board."}
                             </Typography>
                         </Paper>
                     )}

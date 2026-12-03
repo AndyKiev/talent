@@ -22,10 +22,7 @@ if TYPE_CHECKING:
 class ProcessRoleHolder(IntIdPkMixin, TimestampMixin, Base):
     __tablename__ = "process_role_holders"
     __table_args__ = (
-        UniqueConstraint(
-            "process_role_id", "holder_employee_id", name="uq_prh_role_holder"
-        ),
-        # composite-FK target for the leaf table (see leaf model)
+        UniqueConstraint("process_role_id", "holder_employee_id", name="uq_prh_role_holder"),
         UniqueConstraint("id", "process_role_id", name="uq_prh_id_role"),
     )
 
@@ -39,8 +36,6 @@ class ProcessRoleHolder(IntIdPkMixin, TimestampMixin, Base):
         nullable=False,
         index=True,
     )
-    # current authenticated user at assignment time; reserved for later
-    # user_group / essence-based access restriction. Set server-side.
     assigned_by: Mapped[int] = mapped_column(
         ForeignKey("employees.id", ondelete="RESTRICT"),
         nullable=False,
@@ -50,7 +45,6 @@ class ProcessRoleHolder(IntIdPkMixin, TimestampMixin, Base):
         back_populates="holders",
         lazy="selectin",
     )
-    # two FKs to employees -> each relationship needs explicit foreign_keys
     holder: Mapped[Employee] = relationship(
         "Employee",
         foreign_keys="[ProcessRoleHolder.holder_employee_id]",
@@ -63,20 +57,14 @@ class ProcessRoleHolder(IntIdPkMixin, TimestampMixin, Base):
     )
     employees: Mapped[list[ProcessRoleHolderEmployeeLink]] = relationship(
         "ProcessRoleHolderEmployeeLink",
-        primaryjoin=(
-            "ProcessRoleHolder.id "
-            "== ProcessRoleHolderEmployeeLink.process_role_holder_id"
-        ),
+        primaryjoin=("ProcessRoleHolder.id == ProcessRoleHolderEmployeeLink.process_role_holder_id"),
         foreign_keys=("[ProcessRoleHolderEmployeeLink.process_role_holder_id]"),
         back_populates="holder",
         lazy="selectin",
     )
     department_links: Mapped[list[ProcessRoleHolderDepartmentLink]] = relationship(
         "ProcessRoleHolderDepartmentLink",
-        primaryjoin=(
-            "ProcessRoleHolder.id "
-            "== ProcessRoleHolderDepartmentLink.process_role_holder_id"
-        ),
+        primaryjoin=("ProcessRoleHolder.id == ProcessRoleHolderDepartmentLink.process_role_holder_id"),
         foreign_keys=("[ProcessRoleHolderDepartmentLink.process_role_holder_id]"),
         back_populates="holder",
         lazy="selectin",
@@ -99,7 +87,4 @@ class ProcessRoleHolder(IntIdPkMixin, TimestampMixin, Base):
         return self.process_role.name if self.process_role else None
 
     def __repr__(self) -> str:
-        return (
-            f"<ProcessRoleHolder(id={self.id}, role_id={self.process_role_id}, "
-            f"holder={self.holder_employee_id})>"
-        )
+        return f"<ProcessRoleHolder(id={self.id}, role_id={self.process_role_id}, holder={self.holder_employee_id})>"

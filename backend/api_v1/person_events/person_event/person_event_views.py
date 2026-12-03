@@ -35,7 +35,6 @@ async def get_person_events(
     person_id: int,
     service: Annotated[PersonEventService, Depends(get_person_event_service)],
 ):
-    """A person's event history, newest effective date first."""
     return await service.get_person_events(person_id)
 
 
@@ -50,8 +49,6 @@ async def create_last_name_change(
     payload: LastNameChangeCreate,
     service: Annotated[PersonEventService, Depends(get_person_event_service)],
 ):
-    """Record a surname change from a given date. Creates a DRAFT event — the
-    person is only renamed once it is applied."""
     return await service.create_last_name_change(person_id, payload)
 
 
@@ -65,7 +62,6 @@ async def change_person_event_status(
     payload: PersonEventStatusUpdate,
     service: Annotated[PersonEventService, Depends(get_person_event_service)],
 ):
-    """Move the event along its lifecycle. Applying it writes the person."""
     return await service.change_status(person_event_id, payload.status)
 
 
@@ -77,7 +73,6 @@ async def delete_person_event(
     person_event_id: int,
     service: Annotated[PersonEventService, Depends(get_person_event_service)],
 ):
-    """Delete a not-yet-applied event. Applied events are history and stay."""
     return await service.delete_person_event(person_event_id)
 
 
@@ -87,8 +82,6 @@ async def delete_person_event(
 )
 async def apply_due_person_events(
     service: Annotated[PersonEventService, Depends(get_person_event_service)],
-    on_or_before: date | None = Query(
-        None, description="Defaults to today. Applies every READY event due by then."
-    ),
+    on_or_before: date | None = Query(None, description="Defaults to today. Applies every READY event due by then."),
 ):
     return await service.apply_due_person_events(on_or_before)

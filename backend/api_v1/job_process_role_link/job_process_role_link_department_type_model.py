@@ -14,15 +14,6 @@ if TYPE_CHECKING:
 
 
 class JobProcessRoleLinkDepartmentType(IntIdPkMixin, TimestampMixin, Base):
-    """A department type whose EMPLOYEES a job↔process-role link oversees.
-
-    NOT the staffing link (department_type_job_links = where the job's holders
-    work): this is the oversight TARGET dimension — "the holder of this job is
-    the '<role>' for employees whose main department has this type". The
-    oversight auto-assignment resolves the curator job from the subordinate's
-    department type through these rows.
-    """
-
     __tablename__ = "job_process_role_link_department_types"
     __table_args__ = (
         UniqueConstraint(
@@ -45,9 +36,7 @@ class JobProcessRoleLinkDepartmentType(IntIdPkMixin, TimestampMixin, Base):
         index=True,
     )
 
-    link: Mapped["JobProcessRoleLink"] = relationship(
-        back_populates="department_type_links"
-    )
+    link: Mapped["JobProcessRoleLink"] = relationship(back_populates="department_type_links")
     department_type: Mapped["DepartmentType"] = relationship(lazy="selectin")
 
     def __repr__(self) -> str:

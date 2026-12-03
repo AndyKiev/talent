@@ -16,14 +16,10 @@ if TYPE_CHECKING:
 
 
 class ReviewSessionEmployeeCriterionScore(IntIdPkMixin, TimestampMixin, Base):
-    """One star rating (1..MAX_GRADE) for a single behavioural descriptor
-    (hint bullet, by index) of a competence, per employee review."""
-
     __tablename__ = "review_session_employee_criterion_scores"
     review_session_employee_evaluation_id: Mapped[int] = mapped_column(
         ForeignKey("review_session_employee_evaluations.id"), nullable=False
     )
-    # 0-based index of the descriptor (bullet) within the competence hint.
     criterion_index: Mapped[int] = mapped_column(Integer, nullable=False)
     score: Mapped[int] = mapped_column(Integer, nullable=False)
 

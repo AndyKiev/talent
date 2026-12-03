@@ -60,30 +60,12 @@ OPEN = "open"
 
 @dataclass(frozen=True)
 class _EvaluationContext:
-    """The three facts a fact-write needs about a competence, as columns: whose
-    review it is, and whether that review (and its session) is still open."""
-
     employee_id: int
     rse_status_key: str
     session_status_key: str
 
 
 class EmployeeFactService(BaseService):
-    """CRUD for the employee's numbered lines, plus attaching one to a competence.
-
-    Two guards run on every write, and they are separate on purpose:
-
-    - **visibility** — the same people-review scope resolver the review record
-      uses (`_visible_employee_ids`). An out-of-scope employee raises NotFound
-      rather than 403, so walking sequential ids does not confirm a row exists.
-    - **editability** — a fact ATTACHED to a competence lives inside a review, so
-      it is frozen once that review (or its session) is closed. A fact still in
-      the unlinked pool is employee-scoped and stays editable.
-
-    Authorship never gates anything: anyone who may see the employee's review may
-    edit, move or delete any of their facts, whoever wrote it.
-    """
-
     def __init__(
         self,
         repository: EmployeeFactRepository,
@@ -91,10 +73,6 @@ class EmployeeFactService(BaseService):
         session: AsyncSession | None = None,
     ) -> None:
         super().__init__(repository, user=user, session=session)
-
-    # ------------------------------------------------------------------
-    # Guards
-    # ------------------------------------------------------------------
 
     def _rse_service(self) -> ReviewSessionEmployeeService:
         return ReviewSessionEmployeeService(
@@ -107,9 +85,6 @@ class EmployeeFactService(BaseService):
         await self._rse_service().assert_employee_visible(employee_id)
 
     async def _evaluation_context(self, evaluation_id: int) -> _EvaluationContext:
-        """Resolve a competence's owner + the two statuses in ONE column query.
-        Loading the evaluation entity would selectin its review record and drag
-        the reviewed employee's whole graph in just to read three values."""
         row = (
             await self.session.execute(
                 select(
@@ -120,17 +95,13 @@ class EmployeeFactService(BaseService):
                 .select_from(ReviewSessionEmployeeEvaluation)
                 .join(
                     ReviewSessionEmployee,
-                    ReviewSessionEmployee.id
-                    == ReviewSessionEmployeeEvaluation.review_session_employee_id,
+                    ReviewSessionEmployee.id == ReviewSessionEmployeeEvaluation.review_session_employee_id,
                 )
                 .join(
                     ReviewSessionEmployeeStatus,
-                    ReviewSessionEmployeeStatus.id
-                    == ReviewSessionEmployee.review_session_employee_status_id,
+                    ReviewSessionEmployeeStatus.id == ReviewSessionEmployee.review_session_employee_status_id,
                 )
-                .join(
-                    ReviewSession, ReviewSession.id == ReviewSessionEmployee.session_id
-                )
+                .join(ReviewSession, ReviewSession.id == ReviewSessionEmployee.session_id)
                 .join(
                     ReviewSessionStatus,
                     ReviewSessionStatus.id == ReviewSession.status_id,
@@ -146,13 +117,7 @@ class EmployeeFactService(BaseService):
             session_status_key=row.session_status_key,
         )
 
-    async def _assert_evaluation_writable(
-        self, evaluation_id: int, fact_employee_id: int
-    ) -> None:
-        """A competence may receive a fact only when it belongs to the SAME
-        employee and its review is still open. The employee check is what stops
-        one person's authored line being re-attributed to another's review by a
-        typed-in id."""
+    async def _assert_evaluation_writable(self, evaluation_id: int, fact_employee_id: int) -> None:
         ctx = await self._evaluation_context(evaluation_id)
         await self._assert_employee_visible(ctx.employee_id)
         if ctx.employee_id != fact_employee_id:
@@ -168,22 +133,14 @@ class EmployeeFactService(BaseService):
         return record
 
     async def _assert_type_exists(self, type_id: int) -> None:
-        exists = await self.session.scalar(
-            select(EmployeeFactType.id).where(EmployeeFactType.id == type_id)
-        )
+        exists = await self.session.scalar(select(EmployeeFactType.id).where(EmployeeFactType.id == type_id))
         if exists is None:
             raise await self._resolve_domain_error(EmployeeFactTypeNotFound(type_id))
 
     async def _current_link(self, fact_id: int) -> EmployeeFactEvaluationLink | None:
         return await self.session.scalar(
-            select(EmployeeFactEvaluationLink).where(
-                EmployeeFactEvaluationLink.employee_fact_id == fact_id
-            )
+            select(EmployeeFactEvaluationLink).where(EmployeeFactEvaluationLink.employee_fact_id == fact_id)
         )
-
-    # ------------------------------------------------------------------
-    # Reads
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _row_to_schema(row) -> EmployeeFactSchema:
@@ -193,29 +150,19 @@ class EmployeeFactService(BaseService):
             employee_fact_type_id=row.employee_fact_type_id,
             employee_fact_type_key=row.employee_fact_type_key,
             text=row.text,
-            review_session_employee_evaluation_id=getattr(
-                row, "review_session_employee_evaluation_id", None
-            ),
+            review_session_employee_evaluation_id=getattr(row, "review_session_employee_evaluation_id", None),
             sort_order=getattr(row, "sort_order", None) or 0,
         )
 
     async def get_unlinked(self, employee_id: int) -> list[EmployeeFactSchema]:
-        """The employee's pool of facts not yet attached to a competence. Its
-        length is the counter shown on the evaluation page."""
         await self._assert_employee_visible(employee_id)
         rows = await self.repository.list_unlinked(employee_id)
         return [self._row_to_schema(r) for r in rows]
 
-    async def facts_by_evaluation(
-        self, evaluation_ids: list[int]
-    ) -> dict[int, list[EmployeeFactSchema]]:
-        """Attached facts grouped by competence — ONE query for the whole page.
-        Called by the evaluation service, which has already run its own guard."""
+    async def facts_by_evaluation(self, evaluation_ids: list[int]) -> dict[int, list[EmployeeFactSchema]]:
         grouped: dict[int, list[EmployeeFactSchema]] = {}
         for row in await self.repository.list_by_evaluation_ids(evaluation_ids):
-            grouped.setdefault(row.review_session_employee_evaluation_id, []).append(
-                self._row_to_schema(row)
-            )
+            grouped.setdefault(row.review_session_employee_evaluation_id, []).append(self._row_to_schema(row))
         return grouped
 
     async def _reload(self, fact_id: int) -> EmployeeFactSchema:
@@ -224,19 +171,11 @@ class EmployeeFactService(BaseService):
             raise await self._resolve_domain_error(EmployeeFactNotFound(fact_id))
         return self._row_to_schema(row)
 
-    # ------------------------------------------------------------------
-    # Writes
-    # ------------------------------------------------------------------
-
-    async def create_fact(
-        self, payload: EmployeeFactCreate
-    ) -> MutationResponse[EmployeeFactSchema]:
+    async def create_fact(self, payload: EmployeeFactCreate) -> MutationResponse[EmployeeFactSchema]:
         await self._assert_employee_visible(payload.employee_id)
         await self._assert_type_exists(payload.employee_fact_type_id)
         if payload.review_session_employee_evaluation_id is not None:
-            await self._assert_evaluation_writable(
-                payload.review_session_employee_evaluation_id, payload.employee_id
-            )
+            await self._assert_evaluation_writable(payload.review_session_employee_evaluation_id, payload.employee_id)
 
         actor_id = self.user.id if self.user else payload.employee_id
         record = EmployeeFact(
@@ -269,28 +208,19 @@ class EmployeeFactService(BaseService):
         detail = await self._resolve_domain_success(EmployeeFactSaveSuccess())
         return MutationResponse(detail=detail, data=schema)
 
-    async def update_fact(
-        self, fact_id: int, payload: EmployeeFactUpdate
-    ) -> MutationResponse[EmployeeFactSchema]:
+    async def update_fact(self, fact_id: int, payload: EmployeeFactUpdate) -> MutationResponse[EmployeeFactSchema]:
         record = await self._get_orm(fact_id)
         link = await self._current_link(fact_id)
         if link is not None:
-            await self._assert_evaluation_writable(
-                link.review_session_employee_evaluation_id, record.employee_id
-            )
+            await self._assert_evaluation_writable(link.review_session_employee_evaluation_id, record.employee_id)
         if payload.employee_fact_type_id is not None:
             await self._assert_type_exists(payload.employee_fact_type_id)
 
         sent = payload.model_dump(exclude_unset=True)
         if "text" in sent and payload.text is not None:
             record.text = payload.text.strip()
-        if (
-            "employee_fact_type_id" in sent
-            and payload.employee_fact_type_id is not None
-        ):
+        if "employee_fact_type_id" in sent and payload.employee_fact_type_id is not None:
             record.employee_fact_type_id = payload.employee_fact_type_id
-            # A kind change moves the row to the OTHER list of the same
-            # competence, so its position must be recomputed there.
             if link is not None:
                 link.sort_order = await self.repository.next_sort_order(
                     link.review_session_employee_evaluation_id,
@@ -313,9 +243,7 @@ class EmployeeFactService(BaseService):
         record = await self._get_orm(fact_id)
         link = await self._current_link(fact_id)
         if link is not None:
-            await self._assert_evaluation_writable(
-                link.review_session_employee_evaluation_id, record.employee_id
-            )
+            await self._assert_evaluation_writable(link.review_session_employee_evaluation_id, record.employee_id)
         try:
             await self.session.delete(record)
             await self.session.commit()
@@ -325,27 +253,15 @@ class EmployeeFactService(BaseService):
         detail = await self._resolve_domain_success(EmployeeFactDeleteSuccess())
         return MutationResponse(detail=detail, data=None)
 
-    async def link_fact(
-        self, fact_id: int, payload: EmployeeFactLink
-    ) -> MutationResponse[EmployeeFactSchema]:
-        """Attach a fact to a competence — the drop at the end of a drag. Moving
-        between competences is the same operation: the fact has at most one link,
-        so this updates it in place."""
+    async def link_fact(self, fact_id: int, payload: EmployeeFactLink) -> MutationResponse[EmployeeFactSchema]:
         record = await self._get_orm(fact_id)
-        await self._assert_evaluation_writable(
-            payload.review_session_employee_evaluation_id, record.employee_id
-        )
+        await self._assert_evaluation_writable(payload.review_session_employee_evaluation_id, record.employee_id)
         link = await self._current_link(fact_id)
-        # Leaving a competence that is already frozen must be refused too, or a
-        # closed review could be emptied from the pool side.
         if (
             link is not None
-            and link.review_session_employee_evaluation_id
-            != payload.review_session_employee_evaluation_id
+            and link.review_session_employee_evaluation_id != payload.review_session_employee_evaluation_id
         ):
-            await self._assert_evaluation_writable(
-                link.review_session_employee_evaluation_id, record.employee_id
-            )
+            await self._assert_evaluation_writable(link.review_session_employee_evaluation_id, record.employee_id)
 
         sort_order = payload.sort_order
         if sort_order is None:
@@ -363,9 +279,7 @@ class EmployeeFactService(BaseService):
                     )
                 )
             else:
-                link.review_session_employee_evaluation_id = (
-                    payload.review_session_employee_evaluation_id
-                )
+                link.review_session_employee_evaluation_id = payload.review_session_employee_evaluation_id
                 link.sort_order = sort_order
             if self.user:
                 record.updated_by_id = self.user.id
@@ -379,14 +293,10 @@ class EmployeeFactService(BaseService):
         return MutationResponse(detail=detail, data=schema)
 
     async def unlink_fact(self, fact_id: int) -> MutationResponse[EmployeeFactSchema]:
-        """Send a fact back to the pool. Deletes the LINK row only — the authored
-        text and its history are untouched."""
         record = await self._get_orm(fact_id)
         link = await self._current_link(fact_id)
         if link is not None:
-            await self._assert_evaluation_writable(
-                link.review_session_employee_evaluation_id, record.employee_id
-            )
+            await self._assert_evaluation_writable(link.review_session_employee_evaluation_id, record.employee_id)
             try:
                 await self.session.delete(link)
                 if self.user:
@@ -400,16 +310,8 @@ class EmployeeFactService(BaseService):
         detail = await self._resolve_domain_success(EmployeeFactSaveSuccess())
         return MutationResponse(detail=detail, data=schema)
 
-    async def reorder(
-        self, payload: EmployeeFactReorder
-    ) -> MutationResponse[list[EmployeeFactSchema]]:
-        """Renumber ONE competence's list of ONE kind from the sent order. The
-        array index becomes `sort_order`; ids that are not attached to that
-        competence (or belong to another employee) are ignored rather than
-        silently moved."""
-        ctx = await self._evaluation_context(
-            payload.review_session_employee_evaluation_id
-        )
+    async def reorder(self, payload: EmployeeFactReorder) -> MutationResponse[list[EmployeeFactSchema]]:
+        ctx = await self._evaluation_context(payload.review_session_employee_evaluation_id)
         await self._assert_employee_visible(ctx.employee_id)
         if ctx.rse_status_key != OPEN or ctx.session_status_key != OPEN:
             raise await self._resolve_domain_error(EmployeeFactNotEditable())
@@ -425,8 +327,7 @@ class EmployeeFactService(BaseService):
                     .where(
                         EmployeeFactEvaluationLink.review_session_employee_evaluation_id
                         == payload.review_session_employee_evaluation_id,
-                        EmployeeFact.employee_fact_type_id
-                        == payload.employee_fact_type_id,
+                        EmployeeFact.employee_fact_type_id == payload.employee_fact_type_id,
                     )
                 )
             )
@@ -447,9 +348,7 @@ class EmployeeFactService(BaseService):
             await self.session.rollback()
             raise
 
-        grouped = await self.facts_by_evaluation(
-            [payload.review_session_employee_evaluation_id]
-        )
+        grouped = await self.facts_by_evaluation([payload.review_session_employee_evaluation_id])
         items = [
             f
             for f in grouped.get(payload.review_session_employee_evaluation_id, [])
@@ -459,11 +358,6 @@ class EmployeeFactService(BaseService):
         return MutationResponse(detail=detail, data=items)
 
     async def delete_linked_facts(self, evaluation_id: int, type_id: int) -> None:
-        """Drop one competence's whole list of one kind. Used by
-        `flip_competence`, which used to NULL the matching text column — the
-        destructive semantics are preserved deliberately, so re-rating a
-        competence out of a summary side still clears what was written for it.
-        Runs inside the caller's transaction (no commit here)."""
         fact_ids = (
             (
                 await self.session.execute(
@@ -473,8 +367,7 @@ class EmployeeFactService(BaseService):
                         EmployeeFactEvaluationLink.employee_fact_id == EmployeeFact.id,
                     )
                     .where(
-                        EmployeeFactEvaluationLink.review_session_employee_evaluation_id
-                        == evaluation_id,
+                        EmployeeFactEvaluationLink.review_session_employee_evaluation_id == evaluation_id,
                         EmployeeFact.employee_fact_type_id == type_id,
                     )
                 )
@@ -484,6 +377,4 @@ class EmployeeFactService(BaseService):
         )
         if not fact_ids:
             return
-        await self.session.execute(
-            sa_delete(EmployeeFact).where(EmployeeFact.id.in_(fact_ids))
-        )
+        await self.session.execute(sa_delete(EmployeeFact).where(EmployeeFact.id.in_(fact_ids)))

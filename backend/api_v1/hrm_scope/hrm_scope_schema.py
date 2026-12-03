@@ -13,7 +13,6 @@ class HrmScopeBase(BaseModel):
 
     @model_validator(mode="after")
     def _check_window(self):
-        # start_date must not be after end_date (inclusive window).
         if self.start_date > self.end_date:
             raise ValueError("startDateAfterEndDate")
         return self
@@ -24,9 +23,6 @@ class HrmScopeCreate(HrmScopeBase):
 
 
 class HrmScopeCreateInternal(HrmScopeBase):
-    """Service-only create payload: adds the resolved HRM-link FK and the
-    append-at-end priority before the row is handed to BaseService.create()."""
-
     employee_user_group_link_id: int
     sort_order: int = 0
 
@@ -45,7 +41,6 @@ class HrmScopeSchema(HrmScopeBase):
     employee_user_group_link_id: int | None = None
     sort_order: int = 0
 
-    # Read-only enrichments (populated via setattr in the service _to_schema).
     employee_code: str | None = None
     employee_name: str | None = None
     department_name: str | None = None
@@ -55,8 +50,6 @@ class HrmScopeSchema(HrmScopeBase):
 
 
 class HrmEmployeeRow(BaseModel):
-    """An HRM-eligible employee (has the HRM authorisation group) for the grid."""
-
     model_config = ConfigDict(from_attributes=True)
     id: int
     code: str

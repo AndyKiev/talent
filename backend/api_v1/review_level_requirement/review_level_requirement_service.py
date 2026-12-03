@@ -1,4 +1,3 @@
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
@@ -58,7 +57,6 @@ class ReviewLevelRequirementService(BaseService):
     ) -> MutationResponse[ReviewLevelRequirementSchema]:
         from backend.api_v1.msg_full.msg_full_helper import upsert_translations
 
-        # Persist the inline EN/UK text (if supplied) for the requirement key first.
         await upsert_translations(
             self.session,
             {req_in.text_key: {"eng": req_in.text_eng, "ukr": req_in.text_ukr}},
@@ -72,9 +70,7 @@ class ReviewLevelRequirementService(BaseService):
             }
         )
         schema = ReviewLevelRequirementSchema.model_validate(record)
-        detail = await self._resolve_domain_success(
-            ReviewLevelRequirementCreateSuccess(str(schema.id))
-        )
+        detail = await self._resolve_domain_success(ReviewLevelRequirementCreateSuccess(str(schema.id)))
         return MutationResponse(detail=detail, data=schema)
 
     async def update_requirement(
@@ -83,9 +79,7 @@ class ReviewLevelRequirementService(BaseService):
         orm_record = await self.get_by_id(req_id)
         updated = await self.update(orm_record, req_update, partial=True)
         schema = ReviewLevelRequirementSchema.model_validate(updated)
-        detail = await self._resolve_domain_success(
-            ReviewLevelRequirementUpdateSuccess(str(schema.id))
-        )
+        detail = await self._resolve_domain_success(ReviewLevelRequirementUpdateSuccess(str(schema.id)))
         return MutationResponse(detail=detail, data=schema)
 
     async def delete_requirement(self, req_id: int) -> None:

@@ -14,16 +14,6 @@ if TYPE_CHECKING:
 
 
 class EmployeeDepartment(IntIdPkMixin, TimestampMixin, Base):
-    """
-    The employee's single MAIN (working) department.
-
-    Uniqueness: at most ONE row per employee — enforced at both the DB level
-    (UniqueConstraint on employee_id) and the service layer.
-
-    Departments of responsibility live in the separate
-    EmployeeResponsibilityDepartment table.
-    """
-
     __table_args__ = (
         UniqueConstraint(
             "employee_id",
@@ -41,7 +31,6 @@ class EmployeeDepartment(IntIdPkMixin, TimestampMixin, Base):
         nullable=False,
     )
 
-    # ── Relationships ──────────────────────────────────────────────────────
     employee: Mapped[Employee] = relationship(
         back_populates="departments",
         lazy="selectin",
@@ -51,10 +40,4 @@ class EmployeeDepartment(IntIdPkMixin, TimestampMixin, Base):
     )
 
     def __repr__(self) -> str:
-        return (
-            f"<EmployeeDepartment("
-            f"id={self.id}, "
-            f"employee_id={self.employee_id}, "
-            f"department_id={self.department_id}"
-            f")>"
-        )
+        return f"<EmployeeDepartment(id={self.id}, employee_id={self.employee_id}, department_id={self.department_id})>"

@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict
 
 from backend.api_v1.employee_language.employee_language_schema import (

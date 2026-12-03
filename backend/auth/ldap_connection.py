@@ -22,13 +22,7 @@ def authenticate_ldap(
         return dict(
             user_ukr=entry["employeeNumber"][0],
             full_name=entry["cn"][0],
-            group=[
-                (
-                    ",".join([group.split(",")[0][3:] for group in entry["memberOf"]])
-                    if entry["memberOf"]
-                    else 1
-                )
-            ],
+            group=[(",".join([group.split(",")[0][3:] for group in entry["memberOf"]]) if entry["memberOf"] else 1)],
         )
 
 
