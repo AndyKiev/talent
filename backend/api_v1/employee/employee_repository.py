@@ -1,5 +1,5 @@
 from sqlalchemy import and_, delete, distinct, select
-from sqlalchemy.orm import noload, selectinload
+from sqlalchemy.orm import joinedload, noload, selectinload
 
 from backend.api_v1.base.base_repository import BaseRepository, SortSpec
 from backend.api_v1.employee.employee_messages import (
@@ -88,7 +88,8 @@ class EmployeeRepository(BaseRepository):
     async def get_by_code(self, code: str) -> Employee | None:
         return await self.get_by_field("code", code.strip().upper())
 
-    async def get_by_code_for_auth(self, code: str) -> Employee | None:
+    @staticmethod
+    def _user_group_permission_options() -> tuple:
         from backend.api_v1.essence_set.essence_set_member_model import (
             EssenceSetMember,
         )
@@ -106,34 +107,37 @@ class EmployeeRepository(BaseRepository):
             UserGroupOperationEssenceSetLink,
         )
 
-        group_chain = selectinload(self.model.user_groups).options(
+        return (
             noload("*"),
-            selectinload(EmployeeUserGroupLink.user_group).options(
+            joinedload(UserGroup.user_group_type).noload("*"),
+            selectinload(UserGroup.operation_essence_links).options(
                 noload("*"),
-                selectinload(UserGroup.user_group_type).noload("*"),
-                selectinload(UserGroup.operation_essence_links).options(
+                joinedload(UserGroupOperationEssenceLink.operation_essence_link).options(
                     noload("*"),
-                    selectinload(UserGroupOperationEssenceLink.operation_essence_link).options(
-                        noload("*"),
-                        selectinload(OperationEssenceLink.operation).noload("*"),
-                        selectinload(OperationEssenceLink.essence).noload("*"),
-                    ),
+                    joinedload(OperationEssenceLink.operation).noload("*"),
+                    joinedload(OperationEssenceLink.essence).noload("*"),
                 ),
-                selectinload(UserGroup.operation_essence_set_links).options(
+            ),
+            selectinload(UserGroup.operation_essence_set_links).options(
+                noload("*"),
+                joinedload(UserGroupOperationEssenceSetLink.operation_essence_set_link).options(
                     noload("*"),
-                    selectinload(UserGroupOperationEssenceSetLink.operation_essence_set_link).options(
+                    joinedload(OperationEssenceSetLink.operation).noload("*"),
+                    joinedload(OperationEssenceSetLink.essence_set).options(
                         noload("*"),
-                        selectinload(OperationEssenceSetLink.operation).noload("*"),
-                        selectinload(OperationEssenceSetLink.essence_set).options(
+                        selectinload(EssenceSet.members).options(
                             noload("*"),
-                            selectinload(EssenceSet.members).options(
-                                noload("*"),
-                                selectinload(EssenceSetMember.essence).noload("*"),
-                            ),
+                            joinedload(EssenceSetMember.essence).noload("*"),
                         ),
                     ),
                 ),
             ),
+        )
+
+    async def get_by_code_for_auth(self, code: str) -> Employee | None:
+        group_chain = selectinload(self.model.user_groups).options(
+            noload("*"),
+            selectinload(EmployeeUserGroupLink.user_group).options(*self._user_group_permission_options()),
         )
         stmt = (
             select(self.model)
@@ -141,9 +145,27 @@ class EmployeeRepository(BaseRepository):
             .options(
                 noload("*"),
                 group_chain,
-                selectinload(self.model.person).noload("*"),
+                joinedload(self.model.person).noload("*"),
             )
         )
+        return (await self.session.scalars(stmt)).one_or_none()
+
+    async def get_regular_fallback_group(self) -> UserGroup | None:
+        from backend.api_v1.user_group_type.user_group_type_model import UserGroupType
+
+        stmt = (
+            select(UserGroup)
+            .join(UserGroupType, UserGroupType.id == UserGroup.user_group_type_id)
+            .where(
+                UserGroup.is_regular_baseline.is_(True),
+                UserGroupType.is_authorisation.is_(True),
+            )
+            .options(*self._user_group_permission_options())
+        )
+        return (await self.session.scalars(stmt)).first()
+
+    async def get_by_code_bare(self, code: str) -> Employee | None:
+        stmt = select(self.model).where(self.model.code == code.strip().upper()).options(noload("*"))
         return (await self.session.scalars(stmt)).one_or_none()
 
     async def _get_user_and_group(self, user_id: int, group_id: int) -> tuple[Employee, UserGroup]:

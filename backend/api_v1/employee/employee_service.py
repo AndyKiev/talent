@@ -48,18 +48,7 @@ class EmployeeService(BaseService):
     async def _get_regular_fallback_group(self, orm_employee):
         if has_authorisation_group(orm_employee):
             return None
-        from backend.api_v1.user_group.user_group_model import UserGroup
-        from backend.api_v1.user_group_type.user_group_type_model import UserGroupType
-
-        stmt = (
-            select(UserGroup)
-            .join(UserGroupType, UserGroupType.id == UserGroup.user_group_type_id)
-            .where(
-                UserGroup.is_regular_baseline.is_(True),
-                UserGroupType.is_authorisation.is_(True),
-            )
-        )
-        return await self.repository.session.scalar(stmt)
+        return await self.repository.get_regular_fallback_group()
 
     async def _get_org_index(self) -> DepartmentIndex:
         dept_repo = DepartmentRepository(session=self.repository.session)
@@ -135,7 +124,7 @@ class EmployeeService(BaseService):
         lang = await self.session.get(Lang, lang_id)
         if lang is None:
             raise NotFoundError("Lang", "id", lang_id)
-        orm_user = await self.repository.get_by_code(code)
+        orm_user = await self.repository.get_by_code_bare(code)
         if not orm_user:
             exc = EmployeeNotFoundByCode(code)
             raise await self._resolve_domain_error(exc)

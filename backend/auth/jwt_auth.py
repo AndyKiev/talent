@@ -343,8 +343,7 @@ async def update_my_lang(
 ):
     service = EmployeeService(repository=EmployeeRepository(session=session), session=session, user=user)
     detail = await service.update_my_lang(user.code, body.lang_id)
-    orm_user = await service.repository.get_by_code(user.code)
-    full = await service._to_schema(orm_user)
+    full = await _with_job_and_lang(session, user)
     return {"detail": detail, "user": _me_payload(full, user)}
 
 
