@@ -57,6 +57,15 @@ def _login(base_url: str, code: str) -> str | None:
     return resp.json()["access_token"]
 
 
+@pytest.fixture(scope="module", autouse=True)
+def admin_is_effective_bypass(api: httpx.Client) -> None:
+    me = api.get(ME_PATH)
+    assert me.status_code == 200, me.text
+    body = me.json()
+    if not body.get("can_access_test") or body.get("access_testing"):
+        pytest.skip("Admin is not an effective bypass user - force delete would not cascade and teardown would leak")
+
+
 @pytest.fixture(scope="module")
 def refs(api: httpx.Client) -> dict:
     departments = api.get("/departments")
@@ -410,7 +419,10 @@ def test_delete_blocked_by_owned_rows(api: httpx.Client, make_employee):
 def test_delete_without_blockers_removes_employee_but_keeps_shared_person(api: httpx.Client, make_employee):
     owner = make_employee()
     code = _new_code()
-    twin = api.post(EMPLOYEES, json={"code": code, "email": _email(code), "person_id": owner["person_id"]})
+    twin = api.post(
+        EMPLOYEES,
+        json={"code": code, "email": _email(code), "person_id": owner["person_id"], "lang_id": owner["lang_id"]},
+    )
     assert twin.status_code == 201, twin.text
     twin_id = twin.json()["id"]
 
@@ -447,8 +459,6 @@ def test_force_delete_cascades_only_the_target(
     api: httpx.Client, make_employee, link_group, refs: dict, e2e_groups: dict
 ):
     me = api.get(ME_PATH).json()
-    if not me.get("can_access_test"):
-        pytest.skip("Admin is not a bypass user - force delete does not cascade")
     target = make_employee(apply=True)
     control = make_employee(apply=True)
     type_id = refs["department_type_ids"][0]
