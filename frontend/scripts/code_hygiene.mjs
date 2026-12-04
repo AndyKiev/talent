@@ -9,7 +9,7 @@ const FRONTEND = resolve(fileURLToPath(import.meta.url), "../..");
 const MODE = process.argv.includes("--fix") ? "fix" : "check";
 const CODE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs"]);
 const STYLE_EXT = new Set([".css"]);
-const SKIP = [/^src\/routeTree\.gen\.ts$/, /^public\//, /^dist\//];
+const SKIP = [/^src\/routeTree\.gen\.ts$/, /^public\//, /^dist\//, /^vite\.config\.ts$/];
 const KEEP_COMMENT =
     /^(\/\/\/\s*<reference|\/[/*]\s*(eslint-|@ts-|prettier-ignore|#__PURE__|@__PURE__|@vite-ignore|global\s))/;
 
