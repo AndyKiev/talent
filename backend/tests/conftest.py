@@ -3,11 +3,37 @@ import os
 import httpx
 import pytest
 
+from backend.tests.helpers.cleanliness import (
+    CleanlinessReport,
+    compare,
+    format_report,
+    is_local_api,
+    make_engine,
+    reflect,
+    take_snapshot,
+)
+
 DEFAULT_BASE_URL = "http://127.0.0.1:8004/api/v1"
 ADMIN_USERNAME = "UKR7101004"
 STACK_DOWN_MESSAGE = (
     "Dev stack is not running (backend unreachable at {url}). Start it first with /start1, then re-run the tests."
 )
+
+
+CLEAN_CHECK_MODES = ("off", "report", "strict")
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--clean-check",
+        choices=CLEAN_CHECK_MODES,
+        default=os.getenv("E2E_CLEAN_CHECK", "report"),
+        help="Compare DB row counts and E2E-marked rows before and after each test module.",
+    )
+
+
+def pytest_configure(config):
+    config.cleanliness_report = CleanlinessReport()
 
 
 @pytest.fixture(scope="session")
@@ -45,3 +71,47 @@ def api(base_url: str, token: str):
         timeout=30,
     ) as client:
         yield client
+
+
+@pytest.fixture(scope="session")
+def _cleanliness_db(request, base_url: str, _stack_preflight):
+    report: CleanlinessReport = request.config.cleanliness_report
+    if request.config.getoption("--clean-check") == "off":
+        report.disabled_reason = "--clean-check off"
+        return None
+    if not is_local_api(base_url):
+        report.disabled_reason = f"API {base_url} is not local, the DB from .env may be a different one"
+        return None
+    engine = make_engine()
+    metadata = reflect(engine)
+    report.preexisting_markers = take_snapshot(engine, metadata).markers
+    yield engine, metadata
+    engine.dispose()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _module_cleanliness(request, _cleanliness_db):
+    if _cleanliness_db is None:
+        yield
+        return
+    engine, metadata = _cleanliness_db
+    before = take_snapshot(engine, metadata)
+    yield
+    after = take_snapshot(engine, metadata)
+    scope = request.node.nodeid or request.node.name
+    request.config.cleanliness_report.leaks.extend(compare(scope, before, after))
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    report: CleanlinessReport = config.cleanliness_report
+    if config.option.collectonly or (config.getoption("--clean-check") == "off" and not report.disabled_reason):
+        return
+    terminalreporter.section("test data cleanliness")
+    for line in format_report(report):
+        terminalreporter.write_line(line)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    report: CleanlinessReport = session.config.cleanliness_report
+    if session.config.getoption("--clean-check") == "strict" and report.leaks and exitstatus == 0:
+        session.exitstatus = 1
