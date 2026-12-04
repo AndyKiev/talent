@@ -434,11 +434,6 @@ def test_department_links(api: httpx.Client, tracker: Tracker, admin_id: int, sm
     assert api.get(DEPT_LINKS, params={"process_role_holder_id": holder["id"]}).json() == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="process_role_holder_department_links has no unique (holder, department) constraint "
-    "(migration 96cf1a9a6659), so ProcessRoleHolderDepartmentExists never fires for a duplicate",
-)
 def test_duplicate_department_link_rejected(api: httpx.Client, tracker: Tracker, admin_id: int, small_department: dict):
     role = tracker.role(tracker.process()["id"], link_target="department")
     holder = tracker.holder(role["id"], admin_id)

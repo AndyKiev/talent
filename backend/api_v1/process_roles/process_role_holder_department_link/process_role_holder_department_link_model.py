@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, ForeignKeyConstraint
+from sqlalchemy import ForeignKey, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.api_v1.base.base_model import Base
@@ -24,6 +24,7 @@ class ProcessRoleHolderDepartmentLink(IntIdPkMixin, TimestampMixin, Base):
             ondelete="RESTRICT",
             name="fk_prhd_holder_role",
         ),
+        UniqueConstraint("process_role_holder_id", "department_id", name="uq_prhd_holder_department"),
     )
 
     process_role_holder_id: Mapped[int] = mapped_column(nullable=False, index=True)
