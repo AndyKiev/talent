@@ -38,9 +38,10 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | admin / other essences (persons, structure) | /admin/... | smoke only (tests/fe/smoke/pages.spec.ts) | — | SMOKE | 2026-07-29 |
 | employees | /employees, /employees/$employeeId/* (summary, events, career_history, departments, responsibility_history, talent_audit, trainings), /employees/headcount_plan | — | backend/tests/api/test_employees.py (create/activation, update, delete + force cascade, groups, guards), backend/tests/api/test_employee_events.py (events, changes, apply/revert, guards) | FULL (API) | 2026-12-04 |
 | employees / talent_employees | /employees/talent_employees | — | backend/tests/api/test_talent_roster.py (written, not yet run) | NONE | — |
+| talent audit (audits, jobs, interviews, roster) | /employees/$employeeId/talent_audit (API only here) | — | backend/tests/api/test_talent_audit.py (written against uncommitted model edits) | FULL (API) | 2026-12-04 |
 | people review | /people_review, /people_review/my, /people_review/$sessionId, .../employee/$employeeId | — | backend/tests/api/test_people_review_roster.py (roster + detail load, session list employee_count), backend/tests/api/test_people_review_lifecycle.py (session + employee status lifecycle, delete) | FULL (API, lifecycle) | 2026-12-04 |
-| planning | /planning, /planning/$sessionId | — | — | NONE | — |
-| recruitment | /recruitment, /recruitment/$taskId/* (board, details, requirements), /recruitment_board, /recruitment_dashboard | — | — | NONE | — |
+| planning | /planning, /planning/$sessionId | — | backend/tests/api/test_planning.py (session lifecycle, scopes, resync, report, guards) | FULL (API) | 2026-12-04 |
+| recruitment | /recruitment, /recruitment/$taskId/* (board, details, requirements), /recruitment_board, /recruitment_dashboard | — | backend/tests/api/test_recruitment.py (tasks, applications, interviews, interviewer access) | FULL (API) | 2026-12-04 |
 | candidates | /candidates, /candidates/$candidateId | — | — | NONE | — |
 | interviews | /interviews | — | — | NONE | — |
 | training | /training, /training/state, /training/types | — | — | NONE | — |
