@@ -7,6 +7,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 |---|---|---|---|---|---|
 | auth (login, /jwt/users/me, /jwt/users/me/lang) | /auth/login | tests/fe/auth/login.spec.ts | backend/tests/api/test_auth.py | FULL | 2026-12-04 |
 | auth (silent token refresh) | any authed route | tests/fe/auth/token_refresh.spec.ts | — | FULL | 2026-07-27 |
+| access rights (guards, regular fallback group, access-test context) | any guarded route | — | backend/tests/api/test_access_rights.py | FULL (API) | 2026-12-04 |
 | app shell / main menu | / (default-menu forward) | tests/fe/smoke/app_shell.spec.ts | — | SMOKE | 2026-07-18 |
 | all static pages (breadcrumb + render sweep) | 47 static routes, see the spec's ROUTES list | tests/fe/smoke/pages.spec.ts | — | SMOKE | 2026-07-29 |
 | admin / department_categories | /admin/department_categories | tests/fe/admin/department_categories.spec.ts | backend/tests/api/test_department_categories.py | FULL | 2026-07-18 |
