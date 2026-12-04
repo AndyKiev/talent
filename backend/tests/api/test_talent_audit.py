@@ -14,6 +14,10 @@ AUDIT_STATUSES = "/talent_audit_statuses"
 JOB_STATUSES = "/talent_audit_job_statuses"
 INTERVIEW_STATUSES = "/talent_audit_interview_statuses"
 LINKS = "/talent_status_period_links"
+TALENT_STATUSES = "/admin/talent_statuses"
+TALENT_PERIODS = "/admin/talent_periods"
+REQUIRED_JOB_STATUS_KEYS = ("created", "closed")
+E2E_PERIOD_MONTHS = (6, 12, 24)
 EMPLOYEES = "/employees"
 PERSONS = "/persons"
 JOBS = "/jobs"
@@ -53,36 +57,59 @@ def admin_is_effective_bypass(api: httpx.Client) -> None:
         pytest.skip("Admin is not an effective bypass user - force delete would not cascade and teardown would leak")
 
 
+def _create(api: httpx.Client, path: str, body: dict, created: list[str]) -> dict:
+    resp = api.post(path, json=body)
+    if resp.status_code != 201:
+        pytest.skip(f"Cannot create E2E lookup via POST {path}: {resp.status_code} {resp.text}")
+    record = resp.json()["data"]
+    created.append(f"{path}/{record['id']}")
+    return record
+
+
 @pytest.fixture(scope="module")
-def lookups(api: httpx.Client) -> dict:
-    job_statuses = {s["key"]: s["id"] for s in api.get(JOB_STATUSES).json()}
-    if "created" not in job_statuses or "closed" not in job_statuses:
-        pytest.skip("Talent audit job statuses 'created' and 'closed' are required")
+def lookups(api: httpx.Client):
+    created: list[str] = []
+    try:
+        job_statuses = {s["key"]: s["id"] for s in api.get(JOB_STATUSES).json()}
+        for key in REQUIRED_JOB_STATUS_KEYS:
+            if key not in job_statuses:
+                body = {"name": unique_name(f"ta_job_{key}", 32), "key": key, "description": "E2E talent audit"}
+                job_statuses[key] = _create(api, JOB_STATUSES, body, created)["id"]
 
-    audit_statuses = [s["id"] for s in api.get(AUDIT_STATUSES).json()]
-    if len(audit_statuses) < 2:
-        pytest.skip("Needs at least two talent audit statuses")
+        audit_statuses = [
+            _create(api, AUDIT_STATUSES, {"name": unique_name(slug, 32)}, created)["id"]
+            for slug in ("ta_audit_a", "ta_audit_b")
+        ]
+        interview_status = _create(api, INTERVIEW_STATUSES, {"name": unique_name("ta_iv", 32)}, created)["id"]
 
-    interview_statuses = [s["id"] for s in api.get(INTERVIEW_STATUSES).json()]
-    if not interview_statuses:
-        pytest.skip("Needs a talent audit interview status")
+        talent_status = _create(api, TALENT_STATUSES, {"key": unique_key(8), "name": unique_name("ta_ts", 32)}, created)
+        links = []
+        for months in E2E_PERIOD_MONTHS:
+            period = _create(
+                api, TALENT_PERIODS, {"name": unique_name(f"ta_p{months}", 32), "qty_months": months}, created
+            )
+            link = _create(
+                api, LINKS, {"talent_status_id": talent_status["id"], "talent_period_id": period["id"]}, created
+            )
+            links.append(
+                {
+                    "id": link["id"],
+                    "talent_status_id": talent_status["id"],
+                    "talent_period_id": period["id"],
+                    "talent_period": {"qty_months": months},
+                }
+            )
 
-    by_months: dict[int, dict] = {}
-    for link in api.get(LINKS).json():
-        period = link.get("talent_period") or {}
-        if link.get("is_active") and period.get("qty_months") is not None:
-            by_months.setdefault(period["qty_months"], link)
-    if len(by_months) < 3:
-        pytest.skip("Needs active talent status-period links with at least three distinct periods")
-    links = [by_months[m] for m in sorted(by_months)[:3]]
-
-    return {
-        "created": job_statuses["created"],
-        "closed": job_statuses["closed"],
-        "audit_statuses": audit_statuses,
-        "interview_status": interview_statuses[0],
-        "links": links,
-    }
+        yield {
+            "created": job_statuses["created"],
+            "closed": job_statuses["closed"],
+            "audit_statuses": audit_statuses,
+            "interview_status": interview_status,
+            "links": links,
+        }
+    finally:
+        for path in reversed(created):
+            api.delete(path)
 
 
 @pytest.fixture(scope="module")
@@ -100,7 +127,7 @@ def target_jobs(api: httpx.Client):
 
 
 @pytest.fixture(scope="module")
-def subject(api: httpx.Client, target_jobs: list[int]):
+def subject(api: httpx.Client, lookups: dict, target_jobs: list[int]):
     departments = [d for d in api.get("/departments").json() if d.get("is_active")]
     parents = {d.get("parent_id") for d in departments}
     leaves = [d for d in departments if d["id"] not in parents and d.get("parent_id") is not None]
