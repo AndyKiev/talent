@@ -5,7 +5,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 
 | Module | Routes | Playwright specs | API tests | Level | Last synced |
 |---|---|---|---|---|---|
-| auth (login) | /auth/login | tests/fe/auth/login.spec.ts | backend/tests/api/test_auth.py | FULL | 2026-07-18 |
+| auth (login, /jwt/users/me, /jwt/users/me/lang) | /auth/login | tests/fe/auth/login.spec.ts | backend/tests/api/test_auth.py | FULL | 2026-12-04 |
 | auth (silent token refresh) | any authed route | tests/fe/auth/token_refresh.spec.ts | — | FULL | 2026-07-27 |
 | app shell / main menu | / (default-menu forward) | tests/fe/smoke/app_shell.spec.ts | — | SMOKE | 2026-07-18 |
 | all static pages (breadcrumb + render sweep) | 47 static routes, see the spec's ROUTES list | tests/fe/smoke/pages.spec.ts | — | SMOKE | 2026-07-29 |
@@ -37,7 +37,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | admin / other essences (persons, structure) | /admin/... | smoke only (tests/fe/smoke/pages.spec.ts) | — | SMOKE | 2026-07-29 |
 | employees | /employees, /employees/$employeeId/* (summary, events, career_history, departments, responsibility_history, talent_audit, trainings), /employees/headcount_plan | — | — | NONE | — |
 | employees / talent_employees | /employees/talent_employees | — | backend/tests/api/test_talent_roster.py (written, not yet run) | NONE | — |
-| people review | /people_review, /people_review/my, /people_review/$sessionId, .../employee/$employeeId | — | backend/tests/api/test_people_review_roster.py (roster + detail load only) | SMOKE (API) | 2026-07-31 |
+| people review | /people_review, /people_review/my, /people_review/$sessionId, .../employee/$employeeId | — | backend/tests/api/test_people_review_roster.py (roster + detail load, session list employee_count) | SMOKE (API) | 2026-12-04 |
 | planning | /planning, /planning/$sessionId | — | — | NONE | — |
 | recruitment | /recruitment, /recruitment/$taskId/* (board, details, requirements), /recruitment_board, /recruitment_dashboard | — | — | NONE | — |
 | candidates | /candidates, /candidates/$candidateId | — | — | NONE | — |

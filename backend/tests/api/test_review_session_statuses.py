@@ -9,7 +9,11 @@ PATH = "/review_session_statuses"
 def test_list_returns_rows(api: httpx.Client):
     response = api.get(PATH)
     assert response.status_code == 200, response.text
-    assert isinstance(response.json(), list)
+    rows = response.json()
+    assert isinstance(rows, list)
+    for row in rows:
+        assert row["key"], row
+        assert isinstance(row["is_active"], bool), row
 
 
 def test_crud_lifecycle(api: httpx.Client):

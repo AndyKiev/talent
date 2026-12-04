@@ -40,3 +40,18 @@ def test_detail_loads_person_derived_facts(api: httpx.Client, session_with_roste
     assert detail["employee_code"]
     assert "birth_date" in detail
     assert "sex" in detail
+
+
+def test_session_list_employee_count_matches_detail(api: httpx.Client):
+    resp = api.get(SESSIONS)
+    assert resp.status_code == 200, resp.text
+    sessions = resp.json()
+    if not any(s["employee_count"] > 0 for s in sessions):
+        pytest.skip("No review session has employees - the count would be checked vacuously")
+    for session in sessions:
+        detail = api.get(f"{SESSIONS}/{session['id']}")
+        assert detail.status_code == 200, detail.text
+        assert session["employee_count"] == detail.json()["employee_count"], (
+            f"session {session['id']}: list count {session['employee_count']} != detail count"
+        )
+        assert session["status"], f"session {session['id']} has an empty status - status_rel was not loaded"
