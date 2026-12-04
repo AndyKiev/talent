@@ -359,6 +359,9 @@ class ReviewSessionService(BaseService):
         from backend.api_v1.review_session_employee.review_session_employee_model import (
             ReviewSessionEmployee as RSEModel,
         )
+        from backend.api_v1.review_session_employee_status.review_session_employee_status_model import (
+            ReviewSessionEmployeeStatus,
+        )
 
         orm_record = await self.get_by_id(rs_id)
         if "closed" not in VALID_TRANSITIONS.get(orm_record.status, []):
@@ -367,9 +370,9 @@ class ReviewSessionService(BaseService):
 
         closed_id = await self._resolve_status_id(ReviewSessionStatusKey.CLOSED.value)
 
-        not_closed_stmt = sa_select(RSEModel).where(
+        not_closed_stmt = sa_select(RSEModel.id).where(
             RSEModel.session_id == rs_id,
-            RSEModel.status != "closed",
+            RSEModel.status_rel.has(ReviewSessionEmployeeStatus.key != "closed"),
         )
         result = await self.session.execute(not_closed_stmt)
         not_closed_employees = result.scalars().all()
