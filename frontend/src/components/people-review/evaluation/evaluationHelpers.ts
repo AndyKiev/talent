@@ -187,7 +187,7 @@ export function parseDescriptors(hint: string): string[] {
         .split("\n")
         .map((line) =>
             line
-                .replace(/^\s*[-\-*]\s*/, "")
+                .replace(/^\s*[•\-*]\s*/, "")
                 .replace(/^\s*\d+[.)]\s*/, "")
                 .trim(),
         )
