@@ -168,6 +168,10 @@ class EmployeeRepository(BaseRepository):
         stmt = select(self.model).where(self.model.code == code.strip().upper()).options(noload("*"))
         return (await self.session.scalars(stmt)).one_or_none()
 
+    async def _get_fresh(self, user_id: int) -> Employee | None:
+        stmt = select(self.model).where(self.model.id == user_id).execution_options(populate_existing=True)
+        return await self.session.scalar(stmt)
+
     async def _get_user_and_group(self, user_id: int, group_id: int) -> tuple[Employee, UserGroup]:
         user = await self.get_by_id(user_id)
         if not user:
@@ -196,7 +200,7 @@ class EmployeeRepository(BaseRepository):
 
         self.session.add(EmployeeUserGroupLink(employee_id=user_id, user_group_id=user_group_id))
         await self.session.commit()
-        return await self.get_by_id(user_id)
+        return await self._get_fresh(user_id)
 
     async def set_current_level(self, user_id: int, level_id: int) -> Employee:
         user = await self.get_by_id(user_id)
@@ -239,7 +243,7 @@ class EmployeeRepository(BaseRepository):
 
         await self.session.delete(association)
         await self.session.commit()
-        return await self.get_by_id(user_id)
+        return await self._get_fresh(user_id)
 
     async def set_groups(self, user_id: int, user_group_ids: list[int]) -> Employee:
         if not await self.get_by_id(user_id):
@@ -256,7 +260,7 @@ class EmployeeRepository(BaseRepository):
         await self.session.execute(delete(EmployeeUserGroupLink).where(EmployeeUserGroupLink.employee_id == user_id))
         self.session.add_all([EmployeeUserGroupLink(employee_id=user_id, user_group_id=gid) for gid in user_group_ids])
         await self.session.commit()
-        return await self.get_by_id(user_id)
+        return await self._get_fresh(user_id)
 
     async def sync_groups_from_job(self, user_id: int) -> tuple[Employee, int, int]:
         user = await self.get_by_id(user_id)
@@ -287,7 +291,7 @@ class EmployeeRepository(BaseRepository):
         if to_add or to_remove:
             await self.session.commit()
 
-        updated_user = await self.get_by_id(user_id)
+        updated_user = await self._get_fresh(user_id)
         return updated_user, len(to_add), len(to_remove)
 
     async def get_employee_ids_by_job(self, job_id: int) -> list[int]:
