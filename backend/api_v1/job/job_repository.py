@@ -1,5 +1,5 @@
 from sqlalchemy import delete, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, noload, raiseload, selectinload
 
 from backend.api_v1.base.base_repository import BaseRepository
 from backend.api_v1.department_type_job_link.department_type_job_link_model import (
@@ -13,8 +13,26 @@ from backend.api_v1.job.job_messages import (
     JobNotInGroup,
 )
 from backend.api_v1.job.job_model import Job
+from backend.api_v1.job_job_category_link.job_job_category_link_model import (
+    JobJobCategoryLink,
+)
+from backend.api_v1.job_job_group_link.job_job_group_link_model import (
+    JobJobGroupLink,
+)
+from backend.api_v1.job_process_role_link.job_process_role_link_department_type_model import (
+    JobProcessRoleLinkDepartmentType,
+)
+from backend.api_v1.job_process_role_link.job_process_role_link_model import (
+    JobProcessRoleLink,
+)
+from backend.api_v1.process_roles.process_role.process_role_model import (
+    ProcessRole,
+)
 from backend.api_v1.table_relationship_links.job_user_group_link_model import (
     JobUserGroupLink,
+)
+from backend.api_v1.training_type_job_link.training_type_job_link_model import (
+    TrainingTypeJobLink,
 )
 from backend.api_v1.user_group.user_group_model import UserGroup
 
@@ -30,6 +48,44 @@ class JobRepository(BaseRepository):
         )
         result = await self.session.scalars(stmt)
         return result.all()
+
+    async def get_for_display(self, job_id: int) -> Job | None:
+        stmt = (
+            select(Job)
+            .where(Job.id == job_id)
+            .options(
+                raiseload("*"),
+                selectinload(Job.user_groups).options(
+                    raiseload("*"),
+                    selectinload(JobUserGroupLink.user_group).raiseload("*"),
+                ),
+                selectinload(Job.job_groups).options(
+                    raiseload("*"),
+                    selectinload(JobJobGroupLink.job_group).raiseload("*"),
+                ),
+                joinedload(Job.category_link).options(
+                    raiseload("*"),
+                    joinedload(JobJobCategoryLink.job_category).raiseload("*"),
+                ),
+                selectinload(Job.training_type_links).options(
+                    raiseload("*"),
+                    selectinload(TrainingTypeJobLink.training_type).raiseload("*"),
+                ),
+                selectinload(Job.process_role_links).options(
+                    raiseload("*"),
+                    selectinload(JobProcessRoleLink.process_role).options(
+                        raiseload("*"),
+                        selectinload(ProcessRole.process).raiseload("*"),
+                    ),
+                    selectinload(JobProcessRoleLink.department_type_links).options(
+                        raiseload("*"),
+                        selectinload(JobProcessRoleLinkDepartmentType.department_type).raiseload("*"),
+                    ),
+                ),
+                noload(Job._department_types),
+            )
+        )
+        return (await self.session.scalars(stmt)).one_or_none()
 
     async def _get_job_and_group(self, job_id: int, group_id: int) -> tuple[Job, UserGroup]:
         job = await self.get_by_id(job_id)

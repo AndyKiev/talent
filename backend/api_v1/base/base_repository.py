@@ -37,6 +37,7 @@ SortSpec = Union[
 
 class BaseRepository:
     model = None
+    list_load_options: tuple = ()
 
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -202,6 +203,8 @@ class BaseRepository:
         self, filters: dict | None = None, sort: SortSpec = None
     ) -> Sequence[Row[Any] | RowMapping | Any]:
         stmt = select(self.model)
+        if self.list_load_options:
+            stmt = stmt.options(*self.list_load_options)
         if filters:
             conditions = []
             if all([isinstance(value, list) for value in filters.values()]):

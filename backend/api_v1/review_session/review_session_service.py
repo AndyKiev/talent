@@ -101,9 +101,11 @@ class ReviewSessionService(BaseService):
             raise await self._resolve_domain_error(exc)
         return result
 
-    def _to_schema(self, record) -> ReviewSessionSchema:
+    def _to_schema(self, record, employee_count: int | None = None) -> ReviewSessionSchema:
         schema = ReviewSessionSchema.model_validate(record)
-        schema.employee_count = len(record.employees) if record.employees else 0
+        if employee_count is None:
+            employee_count = len(record.employees) if record.employees else 0
+        schema.employee_count = employee_count
         return schema
 
     async def get_review_sessions(
@@ -116,7 +118,8 @@ class ReviewSessionService(BaseService):
             status_id = await self._resolve_status_id(status)
             filters["status_id"] = status_id
         records = await self.get_all(params=filters or None, sort_json=sort)
-        schemas = [self._to_schema(r) for r in records]
+        counts = await self.repository.get_employee_counts([r.id for r in records])
+        schemas = [self._to_schema(r, counts.get(r.id, 0)) for r in records]
 
         if schemas:
             from backend.api_v1.review_session_department.review_session_department_repository import (

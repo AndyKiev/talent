@@ -6,10 +6,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import raiseload
 
 from backend.api_v1.employee.employee_repository import EmployeeRepository
 from backend.api_v1.employee.employee_schema import EmployeeSchema
 from backend.api_v1.employee.employee_service import EmployeeService
+from backend.api_v1.job.job_repository import JobRepository
+from backend.api_v1.job.job_schema import Job as JobSchema
+from backend.api_v1.lang.lang_model import Lang
+from backend.api_v1.lang.lang_schema import Lang as LangSchema
 from backend.api_v1.msg_key.msg_key_model import MsgKey
 from backend.api_v1.msg_pg.msg_model import Msg
 from backend.auth import auth_utils as auth_utils
@@ -301,15 +306,24 @@ def _me_payload(full: EmployeeSchema, auth_user: EmployeeSchema) -> dict:
     }
 
 
+async def _with_job_and_lang(session: AsyncSession, user: EmployeeSchema) -> EmployeeSchema:
+    job = await JobRepository(session=session).get_for_display(user.job_id) if user.job_id is not None else None
+    lang = await session.get(Lang, user.lang_id, options=[raiseload("*")]) if user.lang_id is not None else None
+    return user.model_copy(
+        update={
+            "job": JobSchema.model_validate(job) if job else None,
+            "lang": LangSchema.model_validate(lang) if lang else None,
+        }
+    )
+
+
 @router.get("/users/me")
 async def auth_user_check_self_info(
     payload: dict = Depends(get_current_token_payload),
     user: EmployeeSchema = Depends(get_current_active_auth_user),
     session: AsyncSession = Depends(db_helper.session_getter),
 ):
-    service = _make_service(session)
-    orm_user = await service.repository.get_by_code(user.code)
-    full = await service._to_schema(orm_user)
+    full = await _with_job_and_lang(session, user)
     return {
         **_me_payload(full, user),
         "iat": payload.get("iat"),
