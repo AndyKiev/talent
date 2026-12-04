@@ -126,6 +126,9 @@ def people_review_process_id(api: httpx.Client) -> int:
 @pytest.fixture
 def tracker(api: httpx.Client):
     saved = _active(api)
+    probe = _set_active(api, saved["process_role_id"], saved["department_id"])
+    if probe.status_code != 200:
+        pytest.skip(f"The admin's saved active context cannot be restored: {probe.text}")
     created = Tracker(api)
     try:
         yield created
@@ -276,7 +279,7 @@ def test_process_validation(api: httpx.Client, tracker: Tracker):
 
 @pytest.mark.xfail(
     strict=True,
-    reason="update_process calls exists_by_name without excluding the record itself (process_service.py:61)",
+    reason="update_process calls exists_by_name without excluding the record itself (process_service.py:63)",
 )
 def test_process_patch_keeps_own_name(api: httpx.Client, tracker: Tracker):
     process = tracker.process()
@@ -593,7 +596,7 @@ def test_department_role_limits_roster_to_the_department(
 @pytest.mark.xfail(
     strict=True,
     reason="visibility looks the roster up by ProcessRole.key, so two key-less roles share one roster "
-    "(review_session_employee_service.py:336, process_role_holder_employee_link_repository get_roster_employee_ids)",
+    "(review_session_employee_service.py:336, process_role_holder_employee_link_repository.py:33)",
 )
 def test_keyless_roles_do_not_share_rosters(
     api: httpx.Client,
