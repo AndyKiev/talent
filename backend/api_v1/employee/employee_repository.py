@@ -194,7 +194,7 @@ class EmployeeRepository(BaseRepository):
         if await self._get_association(user_id, user_group_id):
             raise EmployeeAlreadyInGroup(user.code, group.name)
 
-        self.session.add(EmployeeUserGroupLink(user_id=user_id, user_group_id=user_group_id))
+        self.session.add(EmployeeUserGroupLink(employee_id=user_id, user_group_id=user_group_id))
         await self.session.commit()
         return await self.get_by_id(user_id)
 
@@ -254,7 +254,7 @@ class EmployeeRepository(BaseRepository):
             raise UserGroupsNotFound(missing)
 
         await self.session.execute(delete(EmployeeUserGroupLink).where(EmployeeUserGroupLink.employee_id == user_id))
-        self.session.add_all([EmployeeUserGroupLink(user_id=user_id, user_group_id=gid) for gid in user_group_ids])
+        self.session.add_all([EmployeeUserGroupLink(employee_id=user_id, user_group_id=gid) for gid in user_group_ids])
         await self.session.commit()
         return await self.get_by_id(user_id)
 
@@ -282,7 +282,7 @@ class EmployeeRepository(BaseRepository):
             )
 
         if to_add:
-            self.session.add_all([EmployeeUserGroupLink(user_id=user_id, user_group_id=gid) for gid in to_add])
+            self.session.add_all([EmployeeUserGroupLink(employee_id=user_id, user_group_id=gid) for gid in to_add])
 
         if to_add or to_remove:
             await self.session.commit()

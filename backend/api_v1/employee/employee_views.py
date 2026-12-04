@@ -148,6 +148,7 @@ async def create_employee_with_activation(
     event_service: Annotated[EmployeeEventService, Depends(get_employee_event_service)],
     person_service: Annotated[PersonService, Depends(get_person_service)],
 ):
+    await employee_service.assert_activation_references_exist(payload.department_id, payload.job_id, payload.lang_id)
     person = (
         await person_service.create_person(
             PersonCreate(
@@ -275,7 +276,7 @@ async def delete_user(
 
 
 @router.get(
-    "/{user_id}/groups",
+    "/{employee_id}/groups",
     response_model=list[str],
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.EMPLOYEE)],
 )
@@ -284,7 +285,7 @@ async def get_user_groups(user: EmployeeSchema = Depends(employee_by_id)):
 
 
 @router.get(
-    "/code/{user_code}/groups",
+    "/code/{employee_code}/groups",
     response_model=list[str],
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.EMPLOYEE)],
 )
@@ -293,7 +294,7 @@ async def get_user_groups_by_code(user: EmployeeSchema = Depends(employee_by_cod
 
 
 @router.post(
-    "/{user_id}/groups/{user_group_id}",
+    "/{employee_id}/groups/{user_group_id}",
     response_model=EmployeeSchema,
     dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
@@ -306,7 +307,7 @@ async def add_user_to_group(
 
 
 @router.delete(
-    "/{user_id}/groups/{user_group_id}",
+    "/{employee_id}/groups/{user_group_id}",
     response_model=EmployeeSchema,
     dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
@@ -323,7 +324,7 @@ class UserGroupsUpdate(BaseModel):
 
 
 @router.put(
-    "/{user_id}/groups",
+    "/{employee_id}/groups",
     response_model=EmployeeSchema,
     dependencies=[Guard(OperationVerb.LINK, EssenceName.EMPLOYEE, EssenceName.USER_GROUP)],
 )
@@ -336,7 +337,7 @@ async def set_user_groups(
 
 
 @router.post(
-    "/{user_id}/sync_groups_from_job",
+    "/{employee_id}/sync_groups_from_job",
     response_model=SyncUserResult,
     summary="Sync employee groups from their job",
     description=(

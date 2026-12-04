@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +8,6 @@ from backend.api_v1.department.department_org_units import (
     DepartmentIndex,
     resolve_top_org_unit,
 )
-
 from backend.api_v1.department.department_repository import DepartmentRepository
 from backend.api_v1.employee.employee_messages import (
     EmployeeCodeTaken,
@@ -245,6 +244,34 @@ class EmployeeService(BaseService):
         dept_repo = DepartmentRepository(session=self.repository.session)
         return await dept_repo.get_subtree_ids(allowed_roots)
 
+    async def _assert_references_exist(
+        self,
+        department_id: int | None = None,
+        job_id: int | None = None,
+        lang_id: int | None = None,
+    ) -> None:
+        from backend.api_v1.department.department_messages import DepartmentNotFound
+        from backend.api_v1.department.department_model import Department
+        from backend.api_v1.job.job_messages import JobNotFound
+        from backend.api_v1.job.job_model import Job
+        from backend.api_v1.lang.lang_messages import LangNotFound
+        from backend.api_v1.lang.lang_model import Lang
+
+        checks = (
+            (Department, department_id, DepartmentNotFound),
+            (Job, job_id, JobNotFound),
+            (Lang, lang_id, LangNotFound),
+        )
+        for model, ref_id, error in checks:
+            if ref_id is None:
+                continue
+            found = await self.session.scalar(select(model.id).where(model.id == ref_id))
+            if found is None:
+                raise await self._resolve_domain_error(error(ref_id))
+
+    async def assert_activation_references_exist(self, department_id: int, job_id: int, lang_id: int) -> None:
+        await self._assert_references_exist(department_id=department_id, job_id=job_id, lang_id=lang_id)
+
     async def create_user(self, user_in: EmployeeCreate) -> EmployeeSchema:
         if await self.repository.get_by_field("code", user_in.code.strip().upper()):
             exc = EmployeeCodeTaken(user_in.code)
@@ -270,6 +297,7 @@ class EmployeeService(BaseService):
             if existing and existing.id != user_id:
                 exc = EmployeeEmailTaken(user_update.email)
                 raise await self._resolve_domain_error(exc)
+        await self._assert_references_exist(job_id=user_update.job_id, lang_id=user_update.lang_id)
         try:
             orm_user = await self.repository.get_by_id(user_id)
             if not orm_user:
@@ -278,6 +306,7 @@ class EmployeeService(BaseService):
             updated = await self.update(orm_user, user_update, partial=True)
             return await self._to_schema(updated)
         except IntegrityError:
+            await self.session.rollback()
             exc = EmployeeEmailTaken(user_update.email or "")
             raise await self._resolve_domain_error(exc)
 
@@ -522,21 +551,23 @@ class EmployeeService(BaseService):
             {"eid": user_id},
         )
 
+        from backend.api_v1.employee.employee_model import Employee
+        from backend.api_v1.person.person_model import Person
+
         person_id = record.person_id
         try:
-            await self.repository.delete_by_id(user_id)
-        except IntegrityError:
-            raise await self._resolve_domain_error(EmployeeDeleteError(record.name))
-
-        if person_id is not None:
-            await self.session.execute(
-                text(
-                    "DELETE FROM persons WHERE id = :pid AND NOT EXISTS "
-                    "(SELECT 1 FROM employees WHERE person_id = :pid)"
-                ),
-                {"pid": person_id},
-            )
+            await self.session.execute(delete(Employee).where(Employee.id == user_id))
+            if person_id is not None:
+                await self.session.execute(
+                    delete(Person).where(
+                        Person.id == person_id,
+                        ~exists().where(Employee.person_id == person_id),
+                    )
+                )
             await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            raise await self._resolve_domain_error(EmployeeDeleteError(record.name))
 
         success = EmployeeDeleteSuccess(record.name)
         await self._raise_success(

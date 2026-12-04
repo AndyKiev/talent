@@ -16,15 +16,6 @@ USER_GROUPS = "/admin/user_groups"
 GROUP_LINKS = "/admin/employee_user_group_links"
 JOBS = "/jobs"
 MISSING_ID = 2_000_000_000
-GROUP_LINK_BUG = (
-    "/employees/{user_id}/groups... routes use employee_by_id, which expects employee_id -> 422; behind it "
-    "employee_repository.py builds EmployeeUserGroupLink(user_id=...) but the column is employee_id -> 500"
-)
-ROUTE_PARAM_BUG = (
-    "employee_views.py: /{user_id}/groups and /{user_id}/sync_groups_from_job depend on employee_by_id(employee_id), "
-    "so employee_id becomes a required query param -> 422"
-)
-ACTIVATION_ORPHAN_BUG = "POST /employees/with_activation with an unknown department_id returns 500 instead of 4xx"
 PERSONAL_DATA_GUARD_BUG = "PATCH /employees/{id}/personal_data has no Guard - any logged-in user can edit anyone"
 
 
@@ -323,7 +314,6 @@ def test_duplicate_code_or_email_rolls_back_person(api: httpx.Client, make_emplo
     assert _name_matches(api, body["first_name"], body["last_name"]) == []
 
 
-@pytest.mark.xfail(strict=True, reason=ACTIVATION_ORPHAN_BUG)
 def test_unknown_department_leaves_no_orphans(api: httpx.Client, activation_body):
     body = activation_body(department_id=MISSING_ID)
     resp = api.post(WITH_ACTIVATION, json=body)
@@ -512,7 +502,6 @@ def test_delete_missing_employee_is_404(api: httpx.Client):
     assert api.delete(f"{EMPLOYEES}/{MISSING_ID}", params={"force": "true"}).status_code == 404
 
 
-@pytest.mark.xfail(strict=True, reason=ROUTE_PARAM_BUG)
 def test_group_list_and_remove(api: httpx.Client, make_employee, link_group, e2e_groups: dict):
     employee = make_employee(apply=True)
     group = e2e_groups["extra_group"]
@@ -536,7 +525,6 @@ def test_group_list_and_remove(api: httpx.Client, make_employee, link_group, e2e
     assert again.status_code == 400, again.text
 
 
-@pytest.mark.xfail(strict=True, reason=ROUTE_PARAM_BUG)
 def test_set_groups_with_unknown_group_changes_nothing(api: httpx.Client, make_employee, link_group, e2e_groups: dict):
     employee = make_employee(apply=True)
     group = e2e_groups["extra_group"]
@@ -547,7 +535,6 @@ def test_set_groups_with_unknown_group_changes_nothing(api: httpx.Client, make_e
     assert group["id"] in api.get(f"{EMPLOYEES}/{employee['id']}").json()["group_ids"]
 
 
-@pytest.mark.xfail(strict=True, reason=GROUP_LINK_BUG)
 def test_add_to_group(api: httpx.Client, make_employee, e2e_groups: dict):
     employee = make_employee(apply=True)
     group = e2e_groups["extra_group"]
@@ -556,7 +543,6 @@ def test_add_to_group(api: httpx.Client, make_employee, e2e_groups: dict):
     assert group["id"] in resp.json()["group_ids"]
 
 
-@pytest.mark.xfail(strict=True, reason=GROUP_LINK_BUG)
 def test_set_groups_replaces_membership(api: httpx.Client, make_employee, link_group, e2e_groups: dict):
     employee = make_employee(apply=True)
     link_group(employee["id"], e2e_groups["extra_group"]["id"])
@@ -568,7 +554,6 @@ def test_set_groups_replaces_membership(api: httpx.Client, make_employee, link_g
     assert resp.json()["group_ids"] == [e2e_groups["job_group"]["id"]]
 
 
-@pytest.mark.xfail(strict=True, reason=ROUTE_PARAM_BUG)
 def test_sync_groups_removes_groups_not_on_job(
     api: httpx.Client, make_employee, link_group, e2e_groups: dict, e2e_jobs: dict
 ):
@@ -586,7 +571,6 @@ def test_sync_groups_removes_groups_not_on_job(
     assert again.json()["links_removed"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason=GROUP_LINK_BUG)
 def test_sync_groups_adds_job_groups(api: httpx.Client, make_employee, link_group, e2e_groups: dict, e2e_jobs: dict):
     employee = make_employee(apply=True)
     assert api.patch(f"{EMPLOYEES}/{employee['id']}/job/{e2e_jobs['grouped']}").status_code == 200
