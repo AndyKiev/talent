@@ -54,7 +54,6 @@ async def current_user_by_token(
         )
     try:
         payload = decode_jwt(access_token)
-        print("payload", payload)
         return TokenUser(**payload)
     except PyJWTError:
         raise HTTPException(
