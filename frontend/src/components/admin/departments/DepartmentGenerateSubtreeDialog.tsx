@@ -44,7 +44,7 @@ export function DepartmentGenerateSubtreeDialog({ node, isPending, onConfirm, on
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
                     <Typography variant="caption" color="text.secondary">
                         {getString("generateSubtreeNote") ||
-                            "New department names come from their department type. Category is set automatically from this department category - adjust manually afterward where needed."}
+                            "New department names come from their department type. Category is set automatically from this department's category - adjust manually afterward where needed."}
                     </Typography>
                 </Box>
             </DialogContent>

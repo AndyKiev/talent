@@ -52,7 +52,7 @@ const EMOJI_RE = /\p{Extended_Pictographic}/u;
 const git = (...args) => execFileSync("git", args, { cwd: FRONTEND, encoding: "utf8", maxBuffer: 64 << 20 });
 
 const foreignFiles = () => {
-    const me = git("config", "user.name").trim();
+    const me = new Set((process.env.HYGIENE_OWNERS || git("config", "user.name")).split(",").map((n) => n.trim()));
     const out = git("log", "--diff-filter=A", "--format=@%an", "--name-only", "--relative", "--", ".");
     const created = new Map();
     let author = "";
@@ -60,7 +60,7 @@ const foreignFiles = () => {
         if (line.startsWith("@")) author = line.slice(1);
         else if (line.trim()) created.set(line.trim(), author);
     }
-    return new Set([...created].filter(([, a]) => a !== me).map(([f]) => f));
+    return new Set([...created].filter(([, a]) => !me.has(a)).map(([f]) => f));
 };
 
 const listFiles = () => {
