@@ -16,7 +16,6 @@ USER_GROUPS = "/admin/user_groups"
 GROUP_LINKS = "/admin/employee_user_group_links"
 JOBS = "/jobs"
 MISSING_ID = 2_000_000_000
-PERSONAL_DATA_GUARD_BUG = "PATCH /employees/{id}/personal_data has no Guard - any logged-in user can edit anyone"
 
 
 def _new_code() -> str:
@@ -663,6 +662,13 @@ def test_groupless_employee_can_read_own_profile(plain_client: httpx.Client):
     assert resp.json()["id"] == plain_client.actor["id"]
 
 
+def test_groupless_employee_can_edit_own_personal_data(api: httpx.Client, plain_client: httpx.Client):
+    actor_id = plain_client.actor["id"]
+    resp = plain_client.patch(f"{EMPLOYEES}/{actor_id}/personal_data", json={"hire_date": "2002-02-02"})
+    assert resp.status_code == 200, resp.text
+    assert api.get(f"{EMPLOYEES}/{actor_id}").json()["hire_date"] == "2002-02-02"
+
+
 WRITE_CASES = [
     pytest.param("post", "", lambda v, c: {"code": c, "email": _email(c)}, id="create"),
     pytest.param("patch", "/{id}", lambda v, c: {"email": _email(c)}, id="update"),
@@ -683,8 +689,8 @@ WRITE_CASES = [
         "/{id}/personal_data",
         lambda v, c: {"hire_date": "2001-01-01"},
         id="personal_data",
-        marks=pytest.mark.xfail(strict=True, reason=PERSONAL_DATA_GUARD_BUG),
     ),
+    pytest.param("patch", "/{id}/current_level/{missing}", None, id="current_level"),
 ]
 
 
@@ -696,7 +702,7 @@ def test_groupless_employee_cannot_write(
     before = api.get(f"{EMPLOYEES}/{victim['id']}").json()
     other_lang = next(lang_id for lang_id in refs["lang_ids"] if lang_id != victim["lang_id"])
     values = {"type_id": refs["department_type_ids"][0]}
-    path = EMPLOYEES + template.format(id=victim["id"], lang=other_lang, job=refs["job_id"])
+    path = EMPLOYEES + template.format(id=victim["id"], lang=other_lang, job=refs["job_id"], missing=MISSING_ID)
     kwargs = {"json": body(values, _new_code())} if body else {}
 
     resp = plain_client.request(method.upper(), path, **kwargs)

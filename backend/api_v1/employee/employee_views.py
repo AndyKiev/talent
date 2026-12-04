@@ -27,6 +27,7 @@ from backend.api_v1.employee_events.employee_event.employee_event_service import
 from backend.api_v1.person.person_dependencies import get_person_service
 from backend.api_v1.person.person_schema import PersonCreate
 from backend.api_v1.person.person_service import PersonService
+from backend.api_v1.review_session_employee.people_review_access import PeopleReviewScopedGuard
 from backend.auth.guards import Guard
 from backend.utils.enums import EssenceName, OperationVerb
 
@@ -231,7 +232,11 @@ async def update_user_lang(
     return await service.update_user(user.id, EmployeeUpdate(lang_id=lang_id))
 
 
-@router.patch("/{employee_id}/current_level/{level_id}", response_model=EmployeeSchema)
+@router.patch(
+    "/{employee_id}/current_level/{level_id}",
+    response_model=EmployeeSchema,
+    dependencies=[PeopleReviewScopedGuard(OperationVerb.MODIFY, EssenceName.EMPLOYEE)],
+)
 async def update_user_current_level(
     level_id: int,
     user: EmployeeSchema = Depends(employee_by_id),
@@ -240,7 +245,11 @@ async def update_user_current_level(
     return await service.set_current_level(user.id, level_id)
 
 
-@router.patch("/{employee_id}/personal_data", response_model=EmployeeSchema)
+@router.patch(
+    "/{employee_id}/personal_data",
+    response_model=EmployeeSchema,
+    dependencies=[PeopleReviewScopedGuard(OperationVerb.MODIFY, EssenceName.EMPLOYEE)],
+)
 async def update_user_personal_data(
     data: EmployeePersonalDataUpdate,
     user: EmployeeSchema = Depends(employee_by_id),
