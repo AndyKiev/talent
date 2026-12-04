@@ -36,7 +36,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | department_job_targets (headcount plan) | (API only) | — | backend/tests/api/test_department_job_targets.py | FULL (API) | 2026-07-27 |
 | person_events (surname change) | (API only; UI lives on /employees/$employeeId/summary) | — | backend/tests/api/test_person_events.py | FULL (API) | 2026-07-30 |
 | admin / other essences (persons, structure) | /admin/... | smoke only (tests/fe/smoke/pages.spec.ts) | — | SMOKE | 2026-07-29 |
-| employees | /employees, /employees/$employeeId/* (summary, events, career_history, departments, responsibility_history, talent_audit, trainings), /employees/headcount_plan | — | — | NONE | — |
+| employees | /employees, /employees/$employeeId/* (summary, events, career_history, departments, responsibility_history, talent_audit, trainings), /employees/headcount_plan | — | backend/tests/api/test_employees.py (create/activation, update, delete + force cascade, groups, guards), backend/tests/api/test_employee_events.py (events, changes, apply/revert, guards) | FULL (API) | 2026-12-04 |
 | employees / talent_employees | /employees/talent_employees | — | backend/tests/api/test_talent_roster.py (written, not yet run) | NONE | — |
 | people review | /people_review, /people_review/my, /people_review/$sessionId, .../employee/$employeeId | — | backend/tests/api/test_people_review_roster.py (roster + detail load, session list employee_count), backend/tests/api/test_people_review_lifecycle.py (session + employee status lifecycle, delete) | FULL (API, lifecycle) | 2026-12-04 |
 | planning | /planning, /planning/$sessionId | — | — | NONE | — |
@@ -44,6 +44,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | candidates | /candidates, /candidates/$candidateId | — | — | NONE | — |
 | interviews | /interviews | — | — | NONE | — |
 | training | /training, /training/state, /training/types | — | — | NONE | — |
+| process roles (processes, roles, holders, links, active context, people review visibility) | (API only; UI on /developer/process_roles) | — | backend/tests/api/test_process_roles.py | FULL (API) | 2026-12-04 |
 | developer | /developer/* (audit_log, catalog, security, settings, translations, process_roles, event_apply) | — | — | NONE | — |
 | settings | /settings, /settings/$groupKey | — | — | NONE | — |
 
