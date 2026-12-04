@@ -37,7 +37,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | admin / other essences (persons, structure) | /admin/... | smoke only (tests/fe/smoke/pages.spec.ts) | — | SMOKE | 2026-07-29 |
 | employees | /employees, /employees/$employeeId/* (summary, events, career_history, departments, responsibility_history, talent_audit, trainings), /employees/headcount_plan | — | — | NONE | — |
 | employees / talent_employees | /employees/talent_employees | — | backend/tests/api/test_talent_roster.py (written, not yet run) | NONE | — |
-| people review | /people_review, /people_review/my, /people_review/$sessionId, .../employee/$employeeId | — | backend/tests/api/test_people_review_roster.py (roster + detail load, session list employee_count) | SMOKE (API) | 2026-12-04 |
+| people review | /people_review, /people_review/my, /people_review/$sessionId, .../employee/$employeeId | — | backend/tests/api/test_people_review_roster.py (roster + detail load, session list employee_count), backend/tests/api/test_people_review_lifecycle.py (session + employee status lifecycle, delete) | FULL (API, lifecycle) | 2026-12-04 |
 | planning | /planning, /planning/$sessionId | — | — | NONE | — |
 | recruitment | /recruitment, /recruitment/$taskId/* (board, details, requirements), /recruitment_board, /recruitment_dashboard | — | — | NONE | — |
 | candidates | /candidates, /candidates/$candidateId | — | — | NONE | — |
