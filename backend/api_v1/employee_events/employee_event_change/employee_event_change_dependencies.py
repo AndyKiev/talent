@@ -26,9 +26,20 @@ async def get_employee_event_change_service(
     )
 
 
+async def employee_event_of_employee(
+    employee_id: int,
+    event_id: int,
+    service: EmployeeEventChangeService = Depends(get_employee_event_change_service),
+) -> int:
+    await service.assert_event_of_employee(employee_id, event_id)
+    return event_id
+
+
 async def employee_event_change_by_id(
+    employee_id: int,
+    event_id: int,
     change_id: int,
     service: EmployeeEventChangeService = Depends(get_employee_event_change_service),
 ) -> EmployeeEventChangeSchema:
-    record = await service.get_by_id(change_id)
+    record = await service.get_for_event(employee_id, event_id, change_id)
     return EmployeeEventChangeSchema.model_validate(record)

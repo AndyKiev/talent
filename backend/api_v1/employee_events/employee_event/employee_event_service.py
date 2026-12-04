@@ -34,12 +34,15 @@ from backend.api_v1.employee_events.employee_event.employee_event_messages impor
     EmployeeEventDateTaken,
     EmployeeEventDeleteError,
     EmployeeEventDeleteSuccess,
+    EmployeeEventInvalidAppliedStatus,
     EmployeeEventInvalidStatusTransition,
     EmployeeEventJobNotAlignedWithTalent,
     EmployeeEventNotDraft,
     EmployeeEventNotFound,
     EmployeeEventNotLatest,
+    EmployeeEventNotReady,
     EmployeeEventOpenEventExists,
+    EmployeeEventStatusNotEditable,
     EmployeeEventUpdateSuccess,
 )
 from backend.api_v1.employee_events.employee_event.employee_event_repository import (
@@ -369,6 +372,12 @@ class EmployeeEventService(BaseService):
             raise await self._resolve_domain_error(EmployeeEventNotFound(event_id))
         return result
 
+    async def get_for_employee(self, employee_id: int, event_id: int) -> EmployeeEventSchema:
+        result = await self.repository.get_by_id(event_id)
+        if not result or result.employee_id != employee_id:
+            raise await self._resolve_domain_error(EmployeeEventNotFound(event_id))
+        return result
+
     async def get_employee_events(
         self,
         employee_id: int,
@@ -491,6 +500,10 @@ class EmployeeEventService(BaseService):
         employee_id: int,
         event_in: EmployeeEventCreate,
     ) -> MutationResponse[EmployeeEventSchema]:
+        status_repo = EmployeeEventStatusRepository(session=self.session)
+        initial_status = await status_repo.get_by_id(event_in.status_id)
+        if not initial_status or initial_status.name not in self.OPEN_STATUSES:
+            raise await self._resolve_domain_error(EmployeeEventStatusNotEditable())
         await self._assert_can_create_event(employee_id, event_in.event_type_id, event_in.effective_date)
         await self._assert_job_change_aligned_with_talent(employee_id, event_in)
 
@@ -574,6 +587,8 @@ class EmployeeEventService(BaseService):
             raise await self._resolve_domain_error(EmployeeEventAlreadyApplied(event_id))
 
         update_fields = event_update.model_dump(exclude_unset=True)
+        if "status_id" in update_fields and update_fields["status_id"] != orm_record.status_id:
+            raise await self._resolve_domain_error(EmployeeEventStatusNotEditable())
         old_values = {f: getattr(orm_record, f, None) for f in update_fields}
         employee_id = orm_record.employee_id
 
@@ -658,6 +673,13 @@ class EmployeeEventService(BaseService):
 
         if orm_record.status and orm_record.status.name == "applied":
             raise await self._resolve_domain_error(EmployeeEventAlreadyApplied(event_id))
+        if not orm_record.status or orm_record.status.name != "ready":
+            raise await self._resolve_domain_error(EmployeeEventNotReady(event_id))
+
+        status_repo = EmployeeEventStatusRepository(session=self.session)
+        applied_status = await status_repo.get_by_id(applied_status_id)
+        if not applied_status or applied_status.name != "applied":
+            raise await self._resolve_domain_error(EmployeeEventInvalidAppliedStatus(applied_status_id))
 
         employee_id = orm_record.employee_id
         prev_status_id = orm_record.status_id

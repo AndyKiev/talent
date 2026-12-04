@@ -4,6 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api_v1.base.base_service import BaseService
 from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee.employee_schema import EmployeeSchema
+from backend.api_v1.employee_events.employee_event.employee_event_messages import (
+    EmployeeEventNotFound,
+)
 from backend.api_v1.employee_events.employee_event.employee_event_repository import (
     EmployeeEventRepository,
 )
@@ -83,6 +86,18 @@ class EmployeeEventChangeService(BaseService):
     async def get_by_id(self, change_id: int) -> EmployeeEventChangeSchema:
         result = await self.repository.get_by_id(change_id)
         if not result:
+            raise await self._resolve_domain_error(EmployeeEventChangeNotFound(change_id))
+        return result
+
+    async def assert_event_of_employee(self, employee_id: int, event_id: int) -> None:
+        event = await self._event_repo.get_by_id(event_id)
+        if not event or event.employee_id != employee_id:
+            raise await self._resolve_domain_error(EmployeeEventNotFound(event_id))
+
+    async def get_for_event(self, employee_id: int, event_id: int, change_id: int) -> EmployeeEventChangeSchema:
+        await self.assert_event_of_employee(employee_id, event_id)
+        result = await self.repository.get_by_id(change_id)
+        if not result or result.event_id != event_id:
             raise await self._resolve_domain_error(EmployeeEventChangeNotFound(change_id))
         return result
 

@@ -47,6 +47,35 @@ class EmployeeEventNotDraft(DomainError):
         super().__init__(self.fallback)
 
 
+class EmployeeEventNotReady(DomainError):
+    message_key = "employeeEventNotReady"
+
+    def __init__(self, event_id: int) -> None:
+        self.template_vars = {"eventId": event_id}
+        self.fallback = (
+            f"Employee event with ID {event_id} is not ready: fill in all required changes before applying it"
+        )
+        super().__init__(self.fallback)
+
+
+class EmployeeEventInvalidAppliedStatus(DomainError):
+    message_key = "employeeEventInvalidAppliedStatus"
+
+    def __init__(self, status_id: int) -> None:
+        self.template_vars = {"statusId": status_id}
+        self.fallback = f"Status with ID {status_id} is not the applied event status"
+        super().__init__(self.fallback)
+
+
+class EmployeeEventStatusNotEditable(DomainError):
+    message_key = "employeeEventStatusNotEditable"
+
+    def __init__(self) -> None:
+        self.template_vars = {}
+        self.fallback = "Event status is set by the system: a new event starts as draft, use apply or revert to move it"
+        super().__init__(self.fallback)
+
+
 class EmployeeEventInvalidStatusTransition(DomainError):
     message_key = "employeeEventInvalidStatusTransition"
 

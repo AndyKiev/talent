@@ -540,8 +540,7 @@ def test_employee_without_groups_cannot_write_events(
     assert after["description"] != "plain employee edit"
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: apply only rejects 'applied', so a draft event is applied")
-def test_bug_draft_event_cannot_be_applied(api: httpx.Client, refs: dict, employee: dict):
+def test_draft_event_cannot_be_applied(api: httpx.Client, refs: dict, employee: dict):
     _activated(api, refs, employee["id"])
     created = _create(api, refs, employee["id"], "PROMOTION", SECOND_DATE)
     assert created.status_code == 201, created.text
@@ -549,32 +548,57 @@ def test_bug_draft_event_cannot_be_applied(api: httpx.Client, refs: dict, employ
     assert _status_name(event) == "draft"
     response = _apply(api, refs, employee["id"], event["id"])
     assert response.status_code == 400, response.text
+    assert _status_name(_event(api, employee["id"], event["id"])) == "draft"
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: apply accepts any applied_status_id and stores it as the new status")
-def test_bug_apply_rejects_non_applied_status_id(api: httpx.Client, refs: dict, employee: dict):
+def test_apply_rejects_non_applied_status_id(api: httpx.Client, refs: dict, employee: dict):
     activation = _activation(api, employee["id"])
     response = api.post(
         f"{_event_path(employee['id'], activation['id'])}/apply",
         params={"applied_status_id": refs["event_statuses"]["draft"]},
     )
     assert response.status_code in (400, 422), response.text
+    assert _status_name(_event(api, employee["id"], activation["id"])) == "ready"
+    assert _employee(api, employee["id"])["status"]["name"] == "pending"
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: PATCH status_id marks an open event applied without applying it")
-def test_bug_patch_cannot_mark_event_applied(api: httpx.Client, refs: dict, employee: dict):
+def test_patch_cannot_change_event_status(api: httpx.Client, refs: dict, employee: dict):
     activation = _activation(api, employee["id"])
     response = api.patch(
         _event_path(employee["id"], activation["id"]),
         json={"status_id": refs["event_statuses"]["applied"]},
     )
     assert response.status_code in (400, 422), response.text
+    assert _status_name(_event(api, employee["id"], activation["id"])) == "ready"
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: event routes ignore {employee_id}, any employee path serves the event")
-def test_bug_event_is_not_served_under_another_employee(api: httpx.Client, employee: dict):
+def test_event_cannot_be_created_already_applied(api: httpx.Client, refs: dict, employee: dict):
+    _activated(api, refs, employee["id"])
+    response = api.post(
+        _events_path(employee["id"]),
+        json={
+            "event_type_id": refs["types"]["DISMISSAL"],
+            "status_id": refs["event_statuses"]["applied"],
+            "effective_date": SECOND_DATE,
+        },
+    )
+    assert response.status_code == 400, response.text
+    assert len(_events(api, employee["id"])) == 1
+
+
+def test_event_is_not_served_under_another_employee(api: httpx.Client, employee: dict):
     me = api.get(ME_PATH)
     assert me.status_code == 200, me.text
     activation = _activation(api, employee["id"])
-    response = api.get(_event_path(me.json()["id"], activation["id"]))
-    assert response.status_code == 404, response.text
+    foreign_path = _event_path(me.json()["id"], activation["id"])
+    change_id = activation["changes"][0]["id"]
+    attempts = [
+        api.get(foreign_path),
+        api.get(f"{foreign_path}/changes"),
+        api.get(f"{foreign_path}/changes/{change_id}"),
+        api.post(f"{foreign_path}/revert"),
+        api.delete(f"{foreign_path}/changes/{change_id}"),
+        api.delete(foreign_path),
+    ]
+    assert [r.status_code for r in attempts] == [404] * len(attempts), [r.text for r in attempts]
+    assert _status_name(_activation(api, employee["id"])) == "ready"

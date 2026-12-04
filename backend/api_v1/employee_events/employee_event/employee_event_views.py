@@ -112,10 +112,10 @@ async def apply_employee_event(
 )
 async def delete_employee_event(
     employee_id: int,
-    event_id: int,
-    service: Annotated[EmployeeEventService, Depends(get_employee_event_service)],
+    record: EmployeeEventSchema = Depends(employee_event_by_id),
+    service: Annotated[EmployeeEventService, Depends(get_employee_event_service)] = None,
 ):
-    await service.delete_employee_event(event_id)
+    await service.delete_employee_event(record.id)
 
 
 @router.post(

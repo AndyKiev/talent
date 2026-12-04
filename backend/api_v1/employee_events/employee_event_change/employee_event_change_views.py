@@ -6,6 +6,7 @@ from fastapi.security import HTTPBearer
 from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee_events.employee_event_change.employee_event_change_dependencies import (
     employee_event_change_by_id,
+    employee_event_of_employee,
     get_employee_event_change_service,
 )
 from backend.api_v1.employee_events.employee_event_change.employee_event_change_schema import (
@@ -32,7 +33,7 @@ router = APIRouter(
 )
 async def get_event_changes(
     employee_id: int,
-    event_id: int,
+    event_id: Annotated[int, Depends(employee_event_of_employee)],
     service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)],
 ):
     return await service.get_event_changes(event_id=event_id)
@@ -59,7 +60,7 @@ async def get_event_change(
 )
 async def create_event_change(
     employee_id: int,
-    event_id: int,
+    event_id: Annotated[int, Depends(employee_event_of_employee)],
     change_in: EmployeeEventChangeCreate,
     service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)],
 ):
@@ -89,7 +90,7 @@ async def update_event_change(
 async def delete_event_change(
     employee_id: int,
     event_id: int,
-    change_id: int,
-    service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)],
+    record: EmployeeEventChangeSchema = Depends(employee_event_change_by_id),
+    service: Annotated[EmployeeEventChangeService, Depends(get_employee_event_change_service)] = None,
 ):
-    await service.delete_event_change(change_id)
+    await service.delete_event_change(record.id)
