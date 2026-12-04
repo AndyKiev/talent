@@ -140,8 +140,8 @@ RSE_STATUS_LABEL_KEYS = {
 
 
 class _ActiveRoleFields(NamedTuple):
+    id: int
     link_target: str
-    key: str | None
 
 
 class ReviewSessionEmployeeService(BaseService):
@@ -290,7 +290,7 @@ class ReviewSessionEmployeeService(BaseService):
     async def _active_role_fields(self, process_role_id: int) -> _ActiveRoleFields | None:
         row = (
             await self.session.execute(
-                select(ProcessRole.link_target, ProcessRole.key).where(ProcessRole.id == process_role_id)
+                select(ProcessRole.id, ProcessRole.link_target).where(ProcessRole.id == process_role_id)
             )
         ).first()
         return _ActiveRoleFields(row[0], row[1]) if row else None
@@ -320,7 +320,7 @@ class ReviewSessionEmployeeService(BaseService):
                 user=self.user,
                 session=self.session,
             )
-            assigned = await dept_service.get_department_ids(self.user.id, PEOPLE_REVIEW_PROCESS_KEY, role.key)
+            assigned = await dept_service.get_department_ids(self.user.id, role.id)
             if dept_id not in assigned:
                 return visible
             subtree = {dept_id} | await DepartmentRepository(session=self.session).get_descendant_ids(dept_id)
@@ -333,7 +333,7 @@ class ReviewSessionEmployeeService(BaseService):
                 user=self.user,
                 session=self.session,
             )
-            visible |= await roster_service.get_roster_employee_ids(self.user.id, PEOPLE_REVIEW_PROCESS_KEY, role.key)
+            visible |= await roster_service.get_roster_employee_ids(self.user.id, role.id)
         return visible
 
     async def get_active_role(self) -> _ActiveRoleFields | None:
@@ -408,7 +408,7 @@ class ReviewSessionEmployeeService(BaseService):
             user=self.user,
             session=self.session,
         )
-        holder_id = await link_service.get_holder_id(self.user.id, PEOPLE_REVIEW_PROCESS_KEY, role.key)
+        holder_id = await link_service.get_holder_id(self.user.id, role.id)
         if holder_id is None:
             return {}
         return await link_service.get_employee_order_map(holder_id)
@@ -475,7 +475,7 @@ class ReviewSessionEmployeeService(BaseService):
             user=self.user,
             session=self.session,
         )
-        holder_id = await link_service.get_holder_id(self.user.id, PEOPLE_REVIEW_PROCESS_KEY, role.key)
+        holder_id = await link_service.get_holder_id(self.user.id, role.id)
         if holder_id is None:
             raise await self._resolve_domain_error(ReviewSessionReorderNotAllowed())
         await link_service.set_session_order(holder_id, ordered_employee_ids)

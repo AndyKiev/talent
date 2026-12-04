@@ -277,10 +277,6 @@ def test_process_validation(api: httpx.Client, tracker: Tracker):
     assert same_key.status_code == 400, same_key.text
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="update_process calls exists_by_name without excluding the record itself (process_service.py:63)",
-)
 def test_process_patch_keeps_own_name(api: httpx.Client, tracker: Tracker):
     process = tracker.process()
     resp = api.patch(f"{PROCESSES}/{process['id']}", json={"name": process["name"], "is_active": True})
@@ -593,11 +589,6 @@ def test_department_role_limits_roster_to_the_department(
     assert some_id in _roster_ids(api, sid)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="visibility looks the roster up by ProcessRole.key, so two key-less roles share one roster "
-    "(review_session_employee_service.py:336, process_role_holder_employee_link_repository.py:33)",
-)
 def test_keyless_roles_do_not_share_rosters(
     api: httpx.Client,
     tracker: Tracker,

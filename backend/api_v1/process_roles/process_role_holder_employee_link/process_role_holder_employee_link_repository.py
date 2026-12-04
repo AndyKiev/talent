@@ -1,8 +1,6 @@
 from sqlalchemy import select
 
 from backend.api_v1.base.base_repository import BaseRepository
-from backend.api_v1.process_roles.process.process_model import Process
-from backend.api_v1.process_roles.process_role.process_role_model import ProcessRole
 from backend.api_v1.process_roles.process_role_holder.process_role_holder_model import (
     ProcessRoleHolder,
 )
@@ -17,8 +15,7 @@ class ProcessRoleHolderEmployeeLinkRepository(BaseRepository):
     async def get_roster_employee_ids(
         self,
         holder_employee_id: int,
-        process_key: str,
-        role_key: str,
+        process_role_id: int,
     ) -> set[int]:
         stmt = (
             select(ProcessRoleHolderEmployeeLink.employee_id)
@@ -26,12 +23,9 @@ class ProcessRoleHolderEmployeeLinkRepository(BaseRepository):
                 ProcessRoleHolder,
                 ProcessRoleHolderEmployeeLink.process_role_holder_id == ProcessRoleHolder.id,
             )
-            .join(ProcessRole, ProcessRoleHolder.process_role_id == ProcessRole.id)
-            .join(Process, ProcessRole.process_id == Process.id)
             .where(
                 ProcessRoleHolder.holder_employee_id == holder_employee_id,
-                ProcessRole.key == role_key,
-                Process.key == process_key,
+                ProcessRoleHolder.process_role_id == process_role_id,
             )
         )
         result = await self.session.scalars(stmt)

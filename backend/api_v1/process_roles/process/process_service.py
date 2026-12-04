@@ -60,7 +60,7 @@ class ProcessService(BaseService):
 
     async def update_process(self, process_id: int, process_update: ProcessUpdate) -> MutationResponse[ProcessSchema]:
         if process_update.name:
-            await self.exists_by_name(process_update.name, already_exists_exc=ProcessNameTaken)
+            await self.exists_by_name_excluding(process_update.name, [process_id], already_exists_exc=ProcessNameTaken)
         try:
             orm_record = await self.get_by_id(process_id)
             updated = await self.update(orm_record, process_update, partial=True)

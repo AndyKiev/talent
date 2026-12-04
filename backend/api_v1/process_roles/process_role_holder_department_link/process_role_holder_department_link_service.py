@@ -47,10 +47,9 @@ class ProcessRoleHolderDepartmentLinkService(BaseService):
     async def get_department_ids(
         self,
         holder_employee_id: int,
-        process_key: str,
-        role_key: str,
+        process_role_id: int,
     ) -> set[int]:
-        return await self.repository.get_department_ids(holder_employee_id, process_key, role_key)
+        return await self.repository.get_department_ids(holder_employee_id, process_role_id)
 
     async def get_links(
         self,

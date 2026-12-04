@@ -5,8 +5,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api_v1.base.base_service import BaseService
 from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee.employee_schema import EmployeeSchema
-from backend.api_v1.process_roles.process.process_model import Process
-from backend.api_v1.process_roles.process_role.process_role_model import ProcessRole
 from backend.api_v1.process_roles.process_role_holder.process_role_holder_messages import (
     ProcessRoleHolderNotFound,
 )
@@ -58,21 +56,14 @@ class ProcessRoleHolderEmployeeLinkService(BaseService):
     async def get_roster_employee_ids(
         self,
         holder_employee_id: int,
-        process_key: str,
-        role_key: str,
+        process_role_id: int,
     ) -> set[int]:
-        return await self.repository.get_roster_employee_ids(holder_employee_id, process_key, role_key)
+        return await self.repository.get_roster_employee_ids(holder_employee_id, process_role_id)
 
-    async def get_holder_id(self, holder_employee_id: int, process_key: str, role_key: str) -> int | None:
-        stmt = (
-            select(ProcessRoleHolder.id)
-            .join(ProcessRole, ProcessRoleHolder.process_role_id == ProcessRole.id)
-            .join(Process, ProcessRole.process_id == Process.id)
-            .where(
-                ProcessRoleHolder.holder_employee_id == holder_employee_id,
-                ProcessRole.key == role_key,
-                Process.key == process_key,
-            )
+    async def get_holder_id(self, holder_employee_id: int, process_role_id: int) -> int | None:
+        stmt = select(ProcessRoleHolder.id).where(
+            ProcessRoleHolder.holder_employee_id == holder_employee_id,
+            ProcessRoleHolder.process_role_id == process_role_id,
         )
         return await self.session.scalar(stmt)
 
