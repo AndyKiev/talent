@@ -1,4 +1,5 @@
 import datetime
+import time
 
 import httpx
 import pytest
@@ -23,6 +24,9 @@ ME = "/jwt/users/me"
 MISSING_ID = 2_000_000_000
 MAX_LOGIN_ATTEMPTS = 5
 ACTIVE_KEYS = ("pending", "open")
+E2E_SESSION_PREFIX = "E2E_plan"
+PURGE_ATTEMPTS = 3
+PURGE_PAUSE_SECONDS = 2
 
 START = datetime.date(2031, 1, 1)
 END = datetime.date(2031, 12, 31)
@@ -36,6 +40,11 @@ OPEN_CLOSED_BUG = (
 CLOSE_PENDING_BUG = (
     "PATCH /plan_sessions/{id}/close closes a pending session that was never opened - "
     "_set_status has no from-state check, plan_session_service.py:433 / :446"
+)
+STALE_STATUS_BUG = (
+    "open/close/revert respond with the status loaded before the change: _set_status re-selects the row, "
+    "the identity map keeps the stale selectin status (expire_on_commit=False) - "
+    "plan_session_service.py:438 (_get_with_status at :111)"
 )
 RESYNC_MISSING_CATEGORY_BUG = (
     "resync with an unknown add_category_ids id hits an uncaught FK IntegrityError on flush -> 500, "
@@ -55,21 +64,59 @@ def _int_setting(api: httpx.Client, key: str) -> int:
     return int(resp.json()["value"])
 
 
-def _status_counts(api: httpx.Client) -> dict[str, int]:
+def _all_sessions(api: httpx.Client) -> list[dict]:
     resp = api.get(SESSIONS)
     assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+def _status_counts(rows: list[dict]) -> dict[str, int]:
     counts: dict[str, int] = {}
-    for row in resp.json():
+    for row in rows:
         key = (row.get("status") or {}).get("key")
         counts[key] = counts.get(key, 0) + 1
     return counts
+
+
+def _delete_once(api: httpx.Client, session_id: int) -> bool:
+    resp = api.delete(f"{SESSIONS}/{session_id}")
+    if resp.status_code in (200, 404):
+        return True
+    api.patch(f"{SESSIONS}/{session_id}/close")
+    return api.delete(f"{SESSIONS}/{session_id}").status_code in (200, 404)
+
+
+def _purge_sessions(api: httpx.Client, session_ids: list[int]) -> list[int]:
+    left: list[int] = []
+    for session_id in session_ids:
+        for attempt in range(PURGE_ATTEMPTS):
+            try:
+                if _delete_once(api, session_id):
+                    break
+            except httpx.TransportError:
+                pass
+            if attempt + 1 < PURGE_ATTEMPTS:
+                time.sleep(PURGE_PAUSE_SECONDS)
+        else:
+            left.append(session_id)
+    return left
 
 
 @pytest.fixture(scope="module")
 def capacity(api: httpx.Client) -> dict:
     max_pending = _int_setting(api, "plan_max_pending_sessions")
     max_active = _int_setting(api, "plan_max_active_sessions")
-    counts = _status_counts(api)
+    rows = _all_sessions(api)
+    leftovers = [
+        row["id"]
+        for row in rows
+        if row["name"].startswith(E2E_SESSION_PREFIX) and (row.get("status") or {}).get("key") in ACTIVE_KEYS
+    ]
+    if leftovers:
+        pytest.skip(
+            f"E2E plan sessions left active by an earlier run hold capacity: ids {leftovers} - delete them first"
+        )
+    counts = _status_counts(rows)
     pending = counts.get("pending", 0)
     active = sum(counts.get(key, 0) for key in ACTIVE_KEYS)
     if pending >= max_pending:
@@ -111,6 +158,7 @@ class _World:
 @pytest.fixture(scope="module")
 def world(api: httpx.Client, capacity: dict):
     w = _World(api)
+    session_ids: list[int] = []
     try:
         jgt = w.post(JOB_GROUP_TYPES, {"name": unique_name("plan_jgt"), "key": unique_key(32)})
         jg = w.post(
@@ -138,9 +186,12 @@ def world(api: httpx.Client, capacity: dict):
             "department_id": department["id"],
             "other_department_id": other_department["id"],
             "scope_default_id": scope_default["id"],
+            "session_ids": session_ids,
         }
     finally:
+        left = _purge_sessions(api, session_ids)
         w.teardown()
+        assert not left, f"E2E plan sessions could not be deleted: {left}"
 
 
 class _Sessions:
@@ -160,7 +211,9 @@ class _Sessions:
         body.update(overrides)
         resp = self.api.post(SESSIONS, json=body)
         if resp.status_code == 201:
-            self.created.append(resp.json()["data"]["id"])
+            session_id = resp.json()["data"]["id"]
+            self.created.append(session_id)
+            self.world["session_ids"].append(session_id)
         return resp
 
     def make(self, **overrides) -> dict:
@@ -170,9 +223,8 @@ class _Sessions:
         resp = self.api.delete(f"{SESSIONS}/{session_id}")
         assert resp.status_code == 200, resp.text
 
-    def teardown(self) -> None:
-        for session_id in self.created:
-            self.api.delete(f"{SESSIONS}/{session_id}")
+    def teardown(self) -> list[int]:
+        return _purge_sessions(self.api, self.created)
 
 
 @pytest.fixture
@@ -181,7 +233,8 @@ def sessions(api: httpx.Client, world: dict):
     try:
         yield s
     finally:
-        s.teardown()
+        left = s.teardown()
+        assert not left, f"E2E plan sessions could not be deleted: {left}"
 
 
 def _status(api: httpx.Client, session_id: int) -> str:
@@ -221,7 +274,7 @@ def _report_rows(api: httpx.Client, session_id: int) -> list[dict]:
 
 
 def _session_names(api: httpx.Client) -> set[str]:
-    return {row["name"] for row in api.get(SESSIONS).json()}
+    return {row["name"] for row in _all_sessions(api)}
 
 
 def _set_type_link_active(api: httpx.Client, link_id: int, active: bool) -> None:
@@ -347,23 +400,22 @@ def test_lifecycle_controls_plan_value_editing(api: httpx.Client, sessions):
     assert _set_value(api, scope_id, 3).status_code == 400
     assert _only_scope(api, sid)["value"] is None
 
-    opened = _act(api, sid, "open").json()["data"]
-    assert opened["status"]["key"] == "open"
-    assert opened["is_active"] is True
+    _act(api, sid, "open")
+    assert _status(api, sid) == "open"
     assert _set_value(api, scope_id, 101).status_code == 422
     assert _set_value(api, scope_id, -1).status_code == 422
     saved = _set_value(api, scope_id, 3)
     assert saved.status_code == 200, saved.text
     assert saved.json()["data"]["value"] == 3
 
-    closed = _act(api, sid, "close").json()["data"]
-    assert closed["status"]["key"] == "closed"
-    assert closed["is_active"] is False
+    _act(api, sid, "close")
+    assert _status(api, sid) == "closed"
+    assert api.get(f"{SESSIONS}/{sid}").json()["is_active"] is False
     assert _set_value(api, scope_id, 4).status_code == 400
     assert _only_scope(api, sid)["value"] == 3
 
-    reverted = _act(api, sid, "revert").json()["data"]
-    assert reverted["status"]["key"] == "open"
+    _act(api, sid, "revert")
+    assert _status(api, sid) == "open"
     assert _set_value(api, scope_id, 4).status_code == 200
     assert _only_scope(api, sid)["value"] == 4
 
@@ -388,6 +440,13 @@ def test_revert_blocked_at_active_limit(api: httpx.Client, sessions, world: dict
     sessions.delete(second["id"])
     _act(api, first["id"], "revert")
     assert _status(api, first["id"]) == "open"
+
+
+@pytest.mark.xfail(strict=True, reason=STALE_STATUS_BUG)
+def test_transition_response_carries_the_new_status(api: httpx.Client, sessions):
+    session = sessions.make()
+    opened = _act(api, session["id"], "open").json()["data"]
+    assert opened["status"]["key"] == "open"
 
 
 @pytest.mark.xfail(strict=True, reason=OPEN_CLOSED_BUG)
