@@ -1,0 +1,51 @@
+from datetime import datetime
+
+from pydantic import BaseModel
+
+
+class SuiteFacts(BaseModel):
+    path: str
+    layer: str
+    tests: int = 0
+    dirty_tests: int = 0
+    slow_tests: int = 0
+    exists: bool = True
+    cleanup: str = "unknown"
+
+
+class ModuleCoverage(BaseModel):
+    module: str
+    routes: str
+    specs: list[str]
+    api_tests: list[str]
+    level: str
+    level_key: str
+    cleanup: bool
+    cleanup_state: str = "missing"
+    last_synced: str | None = None
+
+
+class CoverageTotals(BaseModel):
+    backend_suites: int
+    backend_tests: int
+    e2e_specs: int
+    e2e_tests: int
+    dirty_tests: int
+    slow_tests: int
+    modules: int
+    modules_full: int
+    modules_smoke: int
+    modules_none: int
+    modules_cleanup: int
+    suites_read_only: int
+    suites_self_cleaning: int
+    suites_janitor: int
+    suites_unknown: int
+
+
+class TestingCoverage(BaseModel):
+    generated_at: datetime
+    totals: CoverageTotals
+    modules: list[ModuleCoverage]
+    suites: list[SuiteFacts]
+    cleanup_targets: list[str]

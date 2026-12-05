@@ -17,6 +17,9 @@ from backend.api_v1.audit.change_log.change_log_views import (
 from backend.api_v1.audit.change_session.change_session_views import (
     router as change_session_router,
 )
+from backend.api_v1.testing.testing_views import (
+    router as testing_coverage_router,
+)
 from backend.api_v1.recruitment_candidate.recruitment_candidate_views import (
     router as candidate_router,
 )
@@ -497,3 +500,4 @@ router.include_router(employee_mission_kpi_router)
 router.include_router(employee_mission_dimension_link_router)
 router.include_router(employee_mission_comment_router)
 router.include_router(employee_development_vision_router)
+router.include_router(testing_coverage_router)

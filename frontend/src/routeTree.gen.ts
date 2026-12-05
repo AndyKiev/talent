@@ -66,6 +66,7 @@ import { Route as DeveloperAd_checkIndexRouteImport } from './routes/developer/a
 import { Route as CandidatesCandidateIdIndexRouteImport } from './routes/candidates/$candidateId/index'
 import { Route as AdminUser_groups_groupIndexRouteImport } from './routes/admin/user_groups_group/index'
 import { Route as AdminTrainingIndexRouteImport } from './routes/admin/training/index'
+import { Route as AdminTestingIndexRouteImport } from './routes/admin/testing/index'
 import { Route as AdminTalentIndexRouteImport } from './routes/admin/talent/index'
 import { Route as AdminStructureIndexRouteImport } from './routes/admin/structure/index'
 import { Route as AdminReviewersIndexRouteImport } from './routes/admin/reviewers/index'
@@ -465,6 +466,11 @@ const AdminTrainingIndexRoute = AdminTrainingIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminTrainingRouteRoute,
+} as any)
+const AdminTestingIndexRoute = AdminTestingIndexRouteImport.update({
+  id: '/admin/testing/',
+  path: '/admin/testing/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AdminTalentIndexRoute = AdminTalentIndexRouteImport.update({
   id: '/',
@@ -1112,6 +1118,7 @@ export interface FileRoutesByFullPath {
   '/admin/reviewers/': typeof AdminReviewersIndexRoute
   '/admin/structure': typeof AdminStructureIndexRoute
   '/admin/talent/': typeof AdminTalentIndexRoute
+  '/admin/testing': typeof AdminTestingIndexRoute
   '/admin/training/': typeof AdminTrainingIndexRoute
   '/admin/user_groups_group/': typeof AdminUser_groups_groupIndexRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdIndexRoute
@@ -1243,6 +1250,7 @@ export interface FileRoutesByTo {
   '/admin/reviewers': typeof AdminReviewersIndexRoute
   '/admin/structure': typeof AdminStructureIndexRoute
   '/admin/talent': typeof AdminTalentIndexRoute
+  '/admin/testing': typeof AdminTestingIndexRoute
   '/admin/training': typeof AdminTrainingIndexRoute
   '/admin/user_groups_group': typeof AdminUser_groups_groupIndexRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdIndexRoute
@@ -1400,6 +1408,7 @@ export interface FileRoutesById {
   '/admin/reviewers/': typeof AdminReviewersIndexRoute
   '/admin/structure/': typeof AdminStructureIndexRoute
   '/admin/talent/': typeof AdminTalentIndexRoute
+  '/admin/testing/': typeof AdminTestingIndexRoute
   '/admin/training/': typeof AdminTrainingIndexRoute
   '/admin/user_groups_group/': typeof AdminUser_groups_groupIndexRoute
   '/candidates/$candidateId/': typeof CandidatesCandidateIdIndexRoute
@@ -1560,6 +1569,7 @@ export interface FileRouteTypes {
     | '/admin/reviewers/'
     | '/admin/structure'
     | '/admin/talent/'
+    | '/admin/testing'
     | '/admin/training/'
     | '/admin/user_groups_group/'
     | '/candidates/$candidateId'
@@ -1691,6 +1701,7 @@ export interface FileRouteTypes {
     | '/admin/reviewers'
     | '/admin/structure'
     | '/admin/talent'
+    | '/admin/testing'
     | '/admin/training'
     | '/admin/user_groups_group'
     | '/candidates/$candidateId'
@@ -1847,6 +1858,7 @@ export interface FileRouteTypes {
     | '/admin/reviewers/'
     | '/admin/structure/'
     | '/admin/talent/'
+    | '/admin/testing/'
     | '/admin/training/'
     | '/admin/user_groups_group/'
     | '/candidates/$candidateId/'
@@ -1985,6 +1997,7 @@ export interface RootRouteChildren {
   AdminJobsIndexRoute: typeof AdminJobsIndexRoute
   AdminPersonsIndexRoute: typeof AdminPersonsIndexRoute
   AdminStructureIndexRoute: typeof AdminStructureIndexRoute
+  AdminTestingIndexRoute: typeof AdminTestingIndexRoute
   DeveloperAd_checkIndexRoute: typeof DeveloperAd_checkIndexRoute
   DeveloperAudit_logIndexRoute: typeof DeveloperAudit_logIndexRoute
   DeveloperDb_tablesIndexRoute: typeof DeveloperDb_tablesIndexRoute
@@ -2401,6 +2414,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/training/'
       preLoaderRoute: typeof AdminTrainingIndexRouteImport
       parentRoute: typeof AdminTrainingRouteRoute
+    }
+    '/admin/testing/': {
+      id: '/admin/testing/'
+      path: '/admin/testing'
+      fullPath: '/admin/testing'
+      preLoaderRoute: typeof AdminTestingIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/admin/talent/': {
       id: '/admin/talent/'
@@ -3730,6 +3750,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminJobsIndexRoute: AdminJobsIndexRoute,
   AdminPersonsIndexRoute: AdminPersonsIndexRoute,
   AdminStructureIndexRoute: AdminStructureIndexRoute,
+  AdminTestingIndexRoute: AdminTestingIndexRoute,
   DeveloperAd_checkIndexRoute: DeveloperAd_checkIndexRoute,
   DeveloperAudit_logIndexRoute: DeveloperAudit_logIndexRoute,
   DeveloperDb_tablesIndexRoute: DeveloperDb_tablesIndexRoute,

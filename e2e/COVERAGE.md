@@ -45,6 +45,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | candidates | /candidates, /candidates/$candidateId | — | — | NONE | — |
 | interviews | /interviews | — | — | NONE | — |
 | training | /training, /training/state, /training/types | — | — | NONE | — |
+| testing (coverage report) | (API only; UI on /admin/testing) | — | backend/tests/api/test_testing.py | FULL (API) | 2026-10-03 |
 | process roles (processes, roles, holders, links, active context, people review visibility) | (API only; UI on /developer/process_roles) | — | backend/tests/api/test_process_roles.py | FULL (API) | 2026-12-04 |
 | developer | /developer/* (audit_log, catalog, security, settings, translations, process_roles, event_apply) | — | — | NONE | — |
 | settings | /settings, /settings/$groupKey | — | — | NONE | — |
