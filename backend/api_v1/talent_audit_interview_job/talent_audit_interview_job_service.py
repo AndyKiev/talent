@@ -1,3 +1,4 @@
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,11 +9,18 @@ from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_messag
     TalentAuditInterviewJobDeleteSuccess,
     TalentAuditInterviewJobNotFound,
 )
+from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_model import (
+    TalentAuditInterviewJob,
+)
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_repository import (
     TalentAuditInterviewJobRepository,
 )
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_schema import (
     TalentAuditInterviewJob as TalentAuditInterviewJobSchema,
+)
+from backend.api_v1.talent_audit_job.talent_audit_job_model import TalentAuditJob
+from backend.api_v1.talent_audit_job_status.talent_audit_job_status_model import (
+    TalentAuditJobStatus,
 )
 from backend.api_v1.talent_audit_job_status.talent_audit_job_status_repository import (
     TalentAuditJobStatusRepository,
@@ -42,16 +50,31 @@ class TalentAuditInterviewJobService(BaseService):
         return [TalentAuditInterviewJobSchema.model_validate(r) for r in records]
 
     async def _reopen_audit_job(self, record) -> None:
-        audit_job = record.talent_audit_job
-        if audit_job is None or audit_job.status is None or audit_job.status.key != STATUS_KEY_CLOSED:
+        audit_job_id = record.talent_audit_job_id
+        status_key = await self.session.scalar(
+            select(TalentAuditJobStatus.key)
+            .join(TalentAuditJob, TalentAuditJob.status_id == TalentAuditJobStatus.id)
+            .where(TalentAuditJob.id == audit_job_id)
+        )
+        if status_key != STATUS_KEY_CLOSED:
             return
-        if any(ij.id != record.id for ij in audit_job.interview_jobs or []):
+        other_assessment = await self.session.scalar(
+            select(TalentAuditInterviewJob.id)
+            .where(
+                TalentAuditInterviewJob.talent_audit_job_id == audit_job_id,
+                TalentAuditInterviewJob.id != record.id,
+            )
+            .limit(1)
+        )
+        if other_assessment is not None:
             return
         created_id = await TalentAuditJobStatusRepository(session=self.session).get_id_by_field(
             "key", STATUS_KEY_CREATED
         )
         if created_id is not None:
-            audit_job.status_id = created_id
+            await self.session.execute(
+                update(TalentAuditJob).where(TalentAuditJob.id == audit_job_id).values(status_id=created_id)
+            )
 
     async def delete_interview_job(self, record_id: int) -> None:
         record = await self.get_by_id(record_id)
