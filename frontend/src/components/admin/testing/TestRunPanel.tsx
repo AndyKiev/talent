@@ -219,6 +219,13 @@ export function TestRunPanel({ suites, selected, onSelect, passwordLogin }: Test
                             variant={run.cleanliness_state === "dirty" ? "filled" : "outlined"}
                             label={getString(CLEANLINESS_LABEL_KEY[run.cleanliness_state])}
                         />
+                        {run.teardown_issues.length > 0 ? (
+                            <Chip
+                                size="small"
+                                color="error"
+                                label={`${getString("testRunTeardownIssues")} ${run.teardown_issues.length}`}
+                            />
+                        ) : null}
                     </Stack>
                     <Typography
                         variant="caption"
@@ -232,6 +239,15 @@ export function TestRunPanel({ suites, selected, onSelect, passwordLogin }: Test
                         {running && run.current ? ` | ${run.current}` : ""}
                         {idle ? ` | ${getString("testRunIdle", { time: formatSeconds(run.idle_seconds) })}` : ""}
                     </Typography>
+                    {run.teardown_issues.length > 0 ? (
+                        <Alert severity="warning" sx={{ mt: 1 }}>
+                            {getString("testRunTeardownHint")}
+                            <Box component="pre" sx={{ m: 0, mt: 0.5, fontSize: "0.75rem", whiteSpace: "pre-wrap" }}>
+                                {run.teardown_issues.join("
+")}
+                            </Box>
+                        </Alert>
+                    ) : null}
                     {run.cleanliness.length > 0 ? (
                         <Box
                             component="pre"

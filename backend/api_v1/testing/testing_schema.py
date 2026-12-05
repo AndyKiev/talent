@@ -79,5 +79,6 @@ class RunStatus(BaseModel):
     idle_seconds: float
     eta_seconds: int | None
     cleanliness: list[str]
+    teardown_issues: list[str] = []
     cleanliness_state: str
     output: str

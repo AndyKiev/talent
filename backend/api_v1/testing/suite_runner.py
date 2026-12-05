@@ -66,6 +66,8 @@ class RunState:
     last_event: float = field(default_factory=time.monotonic)
     lines: deque = field(default_factory=lambda: deque(maxlen=OUTPUT_TAIL_LINES))
     cleanliness: list[str] = field(default_factory=list)
+    teardown_issues: list[str] = field(default_factory=list)
+    seen: set = field(default_factory=set)
     process: subprocess.Popen | None = None
     section: str = ""
 
@@ -149,6 +151,7 @@ def status(run: RunState) -> dict:
         "idle_seconds": round(now - run.last_event, 1) if run.state == STATE_RUNNING else 0.0,
         "eta_seconds": eta,
         "cleanliness": list(run.cleanliness),
+        "teardown_issues": list(run.teardown_issues),
         "cleanliness_state": cleanliness_state(run.cleanliness),
         "output": "\n".join(run.lines),
     }
@@ -265,7 +268,7 @@ def _finish(run: RunState, exit_code: int) -> None:
         if exit_code != 0 and run.failed == 0:
             run.failed = 1
         run.skipped = counts["skipped"]
-        run.xfailed = counts["xfailed"]
+        run.xfailed = max(counts["xfailed"] - sum(issue.endswith("(XFAIL)") for issue in run.teardown_issues), 0)
         run.xpassed = counts["xpassed"]
     run.deselected = counts["deselected"]
     run.process = None
@@ -290,10 +293,17 @@ def _absorb(run: RunState, line: str) -> None:
     verdict = _VERDICT.search(line)
     if not verdict or run.section not in RUNNING_SECTIONS:
         return
-    run.done += 1
-    run.current = verdict.group("name")
-    run.last_event = time.monotonic()
+    name = verdict.group("name")
     kind = verdict.group("verdict")
+    run.last_event = time.monotonic()
+    if name in run.seen:
+        run.teardown_issues.append(f"{name} ({kind})")
+        if kind in {"FAILED", "ERROR"}:
+            run.failed += 1
+        return
+    run.seen.add(name)
+    run.done += 1
+    run.current = name
     if kind in {"FAILED", "ERROR"}:
         run.failed += 1
     elif kind == "SKIPPED":

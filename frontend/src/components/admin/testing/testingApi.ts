@@ -86,6 +86,7 @@ export interface RunStatus {
     idle_seconds: number;
     eta_seconds: number | null;
     cleanliness: string[];
+    teardown_issues: string[];
     cleanliness_state: CleanlinessState;
     output: string;
 }
