@@ -1,4 +1,5 @@
 import datetime
+import time
 
 import httpx
 import pytest
@@ -16,6 +17,9 @@ USER_GROUPS = "/admin/user_groups"
 
 MISSING_ID = 999999999
 INTERVIEWER_GROUP = "interviewer"
+
+CLEANUP_ATTEMPTS = 5
+GONE = (200, 404)
 
 TASK_RESET_PATH = {
     "created": [],
@@ -49,6 +53,28 @@ def _client(base_url: str, token: str) -> httpx.Client:
     return httpx.Client(base_url=base_url, headers={"Authorization": f"Bearer {token}"}, timeout=30)
 
 
+def _retry(call, codes: tuple[int, ...]) -> httpx.Response | None:
+    response = None
+    for attempt in range(CLEANUP_ATTEMPTS):
+        try:
+            response = call()
+        except httpx.TransportError:
+            response = None
+        if response is not None and response.status_code in codes:
+            return response
+        time.sleep(0.2 * (attempt + 1))
+    return response
+
+
+def _purge(api: httpx.Client, path: str) -> bool:
+    response = _retry(lambda: api.delete(path), GONE)
+    return response is not None and response.status_code in GONE
+
+
+def _assert_clean(leftovers: list[str]) -> None:
+    assert not leftovers, f"Recruitment cleanup left rows behind: {leftovers}"
+
+
 class Recruitment:
     def __init__(self, api: httpx.Client, job_id: int, group_id: int):
         self.api = api
@@ -56,6 +82,8 @@ class Recruitment:
         self.group_id = group_id
         self.task_ids: list[int] = []
         self.candidate_ids: list[int] = []
+        self.application_ids: list[int] = []
+        self.interview_ids: list[int] = []
 
     def task(self, openings: int = 1, with_group: bool = True) -> dict:
         body = {"job_id": self.job_id, "openings": openings, "comment": unique_name("task")}
@@ -84,7 +112,9 @@ class Recruitment:
         if candidate_id is None:
             candidate_id = self.candidate()["id"]
         body = {"candidate_id": candidate_id, "recruitment_task_id": task_id}
-        return _ok(self.api.post(APPS, json=body), 201)["data"]
+        data = _ok(self.api.post(APPS, json=body), 201)["data"]
+        self.application_ids.append(data["id"])
+        return data
 
     def interview(self, application_id: int, interviewer_ids: list[int]) -> dict:
         body = {
@@ -93,7 +123,9 @@ class Recruitment:
             "location": unique_name("room"),
             "interviewer_ids": interviewer_ids,
         }
-        return _ok(self.api.post(INTERVIEWS, json=body), 201)["data"]
+        data = _ok(self.api.post(INTERVIEWS, json=body), 201)["data"]
+        self.interview_ids.append(data["id"])
+        return data
 
     def move_task(self, task_id: int, key: str) -> httpx.Response:
         return self.api.post(f"{TASKS}/{task_id}/status", json={"status_key": key})
@@ -107,18 +139,38 @@ class Recruitment:
     def app_status(self, application_id: int) -> str:
         return _ok(self.api.get(f"{APPS}/{application_id}"))["status"]["name"]
 
+    def _task_application_ids(self, task_id: int) -> list[int]:
+        response = _retry(lambda: self.api.get(APPS, params={"recruitment_task_id": task_id}), (200,))
+        if response is None or response.status_code != 200:
+            return []
+        return [a["id"] for a in response.json()]
+
+    def _reset_task(self, task_id: int) -> None:
+        response = _retry(lambda: self.api.get(f"{TASKS}/{task_id}"), GONE)
+        if response is None or response.status_code != 200:
+            return
+        for key in TASK_RESET_PATH.get(response.json()["status"]["name"], []):
+            _retry(lambda key=key: self.move_task(task_id, key), (200,))
+
     def cleanup(self) -> None:
+        leftovers = []
+        for interview_id in self.interview_ids:
+            if not _purge(self.api, f"{INTERVIEWS}/{interview_id}"):
+                leftovers.append(f"interview {interview_id}")
+        application_ids = list(self.application_ids)
         for task_id in self.task_ids:
-            for app in self.api.get(APPS, params={"recruitment_task_id": task_id}).json():
-                self.api.delete(f"{APPS}/{app['id']}")
-            response = self.api.get(f"{TASKS}/{task_id}")
-            if response.status_code != 200:
-                continue
-            for key in TASK_RESET_PATH.get(response.json()["status"]["name"], []):
-                self.move_task(task_id, key)
-            self.api.delete(f"{TASKS}/{task_id}")
+            application_ids += self._task_application_ids(task_id)
+        for application_id in dict.fromkeys(application_ids):
+            if not _purge(self.api, f"{APPS}/{application_id}"):
+                leftovers.append(f"application {application_id}")
+        for task_id in self.task_ids:
+            self._reset_task(task_id)
+            if not _purge(self.api, f"{TASKS}/{task_id}"):
+                leftovers.append(f"task {task_id}")
         for candidate_id in self.candidate_ids:
-            self.api.delete(f"{CANDIDATES}/{candidate_id}")
+            if not _purge(self.api, f"{CANDIDATES}/{candidate_id}"):
+                leftovers.append(f"candidate {candidate_id}")
+        _assert_clean(leftovers)
 
 
 @pytest.fixture(scope="module")
@@ -148,7 +200,7 @@ def _create_requirement_group(api: httpx.Client, job_id: int) -> int:
 def requirement_group_id(api: httpx.Client, job_ids: list[int]):
     group_id = _create_requirement_group(api, job_ids[0])
     yield group_id
-    api.delete(f"{REQ_GROUPS}/{group_id}")
+    _assert_clean([] if _purge(api, f"{REQ_GROUPS}/{group_id}") else [f"job_requirement_group {group_id}"])
 
 
 @pytest.fixture(scope="module")
@@ -168,9 +220,12 @@ def interviewer_ids(api: httpx.Client, admin_id: int, employees: list[dict], int
     managers.sort(key=lambda i: i not in members)
     picked = managers[:2]
     yield picked
-    for employee_id in picked:
-        if employee_id not in members:
-            api.delete(f"/employees/{employee_id}/groups/{interviewer_group_id}")
+    leftovers = [
+        f"Interviewer link of employee {employee_id}"
+        for employee_id in picked
+        if employee_id not in members and not _purge(api, f"/employees/{employee_id}/groups/{interviewer_group_id}")
+    ]
+    _assert_clean(leftovers)
 
 
 @pytest.fixture(scope="module")
@@ -265,7 +320,7 @@ def test_task_rejects_requirement_group_of_another_job(api: httpx.Client, rec: R
         assert patch.status_code == 400, patch.text
         assert _ok(api.get(f"{TASKS}/{task['id']}"))["job_requirement_group_id"] is None
     finally:
-        api.delete(f"{REQ_GROUPS}/{foreign_group_id}")
+        _purge(api, f"{REQ_GROUPS}/{foreign_group_id}")
 
 
 def test_task_start_requires_requirement_group(rec: Recruitment):
