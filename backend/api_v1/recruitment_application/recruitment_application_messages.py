@@ -56,6 +56,15 @@ class RecruitmentApplicationNoOpenings(DomainError):
         super().__init__(self.fallback)
 
 
+class RecruitmentApplicationTaskClosed(DomainError):
+    message_key = "candidateApplicationTaskClosed"
+
+    def __init__(self, task_id: int) -> None:
+        self.template_vars = {"id": task_id}
+        self.fallback = f"Recruitment task {task_id} is closed and accepts no new applications"
+        super().__init__(self.fallback)
+
+
 class RecruitmentApplicationDeleteError(DeleteError):
     message_key = "candidateApplicationDeleteError"
 

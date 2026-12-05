@@ -20,6 +20,7 @@ from backend.api_v1.recruitment_application.recruitment_application_messages imp
     RecruitmentApplicationNoOpenings,
     RecruitmentApplicationNotFound,
     RecruitmentApplicationStatusChangeSuccess,
+    RecruitmentApplicationTaskClosed,
 )
 from backend.api_v1.recruitment_application.recruitment_application_model import (
     RecruitmentApplication,
@@ -48,7 +49,20 @@ from backend.api_v1.recruitment_application_status.recruitment_application_statu
 from backend.api_v1.recruitment_application_status.recruitment_application_status_repository import (
     RecruitmentApplicationStatusRepository,
 )
+from backend.api_v1.recruitment_candidate.recruitment_candidate_messages import (
+    RecruitmentCandidateNotFound,
+)
+from backend.api_v1.recruitment_task.recruitment_task_messages import (
+    RecruitmentTaskNotFound,
+)
 from backend.api_v1.recruitment_task.recruitment_task_model import RecruitmentTask
+from backend.api_v1.recruitment_task.recruitment_task_state_machine import (
+    CLOSED_STATUS_KEYS,
+    RecruitmentTaskStatusKey,
+)
+from backend.api_v1.recruitment_task_status.recruitment_task_status_model import (
+    RecruitmentTaskStatus,
+)
 
 
 class RecruitmentApplicationService(BaseService):
@@ -162,9 +176,29 @@ class RecruitmentApplicationService(BaseService):
         records = await self.get_all(params=filters or None, sort=["created_at", "id"])
         return await self._enrich_many([RecruitmentApplicationSchema.model_validate(r) for r in records])
 
+    async def _validate_targets(self, app_in: RecruitmentApplicationCreate) -> None:
+        session = self.repository.session
+        task_status = (
+            await session.execute(
+                select(RecruitmentTaskStatus.name)
+                .join(RecruitmentTask, RecruitmentTask.status_id == RecruitmentTaskStatus.id)
+                .where(RecruitmentTask.id == app_in.recruitment_task_id)
+            )
+        ).scalar_one_or_none()
+        if task_status is None:
+            raise await self._resolve_domain_error(RecruitmentTaskNotFound(app_in.recruitment_task_id))
+        if RecruitmentTaskStatusKey(task_status) in CLOSED_STATUS_KEYS:
+            raise await self._resolve_domain_error(RecruitmentApplicationTaskClosed(app_in.recruitment_task_id))
+        candidate_id = (
+            await session.execute(select(RecruitmentCandidate.id).where(RecruitmentCandidate.id == app_in.candidate_id))
+        ).scalar_one_or_none()
+        if candidate_id is None:
+            raise await self._resolve_domain_error(RecruitmentCandidateNotFound(app_in.candidate_id))
+
     async def create_candidate_application(
         self, app_in: RecruitmentApplicationCreate
     ) -> MutationResponse[RecruitmentApplicationSchema]:
+        await self._validate_targets(app_in)
         existing = await self.get_all(
             params={
                 "candidate_id": app_in.candidate_id,

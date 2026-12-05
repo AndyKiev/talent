@@ -486,33 +486,45 @@ def test_hire_then_fulfill_closes_the_task(api: httpx.Client, rec: Recruitment):
     assert reopened["in_process_at"] == fulfilled["in_process_at"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Unknown recruitment_task_id hits the FK, the IntegrityError is reported as "
-        "'already applied' (400), not 404 - "
-        "backend/api_v1/recruitment_application/recruitment_application_service.py:188"
-    ),
-)
 def test_application_to_missing_task_returns_404(api: httpx.Client, rec: Recruitment):
     candidate = rec.candidate()
     response = api.post(APPS, json={"candidate_id": candidate["id"], "recruitment_task_id": MISSING_ID})
     assert response.status_code == 404, response.text
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "No closed-task guard: a candidate can be applied to a rejected vacancy - "
-        "backend/api_v1/recruitment_application/recruitment_application_service.py:165"
-    ),
-)
-def test_cannot_apply_to_a_closed_task(api: httpx.Client, rec: Recruitment):
+def test_application_for_missing_candidate_returns_404(api: httpx.Client, rec: Recruitment):
+    task = rec.task()
+    response = api.post(APPS, json={"candidate_id": MISSING_ID, "recruitment_task_id": task["id"]})
+    assert response.status_code == 404, response.text
+    assert _ok(api.get(APPS, params={"recruitment_task_id": task["id"]})) == []
+
+
+def test_cannot_apply_to_a_rejected_task(api: httpx.Client, rec: Recruitment):
     task = rec.task()
     _ok(rec.move_task(task["id"], "rejected"))
     candidate = rec.candidate()
     response = api.post(APPS, json={"candidate_id": candidate["id"], "recruitment_task_id": task["id"]})
     assert response.status_code == 400, response.text
+    assert _ok(api.get(APPS, params={"recruitment_task_id": task["id"]})) == []
+
+
+def test_cannot_apply_to_a_fulfilled_task(api: httpx.Client, rec: Recruitment):
+    task = rec.started_task()
+    hired = rec.application(task["id"])
+    _ok(rec.move_app(hired["id"], "offer"))
+    _ok(rec.move_app(hired["id"], "hired"))
+    _ok(rec.move_task(task["id"], "fulfilled"))
+    candidate = rec.candidate()
+    response = api.post(APPS, json={"candidate_id": candidate["id"], "recruitment_task_id": task["id"]})
+    assert response.status_code == 400, response.text
+    assert [a["id"] for a in _ok(api.get(APPS, params={"recruitment_task_id": task["id"]}))] == [hired["id"]]
+
+
+def test_can_apply_again_after_task_is_reopened(rec: Recruitment):
+    task = rec.task()
+    _ok(rec.move_task(task["id"], "rejected"))
+    _ok(rec.move_task(task["id"], "created"))
+    assert rec.application(task["id"])["status"]["name"] == "applied"
 
 
 def test_interview_moves_application_to_interview_stage(rec: Recruitment, interviewer_ids: list[int]):
@@ -599,19 +611,26 @@ def test_interview_update_location_and_interviewers(api: httpx.Client, rec: Recr
     assert [i["employee_id"] for i in swapped["interviewers"]] == [interviewer_ids[1]]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Re-sending the current interviewer list clears and re-inserts the same rows in one flush; "
-        "inserts run before the orphan deletes and hit uq_recruitment_interview_interviewer - "
-        "backend/api_v1/recruitment_interview/recruitment_interview_service.py:298"
-    ),
-)
 def test_interview_update_keeping_the_same_interviewer(api: httpx.Client, rec: Recruitment, interviewer_ids: list[int]):
     app = rec.application(rec.task()["id"])
     interview = rec.interview(app["id"], interviewer_ids[:1])
     response = api.patch(f"{INTERVIEWS}/{interview['id']}", json={"interviewer_ids": interviewer_ids[:1]})
     assert response.status_code == 200, response.text
+    links = response.json()["data"]["interviewers"]
+    assert [i["employee_id"] for i in links] == interviewer_ids[:1]
+    assert [i["id"] for i in links] == [i["id"] for i in interview["interviewers"]]
+
+
+def test_interview_update_adding_to_the_current_interviewers(
+    api: httpx.Client, rec: Recruitment, interviewer_ids: list[int]
+):
+    if len(interviewer_ids) < 2:
+        pytest.skip("Needs two non-admin managers")
+    app = rec.application(rec.task()["id"])
+    interview = rec.interview(app["id"], interviewer_ids[:1])
+    response = api.patch(f"{INTERVIEWS}/{interview['id']}", json={"interviewer_ids": interviewer_ids[:2]})
+    assert response.status_code == 200, response.text
+    assert sorted(i["employee_id"] for i in response.json()["data"]["interviewers"]) == sorted(interviewer_ids[:2])
 
 
 def test_interview_delete(api: httpx.Client, rec: Recruitment, interviewer_ids: list[int]):

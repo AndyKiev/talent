@@ -295,9 +295,13 @@ class RecruitmentInterviewService(BaseService):
         if data.interviewer_ids is not None:
             interviewer_ids = list(dict.fromkeys(data.interviewer_ids))
             await self._validate_managers(interviewer_ids)
-            orm_record.interviewers.clear()
+            wanted = set(interviewer_ids)
+            current = {link.employee_id for link in orm_record.interviewers}
+            for link in [link for link in orm_record.interviewers if link.employee_id not in wanted]:
+                orm_record.interviewers.remove(link)
             for eid in interviewer_ids:
-                orm_record.interviewers.append(RecruitmentInterviewInterviewer(employee_id=eid))
+                if eid not in current:
+                    orm_record.interviewers.append(RecruitmentInterviewInterviewer(employee_id=eid))
             await self._add_to_interviewer_group(interviewer_ids)
         await self.session.commit()
         self.session.expunge(orm_record)
