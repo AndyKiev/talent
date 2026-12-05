@@ -443,11 +443,11 @@ router.include_router(process_role_active_context_router)
 router.include_router(oversight_manager_router)
 router.include_router(oversight_assignment_router)
 router.include_router(access_test_context_router)
+router.include_router(ad_check_router)
 
 router.include_router(setting_value_type_router)
 router.include_router(app_setting_router)
 router.include_router(user_setting_router)
-router.include_router(ad_check_router)
 
 router.include_router(region_router)
 router.include_router(department_region_link_router)
