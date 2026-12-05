@@ -602,6 +602,7 @@ def test_patch_unknown_status_is_client_error(
         ),
         ("PATCH", f"{INTERVIEWS}/{MISSING_ID}", {"interview_date": "2026-01-15"}),
         ("DELETE", f"{INTERVIEWS}/{MISSING_ID}", None),
+        ("DELETE", f"{INTERVIEW_JOBS}/{MISSING_ID}", None),
     ],
 )
 def test_groupless_employee_cannot_write(plain_client: httpx.Client, method: str, path: str, body: dict | None):
@@ -609,13 +610,60 @@ def test_groupless_employee_cannot_write(plain_client: httpx.Client, method: str
     assert resp.status_code == 403, resp.text
 
 
-@pytest.mark.parametrize(
-    ("method", "path"),
-    [
-        ("GET", f"{INTERVIEW_JOBS}/by_interview/{MISSING_ID}"),
-        ("DELETE", f"{INTERVIEW_JOBS}/{MISSING_ID}"),
-    ],
-)
-def test_groupless_employee_cannot_touch_interview_jobs(plain_client: httpx.Client, method: str, path: str):
-    resp = plain_client.request(method, path)
-    assert resp.status_code == 403, resp.text
+def test_employee_reads_own_audit(plain_client: httpx.Client, audit: dict, two_jobs: list[dict], subject: dict):
+    by_employee = plain_client.get(f"{AUDITS}/by_employee/{subject['id']}")
+    assert by_employee.status_code == 200, by_employee.text
+    assert by_employee.json()["id"] == audit["id"]
+    assert plain_client.get(f"{AUDITS}/{audit['id']}").status_code == 200
+
+    jobs = plain_client.get(f"{AUDIT_JOBS}/by_talent_audit/{audit['id']}")
+    assert jobs.status_code == 200, jobs.text
+    assert sorted(j["id"] for j in jobs.json()) == sorted(j["id"] for j in two_jobs)
+    assert plain_client.get(f"{AUDIT_JOBS}/{two_jobs[0]['id']}").status_code == 200
+
+    listed = plain_client.get(AUDITS)
+    assert listed.status_code == 200, listed.text
+    assert {r["employee_id"] for r in listed.json()} == {subject["id"]}
+    assert {r["talent_audit_id"] for r in plain_client.get(AUDIT_JOBS).json()} == {audit["id"]}
+
+
+def test_employee_cannot_read_own_interviews(
+    api: httpx.Client, plain_client: httpx.Client, audit: dict, two_jobs: list[dict], lookups: dict
+):
+    created = api.post(INTERVIEWS, json=_interview_body(audit, lookups, [(two_jobs[0], lookups["links"][0])]))
+    assert created.status_code == 201, created.text
+    interview_id = created.json()["data"]["id"]
+    interview_job_id = api.get(f"{INTERVIEW_JOBS}/by_interview/{interview_id}").json()[0]["id"]
+
+    for path in (
+        f"{INTERVIEWS}/by_talent_audit/{audit['id']}",
+        f"{INTERVIEWS}/{interview_id}",
+        f"{INTERVIEWS}/free_jobs/{audit['id']}",
+        f"{INTERVIEW_JOBS}/by_interview/{interview_id}",
+        f"{INTERVIEW_JOBS}/{interview_job_id}",
+    ):
+        assert plain_client.get(path).status_code == 403, path
+        assert api.get(path).status_code == 200, path
+
+    listed = plain_client.get(INTERVIEWS)
+    assert listed.status_code == 200, listed.text
+    assert interview_id not in {r["id"] for r in listed.json()}
+
+
+def test_employee_cannot_read_other_audit(api: httpx.Client, plain_client: httpx.Client, subject: dict):
+    others = [r for r in api.get(AUDITS).json() if r["employee_id"] != subject["id"]]
+    if not others:
+        pytest.skip("Needs a talent audit of another employee")
+    other = others[0]
+
+    for path in (
+        f"{AUDITS}/{other['id']}",
+        f"{AUDITS}/by_employee/{other['employee_id']}",
+        f"{AUDIT_JOBS}/by_talent_audit/{other['id']}",
+        f"{INTERVIEWS}/by_talent_audit/{other['id']}",
+    ):
+        assert plain_client.get(path).status_code == 403, path
+        assert api.get(path).status_code == 200, path
+
+    visible = {r["employee_id"] for r in plain_client.get(AUDITS).json()}
+    assert other["employee_id"] not in visible
