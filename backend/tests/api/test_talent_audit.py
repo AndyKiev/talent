@@ -24,6 +24,7 @@ JOBS = "/jobs"
 ME_PATH = "/jwt/users/me"
 EVENT_STATUSES = "/admin/employee_events/employee_event_statuses"
 MISSING_ID = 2_000_000_000
+CLEANUP_ATTEMPTS = 3
 
 
 def _purge_person(api: httpx.Client, first_name: str, last_name: str) -> None:
@@ -36,7 +37,7 @@ def _purge_person(api: httpx.Client, first_name: str, last_name: str) -> None:
         api.delete(f"{PERSONS}/{match['person_id']}")
 
 
-def _wipe_audit(api: httpx.Client, audit_id: int) -> None:
+def _wipe_audit_once(api: httpx.Client, audit_id: int) -> None:
     interviews = api.get(f"{INTERVIEWS}/by_talent_audit/{audit_id}")
     if interviews.status_code == 200:
         for interview in interviews.json():
@@ -46,6 +47,26 @@ def _wipe_audit(api: httpx.Client, audit_id: int) -> None:
         for job in jobs.json():
             api.delete(f"{AUDIT_JOBS}/{job['id']}")
     api.delete(f"{AUDITS}/{audit_id}")
+
+
+def _retry_transport(action, *args) -> None:
+    for _ in range(CLEANUP_ATTEMPTS):
+        try:
+            action(*args)
+        except httpx.TransportError:
+            continue
+        else:
+            return
+
+
+def _wipe_audit(api: httpx.Client, audit_id: int) -> None:
+    for _ in range(CLEANUP_ATTEMPTS):
+        _retry_transport(_wipe_audit_once, api, audit_id)
+        try:
+            if api.get(f"{AUDITS}/{audit_id}").status_code == 404:
+                return
+        except httpx.TransportError:
+            continue
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -173,7 +194,7 @@ def subject(api: httpx.Client, lookups: dict, target_jobs: list[int]):
             existing = api.get(f"{AUDITS}/by_employee/{employee_id}")
             if existing.status_code == 200:
                 _wipe_audit(api, existing.json()["id"])
-        _purge_person(api, body["first_name"], body["last_name"])
+        _retry_transport(_purge_person, api, body["first_name"], body["last_name"])
 
 
 @pytest.fixture(scope="module")
@@ -551,7 +572,7 @@ def test_deleting_interview_job_reopens_audit_job(api: httpx.Client, audit: dict
 )
 @pytest.mark.parametrize("target", ["audit", "audit_job", "interview"])
 def test_patch_unknown_status_is_client_error(
-    api: httpx.Client, audit: dict, two_jobs: list[dict], lookups: dict, target: str
+    api: httpx.Client, base_url: str, token: str, audit: dict, two_jobs: list[dict], lookups: dict, target: str
 ):
     if target == "audit":
         path = f"{AUDITS}/{audit['id']}"
@@ -561,7 +582,8 @@ def test_patch_unknown_status_is_client_error(
         created = api.post(INTERVIEWS, json=_interview_body(audit, lookups, [(two_jobs[0], lookups["links"][0])]))
         assert created.status_code == 201, created.text
         path = f"{INTERVIEWS}/{created.json()['data']['id']}"
-    resp = api.patch(path, json={"status_id": MISSING_ID})
+    with httpx.Client(base_url=base_url, headers={"Authorization": f"Bearer {token}"}, timeout=30) as isolated:
+        resp = isolated.patch(path, json={"status_id": MISSING_ID})
     assert resp.status_code in (400, 404, 422), resp.text
 
 
