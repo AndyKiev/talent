@@ -28,12 +28,14 @@ from backend.api_v1.planning.plan_scope_default.plan_scope_default_repository im
 )
 from backend.api_v1.planning.plan_session.plan_session_messages import (
     PlanSessionActiveLimit,
+    PlanSessionCategoryNotFound,
     PlanSessionCategoryOverlap,
     PlanSessionCloseSuccess,
     PlanSessionCreateSuccess,
     PlanSessionDeleteError,
     PlanSessionDeleteSuccess,
     PlanSessionInvalidRange,
+    PlanSessionInvalidTransition,
     PlanSessionNameTaken,
     PlanSessionNoMatchingScopes,
     PlanSessionNotClosed,
@@ -69,6 +71,11 @@ from backend.utils.enums import (
     PLAN_SESSION_ACTIVE_STATUS_KEYS,
     PlanSessionStatusKey,
 )
+
+PLAN_SESSION_TRANSITIONS: dict[str, frozenset[str]] = {
+    PlanSessionStatusKey.PENDING.value: frozenset({PlanSessionStatusKey.OPEN.value}),
+    PlanSessionStatusKey.OPEN.value: frozenset({PlanSessionStatusKey.CLOSED.value}),
+}
 
 
 @dataclass
@@ -114,8 +121,21 @@ class PlanSessionService(BaseService):
                 select(self.repository.model)
                 .where(self.repository.model.id == session_id)
                 .options(selectinload(self.repository.model.status))
+                .execution_options(populate_existing=True)
             )
         ).scalar_one()
+
+    async def _assert_categories_exist(self, category_ids: list[int]) -> None:
+        if not category_ids:
+            return
+        found = set(
+            (
+                await self.session.scalars(select(DepartmentCategory.id).where(DepartmentCategory.id.in_(category_ids)))
+            ).all()
+        )
+        missing = [c for c in category_ids if c not in found]
+        if missing:
+            raise await self._resolve_domain_error(PlanSessionCategoryNotFound(missing))
 
     async def _assert_no_category_overlap(
         self,
@@ -272,6 +292,7 @@ class PlanSessionService(BaseService):
             category_defaults = await self.category_default_repo.get_all(sort="id")
             category_ids = [d.department_category_id for d in category_defaults]
 
+        await self._assert_categories_exist(category_ids)
         await self._assert_no_category_overlap(category_ids, data.start_date, data.end_date)
 
         pending_status_id = await self.get_status_id_by_key(PlanSessionStatusKey.PENDING.value)
@@ -430,21 +451,28 @@ class PlanSessionService(BaseService):
         detail = await self._resolve_domain_success(PlanSessionUpdateSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
-    async def _set_status(self, session_id: int, key: str):
-        orm_record = await self.get_by_id(session_id)
-        status_id = await self.get_status_id_by_key(key)
-        orm_record.plan_session_status_id = status_id
+    async def _set_status(self, orm_record, key: str):
+        orm_record.plan_session_status_id = await self.get_status_id_by_key(key)
         await self.session.commit()
-        return await self._get_with_status(session_id)
+        return await self._get_with_status(orm_record.id)
+
+    async def _transition(self, session_id: int, key: str):
+        orm_record = await self.get_by_id(session_id)
+        current_status = await self.status_repo.get_by_id(orm_record.plan_session_status_id)
+        if key not in PLAN_SESSION_TRANSITIONS.get(current_status.key, frozenset()):
+            raise await self._resolve_domain_error(
+                PlanSessionInvalidTransition(orm_record.name, current_status.key, key)
+            )
+        return await self._set_status(orm_record, key)
 
     async def open_plan_session(self, session_id: int) -> MutationResponse[PlanSessionSchema]:
-        updated = await self._set_status(session_id, PlanSessionStatusKey.OPEN.value)
+        updated = await self._transition(session_id, PlanSessionStatusKey.OPEN.value)
         schema = PlanSessionSchema.model_validate(updated)
         detail = await self._resolve_domain_success(PlanSessionOpenSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
 
     async def close_plan_session(self, session_id: int) -> MutationResponse[PlanSessionSchema]:
-        updated = await self._set_status(session_id, PlanSessionStatusKey.CLOSED.value)
+        updated = await self._transition(session_id, PlanSessionStatusKey.CLOSED.value)
         schema = PlanSessionSchema.model_validate(updated)
         detail = await self._resolve_domain_success(PlanSessionCloseSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
@@ -459,7 +487,7 @@ class PlanSessionService(BaseService):
         if active + 1 > max_active:
             raise await self._resolve_domain_error(PlanSessionRevertBlocked())
 
-        updated = await self._set_status(session_id, PlanSessionStatusKey.OPEN.value)
+        updated = await self._set_status(orm_record, PlanSessionStatusKey.OPEN.value)
         schema = PlanSessionSchema.model_validate(updated)
         detail = await self._resolve_domain_success(PlanSessionRevertSuccess(schema.name))
         return MutationResponse(detail=detail, data=schema)
@@ -490,6 +518,7 @@ class PlanSessionService(BaseService):
             existing_ids = set(existing.scalars().all())
             to_add = [c for c in dict.fromkeys(add_category_ids) if c not in existing_ids]
             if to_add:
+                await self._assert_categories_exist(to_add)
                 await self._assert_no_category_overlap(
                     to_add, session.start_date, session.end_date, exclude_id=session_id
                 )

@@ -128,6 +128,25 @@ class PlanSessionInvalidRange(DomainError):
         super().__init__(self.fallback)
 
 
+class PlanSessionInvalidTransition(DomainError):
+    message_key = "planSessionInvalidTransition"
+
+    def __init__(self, name: str, from_status: str, to_status: str) -> None:
+        self.template_vars = {"name": name, "fromStatus": from_status, "toStatus": to_status}
+        self.fallback = f"Session '{name}' cannot move from '{from_status}' to '{to_status}'."
+        super().__init__(self.fallback)
+
+
+class PlanSessionCategoryNotFound(NotFoundError):
+    message_key = "planSessionCategoryNotFound"
+
+    def __init__(self, category_ids: list[int]) -> None:
+        ids = ", ".join(str(c) for c in category_ids)
+        self.template_vars = {"ids": ids}
+        self.fallback = f"Department category not found: {ids}"
+        super().__init__("DepartmentCategory", "id", ids)
+
+
 class PlanSessionCreateSuccess(CreateSuccess):
     message_key = "planSessionCreateSuccess"
 

@@ -33,24 +33,6 @@ END = datetime.date(2031, 12, 31)
 NEXT_START = datetime.date(2033, 1, 1)
 NEXT_END = datetime.date(2033, 12, 31)
 
-OPEN_CLOSED_BUG = (
-    "PATCH /plan_sessions/{id}/open moves a closed session back to open with no from-state check, "
-    "bypassing the capacity guard of revert - plan_session_service.py:433 (_set_status) / :440"
-)
-CLOSE_PENDING_BUG = (
-    "PATCH /plan_sessions/{id}/close closes a pending session that was never opened - "
-    "_set_status has no from-state check, plan_session_service.py:433 / :446"
-)
-STALE_STATUS_BUG = (
-    "open/close/revert respond with the status loaded before the change: _set_status re-selects the row, "
-    "the identity map keeps the stale selectin status (expire_on_commit=False) - "
-    "plan_session_service.py:438 (_get_with_status at :111)"
-)
-RESYNC_MISSING_CATEGORY_BUG = (
-    "resync with an unknown add_category_ids id hits an uncaught FK IntegrityError on flush -> 500, "
-    "plan_session_service.py:503"
-)
-
 
 def _created(resp: httpx.Response) -> dict:
     assert resp.status_code == 201, resp.text
@@ -313,10 +295,13 @@ def test_create_without_matching_scopes_is_rolled_back(api: httpx.Client, sessio
     assert sessions.make(name=name)["name"] == name
 
 
-def test_create_with_unknown_category_finds_no_scopes(api: httpx.Client, sessions):
+def test_create_with_unknown_category_is_rejected(api: httpx.Client, sessions, world: dict):
     name = unique_name("plan_badcat")
     resp = sessions.post(name=name, department_category_ids=[MISSING_ID])
-    assert resp.status_code == 400, resp.text
+    assert resp.status_code == 404, resp.text
+    assert name not in _session_names(api)
+    resp = sessions.post(name=name, department_category_ids=[world["category_id"], MISSING_ID])
+    assert resp.status_code == 404, resp.text
     assert name not in _session_names(api)
 
 
@@ -442,25 +427,34 @@ def test_revert_blocked_at_active_limit(api: httpx.Client, sessions, world: dict
     assert _status(api, first["id"]) == "open"
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_STATUS_BUG)
 def test_transition_response_carries_the_new_status(api: httpx.Client, sessions):
     session = sessions.make()
     opened = _act(api, session["id"], "open").json()["data"]
     assert opened["status"]["key"] == "open"
+    assert opened["is_active"] is True
+    closed = _act(api, session["id"], "close").json()["data"]
+    assert closed["status"]["key"] == "closed"
+    assert closed["is_active"] is False
+    reverted = _act(api, session["id"], "revert").json()["data"]
+    assert reverted["status"]["key"] == "open"
 
 
-@pytest.mark.xfail(strict=True, reason=OPEN_CLOSED_BUG)
 def test_open_rejected_for_closed_session(api: httpx.Client, sessions):
     session = sessions.make()
     _act(api, session["id"], "open")
     _act(api, session["id"], "close")
     _act(api, session["id"], "open", expected=400)
+    _act(api, session["id"], "close", expected=400)
+    assert _status(api, session["id"]) == "closed"
 
 
-@pytest.mark.xfail(strict=True, reason=CLOSE_PENDING_BUG)
 def test_close_rejected_for_pending_session(api: httpx.Client, sessions):
     session = sessions.make()
     _act(api, session["id"], "close", expected=400)
+    assert _status(api, session["id"]) == "pending"
+    _act(api, session["id"], "open")
+    _act(api, session["id"], "open", expected=400)
+    assert _status(api, session["id"]) == "open"
 
 
 def test_resync_requires_open_session(api: httpx.Client, sessions):
@@ -521,12 +515,12 @@ def test_resync_adds_a_category(api: httpx.Client, sessions, world: dict):
     assert len(_scopes(api, sid)) == 2
 
 
-@pytest.mark.xfail(strict=True, reason=RESYNC_MISSING_CATEGORY_BUG)
 def test_resync_rejects_unknown_category(api: httpx.Client, sessions):
     session = sessions.make()
     _act(api, session["id"], "open")
     resp = api.patch(f"{SESSIONS}/{session['id']}/resync", json={"add_category_ids": [MISSING_ID]})
-    assert resp.status_code in (400, 404), resp.text
+    assert resp.status_code == 404, resp.text
+    assert len(_scopes(api, session["id"])) == 1
 
 
 def test_report_and_matrix_follow_plan_values(api: httpx.Client, sessions, world: dict):
