@@ -5,7 +5,6 @@ from fastapi.security import HTTPBearer
 
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_dependencies import (
     get_talent_audit_interview_job_service,
-    talent_audit_interview_job_by_id,
 )
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_schema import (
     TalentAuditInterviewJob as TalentAuditInterviewJobSchema,
@@ -44,9 +43,13 @@ async def get_by_interview(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT_INTERVIEW)],
 )
 async def get_talent_audit_interview_job(
-    record: TalentAuditInterviewJobSchema = Depends(talent_audit_interview_job_by_id),
+    talent_audit_interview_job_id: int,
+    service: Annotated[
+        TalentAuditInterviewJobService,
+        Depends(get_talent_audit_interview_job_service),
+    ],
 ):
-    return record
+    return await service.get_visible_by_id(talent_audit_interview_job_id)
 
 
 @router.delete(

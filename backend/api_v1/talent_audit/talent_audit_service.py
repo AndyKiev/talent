@@ -6,6 +6,7 @@ from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee.employee_minis import compose_row_name
 from backend.api_v1.employee.employee_repository import EmployeeRepository
 from backend.api_v1.employee.employee_schema import EmployeeSchema
+from backend.api_v1.talent_audit.talent_audit_access import TalentAuditAccess
 from backend.api_v1.talent_audit.talent_audit_messages import (
     TalentAuditAlreadyExists,
     TalentAuditCreateSuccess,
@@ -70,7 +71,16 @@ class TalentAuditService(BaseService):
         if found is None:
             raise await self._resolve_domain_error(TalentAuditStatusNotFound(status_id))
 
+    def _access(self) -> TalentAuditAccess:
+        return TalentAuditAccess(self.user, self.session)
+
+    async def get_visible_by_id(self, audit_id: int) -> TalentAuditSchema:
+        record = await self.get_by_id(audit_id)
+        await self._access().assert_employee(record.employee_id, include_self=True)
+        return TalentAuditSchema.model_validate(record)
+
     async def get_by_employee_id(self, employee_id: int) -> TalentAuditSchema:
+        await self._access().assert_employee(employee_id, include_self=True)
         record = await self.repository.get_by_employee_id(employee_id)
         if not record:
             raise await self._resolve_domain_error(TalentAuditNotFound(employee_id))
@@ -78,7 +88,8 @@ class TalentAuditService(BaseService):
 
     async def get_talent_audits(self, sort: str | None = None) -> list[TalentAuditSchema]:
         records = await self.get_all(sort_json=sort)
-        return [TalentAuditSchema.model_validate(r) for r in records]
+        visible = await self._access().filter_by_employee(list(records), lambda r: r.employee_id, include_self=True)
+        return [TalentAuditSchema.model_validate(r) for r in visible]
 
     async def _visible_department_ids(self, department_id: int | None):
         from backend.api_v1.employee.employee_service import EmployeeService

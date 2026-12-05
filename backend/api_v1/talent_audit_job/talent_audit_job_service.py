@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api_v1.base.base_service import BaseService
 from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee.employee_schema import EmployeeSchema
+from backend.api_v1.talent_audit.talent_audit_access import TalentAuditAccess
 from backend.api_v1.talent_audit.talent_audit_repository import TalentAuditRepository
 from backend.api_v1.talent_audit_job.talent_audit_job_messages import (
     TalentAuditJobCreateSuccess,
@@ -116,13 +117,25 @@ class TalentAuditJobService(BaseService):
             raise await self._resolve_domain_error(TalentAuditJobNotFound(job_id))
         return record
 
+    def _access(self) -> TalentAuditAccess:
+        return TalentAuditAccess(self.user, self.session)
+
+    async def get_visible_by_id(self, job_id: int) -> TalentAuditJobSchema:
+        record = await self.get_by_id(job_id)
+        await self._access().assert_audit(record.talent_audit_id, include_self=True)
+        return _to_schema(record)
+
     async def get_by_talent_audit_id(self, talent_audit_id: int) -> list[TalentAuditJobSchema]:
+        await self._access().assert_audit(talent_audit_id, include_self=True)
         records = await self.repository.get_all(filters={"talent_audit_id": talent_audit_id})
         return [_to_schema(r) for r in records]
 
     async def get_talent_audit_jobs(self, sort: str | None = None) -> list[TalentAuditJobSchema]:
         records = await self.get_all(sort_json=sort)
-        return [_to_schema(r) for r in records]
+        visible = await self._access().filter_by_employee(
+            list(records), lambda r: r.talent_audit.employee_id, include_self=True
+        )
+        return [_to_schema(r) for r in visible]
 
     async def create_talent_audit_job(self, job_in: TalentAuditJobCreate) -> MutationResponse[TalentAuditJobSchema]:
         await self._ensure_status_exists(job_in.status_id)

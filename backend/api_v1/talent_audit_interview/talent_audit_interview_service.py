@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api_v1.base.base_service import BaseService
 from backend.api_v1.base.mutation_response import MutationResponse
 from backend.api_v1.employee.employee_schema import EmployeeSchema
+from backend.api_v1.talent_audit.talent_audit_access import TalentAuditAccess
 from backend.api_v1.talent_audit_interview.talent_audit_interview_messages import (
     TalentAuditInterviewCreateSuccess,
     TalentAuditInterviewDuplicatePeriod,
@@ -109,13 +110,25 @@ class TalentAuditInterviewService(BaseService):
             raise await self._resolve_domain_error(TalentAuditInterviewNotFound(interview_id))
         return record
 
+    def _access(self) -> TalentAuditAccess:
+        return TalentAuditAccess(self.user, self.session)
+
+    async def get_visible_by_id(self, interview_id: int) -> TalentAuditInterviewSchema:
+        record = await self.get_by_id(interview_id)
+        await self._access().assert_audit(record.talent_audit_id, include_self=False)
+        return TalentAuditInterviewSchema.model_validate(record)
+
     async def get_by_talent_audit_id(self, talent_audit_id: int) -> list[TalentAuditInterviewSchema]:
+        await self._access().assert_audit(talent_audit_id, include_self=False)
         records = await self.repository.get_all(filters={"talent_audit_id": talent_audit_id})
         return [TalentAuditInterviewSchema.model_validate(r) for r in records]
 
     async def get_talent_audit_interviews(self, sort: str | None = None) -> list[TalentAuditInterviewSchema]:
         records = await self.get_all(sort_json=sort)
-        return [TalentAuditInterviewSchema.model_validate(r) for r in records]
+        visible = await self._access().filter_by_employee(
+            list(records), lambda r: r.talent_audit.employee_id, include_self=False
+        )
+        return [TalentAuditInterviewSchema.model_validate(r) for r in visible]
 
     async def _get_free_audit_jobs(self, talent_audit_id: int) -> list[TalentAuditJob]:
         created_status_id = await self._get_status_id_by_key(STATUS_KEY_CREATED)
@@ -135,6 +148,7 @@ class TalentAuditInterviewService(BaseService):
         return list(result.scalars().all())
 
     async def get_free_audit_jobs_for_audit(self, talent_audit_id: int) -> list[dict]:
+        await self._access().assert_audit(talent_audit_id, include_self=False)
         jobs = await self._get_free_audit_jobs(talent_audit_id)
         result = []
         for j in jobs:

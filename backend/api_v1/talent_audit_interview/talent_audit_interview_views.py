@@ -77,9 +77,10 @@ async def get_free_audit_jobs(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT_INTERVIEW)],
 )
 async def get_talent_audit_interview(
-    record: TalentAuditInterviewSchema = Depends(talent_audit_interview_by_id),
+    talent_audit_interview_id: int,
+    service: Annotated[TalentAuditInterviewService, Depends(get_talent_audit_interview_service)],
 ):
-    return record
+    return await service.get_visible_by_id(talent_audit_interview_id)
 
 
 @router.post(

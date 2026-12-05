@@ -99,9 +99,10 @@ async def get_talent_roster_options(
     dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT)],
 )
 async def get_talent_audit(
-    record: TalentAuditSchema = Depends(talent_audit_by_id),
+    talent_audit_id: int,
+    service: Annotated[TalentAuditService, Depends(get_talent_audit_service)],
 ):
-    return record
+    return await service.get_visible_by_id(talent_audit_id)
 
 
 @router.get(

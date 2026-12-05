@@ -82,3 +82,12 @@ class TalentAuditTalentPlusDisableSuccess(UpdateSuccess):
         self.template_vars = {"auditId": audit_id}
         self.fallback = f"Talent + disabled for audit ID {audit_id}"
         DomainSuccess.__init__(self, self.fallback)
+
+
+class TalentAuditReadDenied(DomainError):
+    message_key = "talentAuditReadDenied"
+
+    def __init__(self) -> None:
+        self.template_vars = {}
+        self.fallback = "You may not view talent audit data of this employee"
+        super().__init__(self.fallback)

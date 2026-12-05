@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_v1.base.base_service import BaseService
 from backend.api_v1.employee.employee_schema import EmployeeSchema
+from backend.api_v1.talent_audit.talent_audit_access import TalentAuditAccess
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_messages import (
     TalentAuditInterviewJobDeleteError,
     TalentAuditInterviewJobDeleteSuccess,
@@ -45,7 +46,16 @@ class TalentAuditInterviewJobService(BaseService):
             raise await self._resolve_domain_error(TalentAuditInterviewJobNotFound(record_id))
         return record
 
+    def _access(self) -> TalentAuditAccess:
+        return TalentAuditAccess(self.user, self.session)
+
+    async def get_visible_by_id(self, record_id: int) -> TalentAuditInterviewJobSchema:
+        record = await self.get_by_id(record_id)
+        await self._access().assert_interview(record.talent_audit_interview_id, include_self=False)
+        return TalentAuditInterviewJobSchema.model_validate(record)
+
     async def get_by_interview_id(self, interview_id: int) -> list[TalentAuditInterviewJobSchema]:
+        await self._access().assert_interview(interview_id, include_self=False)
         records = await self.repository.get_all(filters={"talent_audit_interview_id": interview_id})
         return [TalentAuditInterviewJobSchema.model_validate(r) for r in records]
 
