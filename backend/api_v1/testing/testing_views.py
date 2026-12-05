@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import PlainTextResponse
 
 from backend.api_v1.testing.testing_dependencies import (
     get_testing_coverage_service,
@@ -63,3 +64,12 @@ async def get_test_run(run_id: str, service: Service) -> RunStatus:
 )
 async def stop_test_run(run_id: str, service: Service) -> RunStatus:
     return await service.stop_run(run_id)
+
+
+@router.get(
+    "/runs/{run_id}/report",
+    response_class=PlainTextResponse,
+    dependencies=[Guard(OperationVerb.VIEW, EssenceName.TESTING)],
+)
+async def get_test_run_report(run_id: str, service: Service) -> PlainTextResponse:
+    return PlainTextResponse(await service.get_report(run_id), media_type="text/markdown; charset=utf-8")

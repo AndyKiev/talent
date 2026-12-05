@@ -17,6 +17,7 @@ from backend.config import settings
 BACKEND_DIR = REPO_ROOT / "backend"
 ALL_SUITES = "backend/tests/api"
 OUTPUT_TAIL_LINES = 600
+OUTPUT_MAX_LINES = 50000
 KEPT_RUNS = 20
 
 STATE_RUNNING = "running"
@@ -64,7 +65,7 @@ class RunState:
     started_at: float = field(default_factory=time.time)
     finished: float | None = None
     last_event: float = field(default_factory=time.monotonic)
-    lines: deque = field(default_factory=lambda: deque(maxlen=OUTPUT_TAIL_LINES))
+    lines: deque = field(default_factory=lambda: deque(maxlen=OUTPUT_MAX_LINES))
     cleanliness: list[str] = field(default_factory=list)
     teardown_issues: list[str] = field(default_factory=list)
     seen: set = field(default_factory=set)
@@ -153,7 +154,7 @@ def status(run: RunState) -> dict:
         "cleanliness": list(run.cleanliness),
         "teardown_issues": list(run.teardown_issues),
         "cleanliness_state": cleanliness_state(run.cleanliness),
-        "output": "\n".join(run.lines),
+        "output": "\n".join(list(run.lines)[-OUTPUT_TAIL_LINES:]),
     }
 
 

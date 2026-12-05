@@ -108,6 +108,11 @@ export const startTestRun = async (path: string): Promise<RunStatus> => {
     return res.data;
 };
 
+export const fetchTestRunReport = async (runId: string): Promise<string> => {
+    const res = await axiosInstance.get<string>(`${RUNS_URL}/${runId}/report`, { responseType: "text" });
+    return res.data;
+};
+
 export const stopTestRun = async (runId: string): Promise<RunStatus> => {
     const res = await axiosInstance.post<RunStatus>(`${RUNS_URL}/${runId}/stop`);
     return res.data;

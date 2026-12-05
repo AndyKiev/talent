@@ -15,9 +15,11 @@ import {
 } from "@mui/material";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StopIcon from "@mui/icons-material/Stop";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import DownloadIcon from "@mui/icons-material/Download";
 import useString from "../../../hooks/useString";
 import { TESTING_COVERAGE_QK, TESTING_RUNS_QK } from "../../../utils/queryKeys";
-import { fetchTestRun, fetchTestRuns, startTestRun, stopTestRun } from "./testingApi";
+import { fetchTestRun, fetchTestRunReport, fetchTestRuns, startTestRun, stopTestRun } from "./testingApi";
 import type { CleanlinessState, RunStatus } from "./testingApi";
 
 const ALL_SUITES = "backend/tests/api";
@@ -50,6 +52,36 @@ function errorDetail(error: unknown): string {
     return resp?.data?.detail ?? (error as Error).message;
 }
 
+function copyText(text: string): Promise<void> {
+    if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(area);
+    return copied ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+}
+
+function downloadText(text: string, fileName: string): void {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function reportFileName(run: RunStatus): string {
+    const stamp = new Date(run.started_at * 1000).toISOString().slice(0, 16).replace(/[-:T]/g, "");
+    const suite = run.path.split("/").pop()?.replace(".py", "") ?? "run";
+    return `test_run_${stamp}_${suite}.md`;
+}
+
 function formatSeconds(total: number): string {
     const seconds = Math.round(total);
     const minutes = Math.floor(seconds / 60);
@@ -72,6 +104,7 @@ export function TestRunPanel({ suites, selected, onSelect, passwordLogin }: Test
     const queryClient = useQueryClient();
     const [runId, setRunId] = useState<string | null>(null);
     const [showOutput, setShowOutput] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     const runsQuery = useQuery({ queryKey: TESTING_RUNS_QK, queryFn: fetchTestRuns });
 
@@ -106,7 +139,20 @@ export function TestRunPanel({ suites, selected, onSelect, passwordLogin }: Test
         onSuccess: (stopped) => queryClient.setQueryData([...TESTING_RUNS_QK, stopped.run_id], stopped),
     });
 
-    const failure = startMutation.error ?? stopMutation.error ?? runQuery.error;
+    const reportMutation = useMutation({
+        mutationFn: async ({ target, mode }: { target: RunStatus; mode: "copy" | "download" }) => {
+            const report = await fetchTestRunReport(target.run_id);
+            if (mode === "copy") {
+                await copyText(report);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+            } else {
+                downloadText(report, reportFileName(target));
+            }
+        },
+    });
+
+    const failure = startMutation.error ?? stopMutation.error ?? reportMutation.error ?? runQuery.error;
     const idle = running && (run?.idle_seconds ?? 0) > IDLE_WARN_SECONDS;
 
     return (
@@ -255,9 +301,27 @@ export function TestRunPanel({ suites, selected, onSelect, passwordLogin }: Test
                             {run.cleanliness.join("\n")}
                         </Box>
                     ) : null}
-                    <Button size="small" sx={{ mt: 1 }} onClick={() => setShowOutput((value) => !value)}>
-                        {getString(showOutput ? "testRunHideOutput" : "testRunShowOutput")}
-                    </Button>
+                    <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: "wrap", rowGap: 1 }}>
+                        <Button size="small" onClick={() => setShowOutput((value) => !value)}>
+                            {getString(showOutput ? "testRunHideOutput" : "testRunShowOutput")}
+                        </Button>
+                        <Button
+                            size="small"
+                            startIcon={<ContentCopyIcon fontSize="small" />}
+                            disabled={reportMutation.isPending}
+                            onClick={() => reportMutation.mutate({ target: run, mode: "copy" })}
+                        >
+                            {getString(copied ? "testRunReportCopied" : "testRunCopyReport")}
+                        </Button>
+                        <Button
+                            size="small"
+                            startIcon={<DownloadIcon fontSize="small" />}
+                            disabled={reportMutation.isPending}
+                            onClick={() => reportMutation.mutate({ target: run, mode: "download" })}
+                        >
+                            {getString("testRunDownloadReport")}
+                        </Button>
+                    </Stack>
                     <Collapse in={showOutput}>
                         <Box
                             component="pre"

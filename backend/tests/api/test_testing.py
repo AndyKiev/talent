@@ -80,3 +80,7 @@ def test_employee_without_testing_rights_is_denied(plain_client: httpx.Client):
     assert plain_client.get("/testing/coverage").status_code == 403
     assert plain_client.get("/testing/runs").status_code == 403
     assert plain_client.post("/testing/runs", json={"path": "backend/tests/api"}).status_code == 403
+
+
+def test_unknown_run_report_is_404(api: httpx.Client):
+    assert api.get("/testing/runs/nosuchrun/report").status_code == 404

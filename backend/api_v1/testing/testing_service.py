@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from backend.api_v1.base.base_service import BaseService
-from backend.api_v1.testing import coverage_scan, suite_runner
+from backend.api_v1.testing import coverage_scan, run_report, suite_runner
 from backend.api_v1.testing.testing_messages import (
     TestingRunnerBusy,
     TestingRunnerDisabled,
@@ -80,6 +80,9 @@ class TestingCoverageService(BaseService[None]):
 
     async def list_runs(self) -> list[RunStatus]:
         return [RunStatus(**suite_runner.status(run)) for run in suite_runner.list_runs()]
+
+    async def get_report(self, run_id: str) -> str:
+        return run_report.build_report(await self._run_or_404(run_id))
 
     async def stop_run(self, run_id: str) -> RunStatus:
         await self._require_runner()
