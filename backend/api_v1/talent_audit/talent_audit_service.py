@@ -31,6 +31,12 @@ from backend.api_v1.talent_audit.talent_audit_schema import (
     TalentRosterRow,
     TalentRosterTalent,
 )
+from backend.api_v1.talent_audit_status.talent_audit_status_messages import (
+    TalentAuditStatusNotFound,
+)
+from backend.api_v1.talent_audit_status.talent_audit_status_repository import (
+    TalentAuditStatusRepository,
+)
 
 _NO_TALENT_LAST = 10**6
 _ROSTER_SORT_KEYS = {
@@ -58,6 +64,11 @@ class TalentAuditService(BaseService):
         if not record:
             raise await self._resolve_domain_error(TalentAuditNotFound(audit_id))
         return record
+
+    async def _ensure_status_exists(self, status_id: int | None) -> None:
+        found = await TalentAuditStatusRepository(session=self.session).get_id_by_field("id", status_id)
+        if found is None:
+            raise await self._resolve_domain_error(TalentAuditStatusNotFound(status_id))
 
     async def get_by_employee_id(self, employee_id: int) -> TalentAuditSchema:
         record = await self.repository.get_by_employee_id(employee_id)
@@ -244,6 +255,7 @@ class TalentAuditService(BaseService):
         existing = await self.repository.get_by_employee_id(audit_in.employee_id)
         if existing:
             raise await self._resolve_domain_error(TalentAuditAlreadyExists(audit_in.employee_id))
+        await self._ensure_status_exists(audit_in.status_id)
         try:
             user_id = self.user.id if self.user else audit_in.employee_id
             instance = self.repository.model(
@@ -262,6 +274,8 @@ class TalentAuditService(BaseService):
     ) -> MutationResponse[TalentAuditSchema]:
         orm_record = await self.get_by_id(audit_id)
         update_data = audit_update.model_dump(exclude_unset=True)
+        if "status_id" in update_data:
+            await self._ensure_status_exists(update_data["status_id"])
         updated = await self.repository.update(
             instance=orm_record,
             instance_update=update_data,

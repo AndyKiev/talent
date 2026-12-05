@@ -26,6 +26,12 @@ from backend.api_v1.talent_audit_interview.talent_audit_interview_schema import 
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_model import (
     TalentAuditInterviewJob,
 )
+from backend.api_v1.talent_audit_interview_status.talent_audit_interview_status_messages import (
+    TalentAuditInterviewStatusNotFound,
+)
+from backend.api_v1.talent_audit_interview_status.talent_audit_interview_status_repository import (
+    TalentAuditInterviewStatusRepository,
+)
 from backend.api_v1.talent_audit_job.talent_audit_job_model import TalentAuditJob
 from backend.api_v1.talent_audit_job_status.talent_audit_job_status_model import (
     TalentAuditJobStatus,
@@ -91,6 +97,11 @@ class TalentAuditInterviewService(BaseService):
                 raise await self._resolve_domain_error(
                     TalentAuditInterviewPeriodsNotAscending(hrs_months[i], hrs_months[i - 1])
                 )
+
+    async def _ensure_status_exists(self, status_id: int | None) -> None:
+        found = await TalentAuditInterviewStatusRepository(session=self.session).get_id_by_field("id", status_id)
+        if found is None:
+            raise await self._resolve_domain_error(TalentAuditInterviewStatusNotFound(status_id))
 
     async def get_by_id(self, interview_id: int):
         record = await self.repository.get_by_id(interview_id)
@@ -164,6 +175,7 @@ class TalentAuditInterviewService(BaseService):
             raise await self._resolve_domain_error(TalentAuditInterviewNoFreeJobs(interview_in.talent_audit_id))
 
         await self._validate_hrs_periods_ascending(interview_in.job_assessments, free_jobs)
+        await self._ensure_status_exists(interview_in.status_id)
 
         try:
             user_id = self.user.id if self.user else 0
@@ -204,6 +216,8 @@ class TalentAuditInterviewService(BaseService):
     ) -> MutationResponse[TalentAuditInterviewSchema]:
         orm_record = await self.get_by_id(interview_id)
         update_data = interview_update.model_dump(exclude_unset=True)
+        if "status_id" in update_data:
+            await self._ensure_status_exists(update_data["status_id"])
         updated = await self.repository.update(
             instance=orm_record,
             instance_update=update_data,

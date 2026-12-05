@@ -27,6 +27,9 @@ from backend.api_v1.talent_audit_job.talent_audit_job_schema import (
     TalentAuditJobCreate,
     TalentAuditJobUpdate,
 )
+from backend.api_v1.talent_audit_job_status.talent_audit_job_status_messages import (
+    TalentAuditJobStatusNotFound,
+)
 from backend.api_v1.talent_audit_job_status.talent_audit_job_status_repository import (
     TalentAuditJobStatusRepository,
 )
@@ -102,6 +105,11 @@ class TalentAuditJobService(BaseService):
         if existing_months and new_qty <= max(existing_months):
             raise await self._resolve_domain_error(TalentAuditJobPeriodNotAscending(new_qty, max(existing_months)))
 
+    async def _ensure_status_exists(self, status_id: int) -> None:
+        found = await TalentAuditJobStatusRepository(session=self.session).get_id_by_field("id", status_id)
+        if found is None:
+            raise await self._resolve_domain_error(TalentAuditJobStatusNotFound(status_id))
+
     async def get_by_id(self, job_id: int):
         record = await self.repository.get_by_id(job_id)
         if not record:
@@ -117,6 +125,7 @@ class TalentAuditJobService(BaseService):
         return [_to_schema(r) for r in records]
 
     async def create_talent_audit_job(self, job_in: TalentAuditJobCreate) -> MutationResponse[TalentAuditJobSchema]:
+        await self._ensure_status_exists(job_in.status_id)
         await self._validate_new_audit_job(
             job_in.talent_audit_id,
             job_in.target_job_id,
@@ -140,6 +149,7 @@ class TalentAuditJobService(BaseService):
         self, job_id: int, job_update: TalentAuditJobUpdate
     ) -> MutationResponse[TalentAuditJobSchema]:
         orm_record = await self.get_by_id(job_id)
+        await self._ensure_status_exists(job_update.status_id)
         update_data = job_update.model_dump(exclude_unset=True)
         updated = await self.repository.update(
             instance=orm_record,

@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
+from fastapi.security import HTTPBearer
 
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_dependencies import (
     get_talent_audit_interview_job_service,
@@ -12,18 +13,20 @@ from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_schema
 from backend.api_v1.talent_audit_interview_job.talent_audit_interview_job_service import (
     TalentAuditInterviewJobService,
 )
-from backend.auth.jwt_auth import get_current_active_auth_user
+from backend.auth.guards import Guard
+from backend.utils.enums import EssenceName, OperationVerb
 
 router = APIRouter(
     prefix="/talent_audit_interview_jobs",
     tags=["Talent Audit Interview Jobs"],
-    dependencies=[Depends(get_current_active_auth_user)],
+    dependencies=[Depends(HTTPBearer(auto_error=False))],
 )
 
 
 @router.get(
     "/by_interview/{talent_audit_interview_id}",
     response_model=list[TalentAuditInterviewJobSchema],
+    dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT_INTERVIEW)],
 )
 async def get_by_interview(
     talent_audit_interview_id: int,
@@ -38,6 +41,7 @@ async def get_by_interview(
 @router.get(
     "/{talent_audit_interview_job_id}",
     response_model=TalentAuditInterviewJobSchema,
+    dependencies=[Guard(OperationVerb.VIEW, EssenceName.TALENT_AUDIT_INTERVIEW)],
 )
 async def get_talent_audit_interview_job(
     record: TalentAuditInterviewJobSchema = Depends(talent_audit_interview_job_by_id),
@@ -45,7 +49,11 @@ async def get_talent_audit_interview_job(
     return record
 
 
-@router.delete("/{talent_audit_interview_job_id}", status_code=status.HTTP_200_OK)
+@router.delete(
+    "/{talent_audit_interview_job_id}",
+    status_code=status.HTTP_200_OK,
+    dependencies=[Guard(OperationVerb.DELETE, EssenceName.TALENT_AUDIT_INTERVIEW)],
+)
 async def delete_talent_audit_interview_job(
     talent_audit_interview_job_id: int,
     service: Annotated[
