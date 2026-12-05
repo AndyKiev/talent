@@ -50,11 +50,64 @@ export interface TestingCoverage {
     modules: ModuleCoverage[];
     suites: SuiteFacts[];
     cleanup_targets: string[];
+    runner_enabled: boolean;
+    runnable_suites: string[];
+    password_login: boolean;
 }
 
 const COVERAGE_URL = `${BASE_URL}/testing/coverage`;
 
 export const fetchTestingCoverage = async (): Promise<TestingCoverage> => {
     const res = await axiosInstance.get<TestingCoverage>(COVERAGE_URL);
+    return res.data;
+};
+
+export type RunState = "running" | "done" | "stopped" | "timed_out";
+export type CleanlinessState = "clean" | "dirty" | "off" | "unknown";
+
+export interface RunStatus {
+    run_id: string;
+    path: string;
+    started_by: string;
+    started_at: number;
+    state: RunState;
+    total: number;
+    done: number;
+    passed: number;
+    failed: number;
+    skipped: number;
+    xfailed: number;
+    xpassed: number;
+    deselected: number;
+    percent: number;
+    current: string;
+    exit_code: number | null;
+    elapsed_seconds: number;
+    idle_seconds: number;
+    eta_seconds: number | null;
+    cleanliness: string[];
+    cleanliness_state: CleanlinessState;
+    output: string;
+}
+
+const RUNS_URL = `${BASE_URL}/testing/runs`;
+
+export const fetchTestRuns = async (): Promise<RunStatus[]> => {
+    const res = await axiosInstance.get<RunStatus[]>(RUNS_URL);
+    return res.data;
+};
+
+export const fetchTestRun = async (runId: string): Promise<RunStatus> => {
+    const res = await axiosInstance.get<RunStatus>(`${RUNS_URL}/${runId}`);
+    return res.data;
+};
+
+export const startTestRun = async (path: string): Promise<RunStatus> => {
+    const res = await axiosInstance.post<RunStatus>(RUNS_URL, { path });
+    return res.data;
+};
+
+export const stopTestRun = async (runId: string): Promise<RunStatus> => {
+    const res = await axiosInstance.post<RunStatus>(`${RUNS_URL}/${runId}/stop`);
     return res.data;
 };

@@ -1,9 +1,22 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Autocomplete, Box, Chip, CircularProgress, Divider, Paper, Stack, TextField, Typography } from "@mui/material";
+import {
+    Autocomplete,
+    Box,
+    Chip,
+    CircularProgress,
+    Divider,
+    IconButton,
+    Paper,
+    Stack,
+    TextField,
+    Tooltip,
+    Typography,
+} from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 import type { GridColDef } from "@mui/x-data-grid";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
+import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
 import AppShell from "../../layout/AppShell";
 import { PageContainer } from "../../layout/PageContainer";
 import { PageBreadcrumbs } from "../../ui/PageBreadcrumbs";
@@ -13,6 +26,7 @@ import { centeredGridCellsSx } from "../../../utils/dataGridSx";
 import { useDataGridStyles } from "../../../hooks/useDataGridStyles";
 import { useDataGridLocale } from "../../../hooks/useDataGridLocale";
 import { fetchTestingCoverage } from "./testingApi";
+import { TestRunPanel } from "./TestRunPanel";
 import type { CoverageLevelKey, ModuleCoverage, SuiteFacts, TestingCoverage } from "./testingApi";
 
 const LEVEL_LABEL_KEY: Record<CoverageLevelKey, string> = {
@@ -92,6 +106,7 @@ export function TestingPage() {
 
     const [level, setLevel] = useState<CoverageLevelKey | null>(null);
     const [cleanup, setCleanup] = useState<string | null>(null);
+    const [selectedSuite, setSelectedSuite] = useState("backend/tests/api");
 
     const { data, isLoading, error } = useQuery<TestingCoverage, Error>({
         queryKey: TESTING_COVERAGE_QK,
@@ -229,6 +244,24 @@ export function TestingPage() {
             headerName: getString("coverageSlow"),
             width: 100,
         },
+        ...(data?.runner_enabled
+            ? [
+                  {
+                      field: "run",
+                      headerName: "",
+                      width: 60,
+                      sortable: false,
+                      renderCell: ({ row }) =>
+                          data.runnable_suites.includes(row.path) ? (
+                              <Tooltip title={getString("testRunSelect")}>
+                                  <IconButton size="small" onClick={() => setSelectedSuite(row.path)}>
+                                      <PlayCircleOutlineIcon fontSize="small" />
+                                  </IconButton>
+                              </Tooltip>
+                          ) : null,
+                  } as GridColDef<SuiteFacts>,
+              ]
+            : []),
     ];
 
     return (
@@ -270,6 +303,15 @@ export function TestingPage() {
                             {errorDetail ? `: ${errorDetail}` : ""}
                         </Typography>
                     </Paper>
+                ) : null}
+
+                {data?.runner_enabled ? (
+                    <TestRunPanel
+                        suites={data.runnable_suites}
+                        selected={selectedSuite}
+                        onSelect={setSelectedSuite}
+                        passwordLogin={data.password_login}
+                    />
                 ) : null}
 
                 {totals ? (
