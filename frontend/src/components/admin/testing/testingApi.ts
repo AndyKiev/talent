@@ -12,6 +12,9 @@ export interface SuiteFacts {
     slow_tests: number;
     exists: boolean;
     cleanup: string;
+    measured: "clean" | "dirty" | "not_measured";
+    measured_at: number | null;
+    measured_leaks: string[];
 }
 
 export interface ModuleCoverage {
@@ -42,6 +45,9 @@ export interface CoverageTotals {
     suites_self_cleaning: number;
     suites_janitor: number;
     suites_unknown: number;
+    suites_measured_clean: number;
+    suites_measured_dirty: number;
+    suites_not_measured: number;
 }
 
 export interface TestingCoverage {

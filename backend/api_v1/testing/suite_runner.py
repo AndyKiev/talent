@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
+from backend.api_v1.testing import measured_cleanliness
 from backend.api_v1.testing.coverage_scan import BACKEND_TESTS_DIR, REPO_ROOT
 from backend.auth import auth_utils
 from backend.config import settings
@@ -31,7 +32,7 @@ RUNNING_SECTIONS = frozenset({"", "test session starts"})
 _SUMMARY = re.compile(r"(?P<count>\d+) (?P<word>passed|failed|errors?|skipped|deselected|xfailed|xpassed)\b")
 _COLLECTED = re.compile(r"collected (\d+) item")
 _SELECTED = re.compile(r"(\d+) selected")
-_VERDICT = re.compile(r"::(?P<name>.+?)\s+(?P<verdict>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b")
+_VERDICT = re.compile(r"(?P<file>[^\s:]+\.py)::(?P<name>.+?)\s+(?P<verdict>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b")
 _PERCENT = re.compile(r"\[\s*(\d+)%\]")
 _SECTION = re.compile(r"^=+ (?P<title>.+?) =+$")
 
@@ -273,7 +274,18 @@ def _finish(run: RunState, exit_code: int) -> None:
         run.xpassed = counts["xpassed"]
     run.deselected = counts["deselected"]
     run.process = None
+    if run.state == STATE_DONE and cleanliness_state(run.cleanliness) in {"clean", "dirty"}:
+        measured_cleanliness.record(
+            _covered_suites(run.path),
+            run.cleanliness,
+            [issue.rsplit(" (", 1)[0] for issue in run.teardown_issues],
+            run.run_id,
+        )
     run.finished = time.monotonic()
+
+
+def _covered_suites(path: str) -> list[str]:
+    return [suite for suite in runnable_suites() if suite != ALL_SUITES] if path == ALL_SUITES else [path]
 
 
 def _absorb(run: RunState, line: str) -> None:
@@ -295,14 +307,15 @@ def _absorb(run: RunState, line: str) -> None:
     if not verdict or run.section not in RUNNING_SECTIONS:
         return
     name = verdict.group("name")
+    node = f"{verdict.group('file')}::{name}"
     kind = verdict.group("verdict")
     run.last_event = time.monotonic()
-    if name in run.seen:
-        run.teardown_issues.append(f"{name} ({kind})")
+    if node in run.seen:
+        run.teardown_issues.append(f"{node} ({kind})")
         if kind in {"FAILED", "ERROR"}:
             run.failed += 1
         return
-    run.seen.add(name)
+    run.seen.add(node)
     run.done += 1
     run.current = name
     if kind in {"FAILED", "ERROR"}:

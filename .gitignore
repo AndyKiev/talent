@@ -122,3 +122,5 @@ scripts/delegate/briefs/*
 !scripts/delegate/briefs/*_head.md
 !scripts/delegate/briefs/department_job_targets.md
 !scripts/delegate/briefs/recon_talent_audit.md
+
+backend/tests/.cleanliness_results.json

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from backend.api_v1.base.base_service import BaseService
-from backend.api_v1.testing import coverage_scan, run_report, suite_runner
+from backend.api_v1.testing import coverage_scan, measured_cleanliness, run_report, suite_runner
 from backend.api_v1.testing.testing_messages import (
     TestingRunnerBusy,
     TestingRunnerDisabled,
@@ -19,6 +19,13 @@ class TestingCoverageService(BaseService[None]):
     async def get_coverage(self) -> TestingCoverage:
         cleanup_targets = coverage_scan.parse_cleanup_targets()
         backend_suites = coverage_scan.scan_backend_suites()
+        measured = measured_cleanliness.read_results()
+        for suite in backend_suites:
+            result = measured.get(suite.path)
+            if result:
+                suite.measured = result["state"]
+                suite.measured_at = result["at"]
+                suite.measured_leaks = result["leaks"] + [f"teardown: {name}" for name in result["teardown_issues"]]
         e2e_suites = coverage_scan.scan_e2e_specs()
         modules = coverage_scan.parse_coverage_registry(cleanup_targets)
         suites = backend_suites + e2e_suites
@@ -43,6 +50,9 @@ class TestingCoverageService(BaseService[None]):
             suites_self_cleaning=sum(s.cleanup == "self_cleaning" for s in suites),
             suites_janitor=sum(s.cleanup == "janitor" for s in suites),
             suites_unknown=sum(s.cleanup == "unknown" for s in suites),
+            suites_measured_clean=sum(s.measured == "clean" for s in backend_suites),
+            suites_measured_dirty=sum(s.measured == "dirty" for s in backend_suites),
+            suites_not_measured=sum(s.measured == "not_measured" for s in backend_suites),
         )
         return TestingCoverage(
             generated_at=datetime.now(timezone.utc),

@@ -11,6 +11,9 @@ class SuiteFacts(BaseModel):
     slow_tests: int = 0
     exists: bool = True
     cleanup: str = "unknown"
+    measured: str = "not_measured"
+    measured_at: float | None = None
+    measured_leaks: list[str] = []
 
 
 class ModuleCoverage(BaseModel):
@@ -41,6 +44,9 @@ class CoverageTotals(BaseModel):
     suites_self_cleaning: int
     suites_janitor: int
     suites_unknown: int
+    suites_measured_clean: int = 0
+    suites_measured_dirty: int = 0
+    suites_not_measured: int = 0
 
 
 class TestingCoverage(BaseModel):

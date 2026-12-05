@@ -41,6 +41,18 @@ const LEVEL_CHIP_COLOR: Record<CoverageLevelKey, "success" | "warning" | "defaul
     none: "default",
 };
 
+const MEASURED_COLOR: Record<SuiteFacts["measured"], "success" | "error" | "default"> = {
+    clean: "success",
+    dirty: "error",
+    not_measured: "default",
+};
+
+const MEASURED_LABEL_KEY: Record<SuiteFacts["measured"], string> = {
+    clean: "coverageMeasuredClean",
+    dirty: "coverageMeasuredDirty",
+    not_measured: "coverageMeasuredNone",
+};
+
 const ALL_LEVELS: CoverageLevelKey[] = ["full", "smoke", "none"];
 
 const SUITE_CLEANUP_LABEL_KEY: Record<string, string> = {
@@ -228,6 +240,27 @@ export function TestingPage() {
             ),
         },
         {
+            field: "measured",
+            headerName: getString("coverageMeasured"),
+            width: 170,
+            renderCell: ({ row }) => (
+                <Tooltip
+                    title={
+                        row.measured_at
+                            ? [new Date(row.measured_at * 1000).toLocaleString(), ...row.measured_leaks].join(" | ")
+                            : getString("coverageMeasuredNever")
+                    }
+                >
+                    <Chip
+                        size="small"
+                        variant={row.measured === "dirty" ? "filled" : "outlined"}
+                        color={MEASURED_COLOR[row.measured]}
+                        label={getString(MEASURED_LABEL_KEY[row.measured])}
+                    />
+                </Tooltip>
+            ),
+        },
+        {
             field: "tests",
             headerName: getString("coverageTests"),
             width: 100,
@@ -345,6 +378,15 @@ export function TestingPage() {
                             value={totals.suites_unknown}
                             label={getString("coverageSuitesUnknown")}
                             color={totals.suites_unknown > 0 ? "warning.main" : undefined}
+                        />
+                        <StatCard
+                            value={`${totals.suites_measured_clean}/${totals.backend_suites}`}
+                            label={getString("coverageMeasuredCleanSuites")}
+                            sub={getString("coverageMeasuredBreakdown", {
+                                dirty: totals.suites_measured_dirty,
+                                none: totals.suites_not_measured,
+                            })}
+                            color={totals.suites_measured_dirty > 0 ? "error.main" : undefined}
                         />
                     </Stack>
                 ) : null}
