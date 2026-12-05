@@ -50,7 +50,7 @@ class TalentAuditJob(IntIdPkMixin, Base):
     )
     creator: Mapped["Employee"] = relationship(
         foreign_keys=[created_by],
-        lazy="selectin",
+        lazy="noload",
     )
     interview_jobs: Mapped[list["TalentAuditInterviewJob"]] = relationship(
         back_populates="talent_audit_job",

@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { axiosInstance } from "../../../api/axiosInstance";
 import { BASE_URL } from "../../../utils/eNums";
 import type { MutationResponse } from "../../../types/mutationResponse";
@@ -20,9 +21,13 @@ export interface TalentAuditCreate {
 }
 
 export const fetchTalentAuditByEmployee = async (employeeId: number): Promise<TalentAudit | null> => {
-    const res = await axiosInstance.get<TalentAudit[]>(`${BASE}/talent_audits`);
-    const all = res.data ?? [];
-    return all.find((a) => a.employee_id === employeeId) ?? null;
+    try {
+        const res = await axiosInstance.get<TalentAudit>(`${BASE}/talent_audits/by_employee/${employeeId}`);
+        return res.data ?? null;
+    } catch (err) {
+        if (isAxiosError(err) && err.response?.status === 404) return null;
+        throw err;
+    }
 };
 
 export const createTalentAudit = async (body: TalentAuditCreate): Promise<MutationResponse<TalentAudit>> => {

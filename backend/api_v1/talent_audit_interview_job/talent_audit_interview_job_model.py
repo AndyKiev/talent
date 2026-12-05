@@ -55,7 +55,7 @@ class TalentAuditInterviewJob(IntIdPkMixin, Base):
     )
     creator: Mapped["Employee"] = relationship(
         foreign_keys=[created_by],
-        lazy="selectin",
+        lazy="noload",
     )
 
     def __repr__(self) -> str:
