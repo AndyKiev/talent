@@ -243,8 +243,7 @@ export function TestRunPanel({ suites, selected, onSelect, passwordLogin }: Test
                         <Alert severity="warning" sx={{ mt: 1 }}>
                             {getString("testRunTeardownHint")}
                             <Box component="pre" sx={{ m: 0, mt: 0.5, fontSize: "0.75rem", whiteSpace: "pre-wrap" }}>
-                                {run.teardown_issues.join("
-")}
+                                {run.teardown_issues.join("\n")}
                             </Box>
                         </Alert>
                     ) : null}
