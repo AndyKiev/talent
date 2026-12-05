@@ -541,14 +541,6 @@ def test_roster_switches_from_hrm_to_hrs(
     assert reverted[two_jobs[0]["id"]]["talent_period_id"] == first["talent_period_id"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Deleting a single interview job leaves its audit job 'closed': not free, no result. "
-        "backend/api_v1/talent_audit_interview_job/talent_audit_interview_job_service.py:37 "
-        "(the whole-interview delete resets it: talent_audit_interview_service.py:215)"
-    ),
-)
 def test_deleting_interview_job_reopens_audit_job(api: httpx.Client, audit: dict, two_jobs: list[dict], lookups: dict):
     job_a = two_jobs[0]
     created = api.post(INTERVIEWS, json=_interview_body(audit, lookups, [(job_a, lookups["links"][0])]))
@@ -563,13 +555,6 @@ def test_deleting_interview_job_reopens_audit_job(api: httpx.Client, audit: dict
     assert job_a["id"] in _free_ids(api, audit["id"])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "PATCH with an unknown status_id raises an uncaught IntegrityError -> 500. "
-        "backend/api_v1/base/base_repository.py:135 (no IntegrityError handler in utils/create_fastapi_app.py)"
-    ),
-)
 @pytest.mark.parametrize("target", ["audit", "audit_job", "interview"])
 def test_patch_unknown_status_is_client_error(
     api: httpx.Client, base_url: str, token: str, audit: dict, two_jobs: list[dict], lookups: dict, target: str
@@ -584,7 +569,7 @@ def test_patch_unknown_status_is_client_error(
         path = f"{INTERVIEWS}/{created.json()['data']['id']}"
     with httpx.Client(base_url=base_url, headers={"Authorization": f"Bearer {token}"}, timeout=30) as isolated:
         resp = isolated.patch(path, json={"status_id": MISSING_ID})
-    assert resp.status_code in (400, 404, 422), resp.text
+    assert resp.status_code == 404, resp.text
 
 
 @pytest.mark.parametrize(
@@ -624,13 +609,6 @@ def test_groupless_employee_cannot_write(plain_client: httpx.Client, method: str
     assert resp.status_code == 403, resp.text
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "talent_audit_interview_jobs router has no Guard, only authentication: "
-        "backend/api_v1/talent_audit_interview_job/talent_audit_interview_job_views.py:17"
-    ),
-)
 @pytest.mark.parametrize(
     ("method", "path"),
     [
