@@ -2,10 +2,12 @@ import httpx
 import pytest
 
 
-def test_login_ok(base_url: str):
+def test_login_ok(base_url: str, admin_code: str, password_login: bool):
+    if not password_login:
+        pytest.skip("Password login is not available here (directory bind, no LDAP bypass)")
     response = httpx.post(
         f"{base_url}/jwt/login",
-        data={"username": "UKR7101004", "password": "e2e"},
+        data={"username": admin_code, "password": "e2e"},
         timeout=10,
     )
     assert response.status_code == 200, response.text
@@ -24,10 +26,10 @@ def test_login_unknown_user_rejected(base_url: str):
     assert response.status_code in (401, 403), response.text
 
 
-def test_users_me(api: httpx.Client):
+def test_users_me(api: httpx.Client, admin_code: str):
     response = api.get("/jwt/users/me")
     assert response.status_code == 200, response.text
-    assert response.json()["code"] == "UKR7101004"
+    assert response.json()["code"] == admin_code
 
 
 def test_request_without_token_rejected(base_url: str):

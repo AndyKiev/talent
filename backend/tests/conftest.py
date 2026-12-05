@@ -14,7 +14,8 @@ from backend.tests.helpers.cleanliness import (
 )
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8004/api/v1"
-ADMIN_USERNAME = "UKR7101004"
+ADMIN_USERNAME = os.getenv("E2E_ADMIN_CODE", "UKR7101004")
+PASSWORD_LOGIN = os.getenv("E2E_PASSWORD_LOGIN", "1") != "0"
 STACK_DOWN_MESSAGE = (
     "Dev stack is not running (backend unreachable at {url}). Start it first with /start1, then re-run the tests."
 )
@@ -50,7 +51,20 @@ def _stack_preflight(base_url: str) -> None:
 
 
 @pytest.fixture(scope="session")
+def admin_code() -> str:
+    return ADMIN_USERNAME
+
+
+@pytest.fixture(scope="session")
+def password_login() -> bool:
+    return PASSWORD_LOGIN
+
+
+@pytest.fixture(scope="session")
 def token(base_url: str) -> str:
+    preset = os.getenv("E2E_API_TOKEN")
+    if preset:
+        return preset
     try:
         response = httpx.post(
             f"{base_url}/jwt/login",

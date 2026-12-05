@@ -1,9 +1,15 @@
 from datetime import datetime, timezone
 
 from backend.api_v1.base.base_service import BaseService
-from backend.api_v1.testing import coverage_scan
-from backend.api_v1.testing.testing_messages import TestingNotAllowed
-from backend.api_v1.testing.testing_schema import CoverageTotals, TestingCoverage
+from backend.api_v1.testing import coverage_scan, suite_runner
+from backend.api_v1.testing.testing_messages import (
+    TestingRunnerBusy,
+    TestingRunnerDisabled,
+    TestingRunNotFound,
+    TestingSuiteUnknown,
+)
+from backend.api_v1.testing.testing_schema import CoverageTotals, RunStatus, TestingCoverage
+from backend.config import settings
 
 
 class TestingCoverageService(BaseService[None]):
@@ -11,9 +17,6 @@ class TestingCoverageService(BaseService[None]):
         super().__init__(repository=None, user=user, session=session)  # type: ignore[arg-type]
 
     async def get_coverage(self) -> TestingCoverage:
-        if not getattr(self.user, "real_is_bypass", False):
-            raise await self._resolve_domain_error(TestingNotAllowed())
-
         cleanup_targets = coverage_scan.parse_cleanup_targets()
         backend_suites = coverage_scan.scan_backend_suites()
         e2e_suites = coverage_scan.scan_e2e_specs()
@@ -47,4 +50,39 @@ class TestingCoverageService(BaseService[None]):
             modules=modules,
             suites=suites,
             cleanup_targets=cleanup_targets,
+            runner_enabled=settings.testing.runner_enabled,
+            runnable_suites=suite_runner.runnable_suites() if settings.testing.runner_enabled else [],
+            password_login=suite_runner.password_login_available(),
         )
+
+    async def _require_runner(self) -> None:
+        if not settings.testing.runner_enabled:
+            raise await self._resolve_domain_error(TestingRunnerDisabled())
+
+    async def _run_or_404(self, run_id: str) -> suite_runner.RunState:
+        run = suite_runner.get_run(run_id)
+        if run is None:
+            raise await self._resolve_domain_error(TestingRunNotFound(run_id))
+        return run
+
+    async def start_run(self, path: str) -> RunStatus:
+        await self._require_runner()
+        try:
+            run = suite_runner.start_run(path, self.user.code)
+        except suite_runner.UnknownSuite:
+            raise await self._resolve_domain_error(TestingSuiteUnknown(path)) from None
+        except suite_runner.RunnerBusy:
+            raise await self._resolve_domain_error(TestingRunnerBusy()) from None
+        return RunStatus(**suite_runner.status(run))
+
+    async def get_run(self, run_id: str) -> RunStatus:
+        return RunStatus(**suite_runner.status(await self._run_or_404(run_id)))
+
+    async def list_runs(self) -> list[RunStatus]:
+        return [RunStatus(**suite_runner.status(run)) for run in suite_runner.list_runs()]
+
+    async def stop_run(self, run_id: str) -> RunStatus:
+        await self._require_runner()
+        run = await self._run_or_404(run_id)
+        suite_runner.stop_run(run)
+        return RunStatus(**suite_runner.status(run))

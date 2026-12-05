@@ -100,6 +100,7 @@ class EssenceName(str, Enum):
     EMPLOYEE_TRAINING = "employee_training"
     EMPLOYEE_RECOMMENDED_TRAINING = "employee_recommended_training"
     EMPLOYEE_RECOMMENDED_TRAINING_STATUS = "employee_recommended_training_status"
+    TESTING = "testing"
 
     DB_TABLE = "db_table"
     MENU = "menu"

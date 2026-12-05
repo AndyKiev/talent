@@ -27,6 +27,7 @@ SPEC: dict[str, list[str]] = {
     "employee_mission_history": ["view"],
     "employee_recommended_training": ["view", "create", "modify", "delete"],
     "employee_recommended_training_status": ["view"],
+    "testing": ["view", "create"],
 }
 
 TARGET_GROUP = "admin"

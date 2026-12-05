@@ -19,6 +19,7 @@ from backend.config.log_config import LogConfig
 from backend.config.redis_client import RedisClient
 from backend.config.run_config import RunConfig
 from backend.config.ssh_tunnel import SshTunnelConfig
+from backend.config.testing_config import TestingConfig
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -47,6 +48,7 @@ class Settings(BaseSettings):
     loader_error_mail: LoaderErrorMailConfig
     sender_mail: SenderMailConfig = SenderMailConfig()
     log_mail: LogMailConfig
+    testing: TestingConfig = TestingConfig()
 
 
 settings = Settings()

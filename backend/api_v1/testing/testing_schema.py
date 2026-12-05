@@ -49,3 +49,35 @@ class TestingCoverage(BaseModel):
     modules: list[ModuleCoverage]
     suites: list[SuiteFacts]
     cleanup_targets: list[str]
+    runner_enabled: bool = False
+    runnable_suites: list[str] = []
+    password_login: bool = True
+
+
+class RunStart(BaseModel):
+    path: str
+
+
+class RunStatus(BaseModel):
+    run_id: str
+    path: str
+    started_by: str
+    started_at: float
+    state: str
+    total: int
+    done: int
+    passed: int
+    failed: int
+    skipped: int
+    xfailed: int
+    xpassed: int
+    deselected: int
+    percent: int
+    current: str
+    exit_code: int | None
+    elapsed_seconds: float
+    idle_seconds: float
+    eta_seconds: int | None
+    cleanliness: list[str]
+    cleanliness_state: str
+    output: str
