@@ -7,7 +7,7 @@ from backend.config import settings
 
 GROWING_TABLES = frozenset({"alembic_version", "change_log", "change_session"})
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
-MARKER_PATTERNS = ("e2e%", "%@e2e.test")
+MARKER_PATTERNS = (r"e2e\_%", "%@e2e.test")
 
 
 @dataclass(frozen=True)
