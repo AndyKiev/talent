@@ -183,6 +183,9 @@ class ReviewSessionService(BaseService):
         from backend.api_v1.review_session_department.review_session_department_repository import (
             ReviewSessionDepartmentRepository,
         )
+        from backend.api_v1.review_session_employee_status.review_session_employee_status_model import (
+            ReviewSessionEmployeeStatus,
+        )
 
         orm_record = await self.get_by_id(rs_id)
         if "open" not in VALID_TRANSITIONS.get(orm_record.status, []):
@@ -323,11 +326,17 @@ class ReviewSessionService(BaseService):
                 )
             )
 
+        open_status_id = await self.session.scalar(
+            select(ReviewSessionEmployeeStatus.id).where(ReviewSessionEmployeeStatus.key == "open")
+        )
+        if open_status_id is None:
+            raise RuntimeError("review_session_employee_statuses is missing the 'open' row")
+
         for emp in employees:
             rse = ReviewSessionEmployee(
                 session_id=rs_id,
                 employee_id=emp.id,
-                status="open",
+                review_session_employee_status_id=open_status_id,
             )
             self.session.add(rse)
 
