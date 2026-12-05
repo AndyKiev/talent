@@ -19,10 +19,19 @@ CLEANUP_TARGETS = [
     ("user_group_types", "/admin/user_group_types", "name"),
     ("user_groups", "/admin/user_groups", "name"),
     ("employee_event_types", "/admin/employee_events/employee_event_types", "name"),
-    ("employee_event_direction_types", "/admin/employee_events/employee_event_direction_types", "name"),
-    ("employee_event_statuses", "/admin/employee_events/employee_event_statuses", "name"),
+    (
+        "employee_event_direction_types",
+        "/admin/employee_events/employee_event_direction_types",
+        "name",
+    ),
+    (
+        "employee_event_statuses",
+        "/admin/employee_events/employee_event_statuses",
+        "name",
+    ),
     ("review_dimensions", "/review_dimensions", "name"),
     ("review_levels", "/review_levels", "name_key", "reviewLevelName_e2e"),
+    ("talent_status_period_links", "/admin/talent_status_period_links", "name"),
     ("review_session_statuses", "/review_session_statuses", "name"),
     ("plan_session_statuses", "/admin/plan_session_statuses", "name"),
     ("plan_category_defaults", "/admin/plan_category_defaults", "name"),
@@ -31,6 +40,8 @@ CLEANUP_TARGETS = [
     ("employee_training_statuses", "/employee_training_statuses", "key"),
     ("recruitment_dimensions", "/recruitment_dimensions", "name"),
     ("recruitment_candidate_sources", "/recruitment_candidate_sources", "key"),
+    ("training_types", "/training_types", "name"),
+    ("recruitment_candidates", "/recruitment_candidates", "email", "e2e"),
 ]
 
 

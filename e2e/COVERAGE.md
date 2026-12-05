@@ -17,7 +17,7 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | admin / job_group_types | /admin/jobs_group/job_group_types | tests/fe/admin/job_group_types.spec.ts | backend/tests/api/test_job_group_types.py | FULL | 2026-07-20 |
 | admin / talent_statuses | /admin/talent/statuses | tests/fe/admin/talent_statuses.spec.ts | backend/tests/api/test_talent_statuses.py | FULL | 2026-07-20 |
 | admin / talent_periods | /admin/talent/periods | tests/fe/admin/talent_periods.spec.ts | backend/tests/api/test_talent_periods.py | FULL | 2026-07-20 |
-| admin / talent_status_period_links | /admin/talent/status_period_links | tests/fe/admin/talent_status_period_links.spec.ts | backend/tests/api/test_talent_status_period_links.py | FULL | 2026-07-20 |
+| admin / talent_status_period_links | /admin/talent/status_period_links | tests/fe/admin/talent_status_period_links.spec.ts | backend/tests/api/test_talent_status_period_links.py | FULL | 2026-10-03 |
 | admin / user_group_types | /admin/user_groups_group/user_group_types | tests/fe/admin/user_group_types.spec.ts | backend/tests/api/test_user_group_types.py | FULL | 2026-07-20 |
 | admin / user_groups | /admin/user_groups_group/user_groups | tests/fe/admin/user_groups.spec.ts | backend/tests/api/test_user_groups.py | FULL | 2026-07-20 |
 | admin / employee_event_types | /admin/employee_events/employee_event_types | tests/fe/admin/employee_event_types.spec.ts | backend/tests/api/test_employee_event_types.py | FULL | 2026-07-20 |
@@ -35,16 +35,18 @@ Levels: **FULL** = smoke + happy-path CRUD/flow · **SMOKE** = page-load only ·
 | admin / recruitment_candidate_sources | (API only) | — | backend/tests/api/test_recruitment_candidate_sources.py | FULL (API) | 2026-07-20 |
 | department_job_targets (headcount plan) | (API only) | — | backend/tests/api/test_department_job_targets.py | FULL (API) | 2026-07-27 |
 | person_events (surname change) | (API only; UI lives on /employees/$employeeId/summary) | — | backend/tests/api/test_person_events.py | FULL (API) | 2026-07-30 |
-| admin / other essences (persons, structure) | /admin/... | smoke only (tests/fe/smoke/pages.spec.ts) | — | SMOKE | 2026-07-29 |
+| admin / other essences (persons, structure) | /admin/... | smoke only (tests/fe/smoke/pages.spec.ts) | — | SMOKE (structure organigram manual) | 2026-10-16 |
 | employees | /employees, /employees/$employeeId/* (summary, events, career_history, departments, responsibility_history, talent_audit, trainings), /employees/headcount_plan | — | backend/tests/api/test_employees.py (create/activation, update, delete + force cascade, groups, guards), backend/tests/api/test_employee_events.py (events, changes, apply/revert, guards) | FULL (API) | 2026-12-04 |
 | employees / talent_employees | /employees/talent_employees | — | backend/tests/api/test_talent_roster.py (written, not yet run) | NONE | — |
 | talent audit (audits, jobs, interviews, roster) | /employees/$employeeId/talent_audit (API only here) | — | backend/tests/api/test_talent_audit.py (written against uncommitted model edits) | FULL (API) | 2026-12-04 |
 | people review | /people_review, /people_review/my, /people_review/$sessionId, .../employee/$employeeId | — | backend/tests/api/test_people_review_roster.py (roster + detail load, session list employee_count), backend/tests/api/test_people_review_lifecycle.py (session + employee status lifecycle, delete) | FULL (API, lifecycle) | 2026-12-04 |
 | planning | /planning, /planning/$sessionId | — | backend/tests/api/test_planning.py (session lifecycle, scopes, resync, report, guards) | FULL (API) | 2026-12-04 |
 | recruitment | /recruitment, /recruitment/$taskId/* (board, details, requirements), /recruitment_board, /recruitment_dashboard | — | backend/tests/api/test_recruitment.py (tasks, applications, interviews, interviewer access) | FULL (API) | 2026-12-04 |
+| recruitment_candidates (CRUD) | (API only; UI lives on /candidates) | — | backend/tests/api/test_recruitment_candidates.py | FULL (API) | 2026-10-03 |
 | candidates | /candidates, /candidates/$candidateId | — | — | NONE | — |
 | interviews | /interviews | — | — | NONE | — |
-| training | /training, /training/state, /training/types | — | — | NONE | — |
+| training_types (CRUD) | (API only; UI lives on /admin/training/types) | — | backend/tests/api/test_training_types.py | FULL (API) | 2026-10-03 |
+| training | /training, /training/state | — | — | NONE | — |
 | testing (coverage report) | (API only; UI on /admin/testing) | — | backend/tests/api/test_testing.py | FULL (API) | 2026-10-03 |
 | process roles (processes, roles, holders, links, active context, people review visibility) | (API only; UI on /developer/process_roles) | — | backend/tests/api/test_process_roles.py | FULL (API) | 2026-12-04 |
 | developer | /developer/* (audit_log, catalog, security, settings, translations, process_roles, event_apply) | — | — | NONE | — |
